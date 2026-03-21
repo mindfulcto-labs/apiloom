@@ -3,10 +3,10 @@
 Source: PRD.md (March 20, 2026)
 
 ## Epic 1: Gateway Core (Weeks 1-2)
-- REQ-1.1: HTTP reverse proxy with configurable routing (path, header, method, wildcards, load balancing) [P0]
+- [x] REQ-1.1: HTTP reverse proxy with configurable routing (path, header, method, wildcards, load balancing) [P0]
 - REQ-1.2: Postgres-backed configuration store with auto migrations [P0]
 - [x] REQ-1.3: Hot-reload configuration via LISTEN/NOTIFY, zero dropped requests [P0]
-- REQ-1.4: Health check endpoints (/healthz, /readyz, /healthz/deep) [P0]
+- [x] REQ-1.4: Health check endpoints (/healthz, /readyz, /healthz/deep) [P0]
 - REQ-1.5: Helm chart for K8s deployment [P0]
 - REQ-1.6: Gateway API CRD support (GatewayClass, Gateway, HTTPRoute) [P1]
 - REQ-1.7: CLI tool (fgctl) with CRUD for APIs, routes, consumers, plugins [P1]

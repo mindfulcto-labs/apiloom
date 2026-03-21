@@ -4,7 +4,7 @@
 Phase 1: Gateway Core (Executing)
 
 ## Current Plan
-Plan 01-02 COMPLETE | Next: 01-03
+Plan 01-03 COMPLETE | Next: 01-04
 
 ## Completed Phases
 None
@@ -24,6 +24,10 @@ None
 - Dedicated pgx.Conn for LISTEN/NOTIFY, never from pool
 - Debounce 100ms default for NOTIFY event coalescing
 - Background context for Reload after NOTIFY to prevent cancellation race
+- Block interface: 2 methods (Name, Middleware) -- simpler than research doc's 5-method version
+- Chi router used directly instead of Lura's full router factory for simplicity
+- Health endpoints on separate ServeMux, not in Lura pipeline
+- Round-robin with simple counter; weighted balancing deferred
 
 ## Blockers
 None
@@ -34,10 +38,11 @@ None
 |-----------|----------|-------|-------|
 | 01-01     | 12min    | 2     | 12    |
 | 01-02     | 4min     | 2     | 5     |
+| 01-03     | 8min     | 2     | 9     |
 
 ## Last Session
-- **Stopped at:** Completed 01-02-PLAN.md
-- **Timestamp:** 2026-03-21T08:56:43Z
+- **Stopped at:** Completed 01-03-PLAN.md
+- **Timestamp:** 2026-03-21T09:00:55Z
 
 ## Notes
 - Project initialized 2026-03-21
