@@ -664,4 +664,62 @@ func TestStoreErrors(t *testing.T) {
 		require.True(t, errors.As(err, &pe))
 		assert.Equal(t, 401, pe.Status)
 	})
+
+	t.Run("consumer store GetConsumer error fails closed", func(t *testing.T) {
+		t.Parallel()
+		store := newMockStore()
+		consumerID := uuid.New()
+		rawKey := "conserr1234567890123456789abcdef0123456789abcdef0123456789abcdef"
+		store.addKey(rawKey, consumerID, true, nil, nil)
+		// Do NOT add consumer -- GetConsumer will return ErrNotFound
+		store.getConsumerErr = errors.New("db connection lost")
+
+		block, err := NewAPIKeyBlock(store, APIKeyConfig{})
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = block.Stop() })
+
+		req := makeRequest("X-API-Key", rawKey)
+		_, err = invokeMiddleware(t, block, req)
+		require.Error(t, err)
+		var pe *domain.ProblemError
+		require.True(t, errors.As(err, &pe))
+		assert.Equal(t, 401, pe.Status)
+	})
+
+	t.Run("short key returns 401", func(t *testing.T) {
+		t.Parallel()
+		store := newMockStore()
+
+		block, err := NewAPIKeyBlock(store, APIKeyConfig{})
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = block.Stop() })
+
+		req := makeRequest("X-API-Key", "short")
+		_, err = invokeMiddleware(t, block, req)
+		require.Error(t, err)
+		var pe *domain.ProblemError
+		require.True(t, errors.As(err, &pe))
+		assert.Equal(t, 401, pe.Status)
+	})
+}
+
+func TestRedactKey(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		key  string
+		want string
+	}{
+		{name: "normal key", key: "abcdef0123456789", want: "...6789"},
+		{name: "short key", key: "ab", want: "****"},
+		{name: "exactly 4 chars", key: "abcd", want: "****"},
+		{name: "5 chars", key: "abcde", want: "...bcde"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			assert.Equal(t, tt.want, redactKey(tt.key))
+		})
+	}
 }
