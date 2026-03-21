@@ -2,26 +2,27 @@
 gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
-status: unknown
-stopped_at: Completed 02-02-PLAN.md
-last_updated: "2026-03-21T12:33:38.352Z"
+status: in-progress
+stopped_at: Completed 02-04-PLAN.md
+last_updated: "2026-03-21T12:35:12Z"
 progress:
   total_phases: 8
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 8
-  completed_plans: 7
+  completed_plans: 8
 ---
 
 # Project State — FlexGateway
 
 ## Current Phase
-Phase 2: Authentication & Security (Plan 3/4 complete)
+Phase 2: Authentication & Security (4/4 plans complete)
 
 ## Current Plan
-Plan 02-04 pending | API key auth block complete, ready for CORS block
+Phase 2 complete | Ready for Phase 3
 
 ## Completed Phases
 - Phase 1: Gateway Core (4/4 plans)
+- Phase 2: Authentication & Security (4/4 plans)
 
 ## Key Decisions
 - ProblemError uses URN format urn:flexgateway:error:{type} for error type field
@@ -57,6 +58,11 @@ Plan 02-04 pending | API key auth block complete, ready for CORS block
 - JWT alg filtering via keyset filtering -- prevents alg:none by only matching keys with allowed alg
 - Single JWKS refresh retry on parse failure handles unknown kid without separate kid detection
 - Server lifecycle context for JWKS cache, not per-request context
+- CORS implemented directly in proxy middleware without go-chi/cors dependency
+- CORS wildcard in AllowedOrigins ignored unless AllowAllOrigins explicitly true
+- SizeLimit uses io.LimitReader(maxBytes+1) to detect oversized bodies in streaming
+- mTLS tls.Config stored in context via typed key; GetTLSConfig accessor for server.go
+- GetClientCertificate callback loads cert from disk per connection for rotation support
 
 ## Blockers
 None
@@ -72,10 +78,11 @@ None
 | 02-01     | 7min     | 2     | 17    |
 | 02-03     | 13min    | 2     | 6     |
 | 02-02     | 6min     | 2     | 3     |
+| 02-04     | 16min    | 3     | 9     |
 
 ## Last Session
-- **Stopped at:** Completed 02-02-PLAN.md
-- **Timestamp:** 2026-03-21T12:31:57Z
+- **Stopped at:** Completed 02-04-PLAN.md
+- **Timestamp:** 2026-03-21T12:35:12Z
 
 ## Notes
 - Project initialized 2026-03-21
