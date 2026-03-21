@@ -5,7 +5,7 @@ package testutil
 
 import (
 	"context"
-	"fmt"
+	"io/fs"
 	"testing"
 	"time"
 
@@ -13,15 +13,17 @@ import (
 	_ "github.com/golang-migrate/migrate/v4/database/postgres"
 	"github.com/golang-migrate/migrate/v4/source/iofs"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
-
-	"github.com/flexgateway/flexgateway/internal/config"
+	"github.com/testcontainers/testcontainers-go/wait"
 )
 
-// SetupTestDB starts a Postgres 16-alpine testcontainer, applies migrations,
-// and returns a connection pool and DSN. The container and pool are cleaned up
-// automatically via t.Cleanup.
-func SetupTestDB(t testing.TB) (*pgxpool.Pool, string) {
+// SetupTestDB starts a Postgres 16-alpine testcontainer, applies migrations from
+// the provided embedded filesystem, and returns a connection pool and DSN.
+// The migrationsFS should contain migration files at the given migrationsPath
+// (e.g., config.Migrations with path "migrations").
+// The container and pool are cleaned up automatically via t.Cleanup.
+func SetupTestDB(t testing.TB, migrationsFS fs.FS, migrationsPath string) (*pgxpool.Pool, string) {
 	t.Helper()
 
 	ctx := context.Background()
@@ -31,13 +33,18 @@ func SetupTestDB(t testing.TB) (*pgxpool.Pool, string) {
 		postgres.WithDatabase("flexgateway_test"),
 		postgres.WithUsername("test"),
 		postgres.WithPassword("test"),
+		testcontainers.WithWaitStrategy(
+			wait.ForLog("database system is ready to accept connections").
+				WithOccurrence(2).
+				WithStartupTimeout(30*time.Second),
+		),
 	)
 	if err != nil {
 		t.Fatalf("starting postgres container: %v", err)
 	}
 
 	t.Cleanup(func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
 		if err := pgContainer.Terminate(ctx); err != nil {
 			t.Logf("terminating postgres container: %v", err)
@@ -49,8 +56,20 @@ func SetupTestDB(t testing.TB) (*pgxpool.Pool, string) {
 		t.Fatalf("getting connection string: %v", err)
 	}
 
-	// Apply migrations using the embedded SQL from the config package.
-	src, err := iofs.New(config.Migrations, "migrations")
+	// Verify we can actually connect before running migrations.
+	verifyPool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatalf("creating verify pool: %v", err)
+	}
+	pingCtx, pingCancel := context.WithTimeout(ctx, 10*time.Second)
+	defer pingCancel()
+	if err := verifyPool.Ping(pingCtx); err != nil {
+		t.Fatalf("pinging database before migrations: %v", err)
+	}
+	verifyPool.Close()
+
+	// Apply migrations.
+	src, err := iofs.New(migrationsFS, migrationsPath)
 	if err != nil {
 		t.Fatalf("creating migration source: %v", err)
 	}
@@ -86,9 +105,9 @@ func SetupTestDB(t testing.TB) (*pgxpool.Pool, string) {
 	}
 
 	// Verify connectivity.
-	pingCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
-	defer cancel()
-	if err := pool.Ping(pingCtx); err != nil {
+	finalPingCtx, finalCancel := context.WithTimeout(ctx, 5*time.Second)
+	defer finalCancel()
+	if err := pool.Ping(finalPingCtx); err != nil {
 		t.Fatalf("pinging database: %v", err)
 	}
 
@@ -96,22 +115,5 @@ func SetupTestDB(t testing.TB) (*pgxpool.Pool, string) {
 		pool.Close()
 	})
 
-	fmt.Fprintf(TestWriter(t), "testcontainer postgres ready: %s\n", dsn)
-
 	return pool, dsn
-}
-
-// TestWriter adapts testing.TB to an io.Writer for log output.
-type testWriter struct {
-	t testing.TB
-}
-
-// TestWriter returns an io.Writer that writes to t.Log.
-func TestWriter(t testing.TB) *testWriter {
-	return &testWriter{t: t}
-}
-
-func (w *testWriter) Write(p []byte) (n int, err error) {
-	w.t.Log(string(p))
-	return len(p), nil
 }
