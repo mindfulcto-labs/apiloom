@@ -30,6 +30,13 @@ Plans:
 **Goal:** Local and distributed rate limiting, circuit breaker, retry with backoff, and per-route timeouts.
 **Requirements:** REQ-3.1, REQ-3.2, REQ-3.3, REQ-3.4, REQ-3.5, REQ-3.6
 **Weeks:** 3-4
+**Plans:** 4 plans
+
+Plans:
+- [ ] 03-01-PLAN.md — Timeout block and rate limit foundation (config types, migration)
+- [ ] 03-02-PLAN.md — Circuit breaker and retry blocks (upstream resilience)
+- [ ] 03-03-PLAN.md — Local rate limiter with token bucket, consumer keying, and tiers
+- [ ] 03-04-PLAN.md — Distributed rate limiting with Postgres sliding window sync
 
 ### Phase 4: AI Gateway
 **Goal:** LLM proxy with OpenAI-compatible API, multi-provider routing, fallback chains, SSE streaming, token counting, and budget enforcement.
