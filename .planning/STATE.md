@@ -7,18 +7,18 @@ stopped_at: Completed 06-03-PLAN.md
 last_updated: "2026-03-21T17:04:57.323Z"
 progress:
   total_phases: 8
-  completed_phases: 5
+  completed_phases: 6
   total_plans: 24
-  completed_plans: 23
+  completed_plans: 24
 ---
 
 # Project State — FlexGateway
 
 ## Current Phase
-Phase 6: Control Plane API (3/4 plans complete)
+Phase 7: CLI (0/? plans complete)
 
 ## Current Plan
-Plan 4 of 4 | 06-04-PLAN.md
+Plan 1 of ? | 07-01-PLAN.md
 
 ## Completed Phases
 - Phase 1: Gateway Core (4/4 plans)
@@ -26,6 +26,7 @@ Plan 4 of 4 | 06-04-PLAN.md
 - Phase 3: Rate Limiting & Traffic (4/4 plans)
 - Phase 4: AI Gateway (5/5 plans)
 - Phase 5: Observability (3/3 plans)
+- Phase 6: Control Plane API (4/4 plans)
 
 ## Key Decisions
 - ProblemError uses URN format urn:flexgateway:error:{type} for error type field
@@ -122,6 +123,9 @@ Plan 4 of 4 | 06-04-PLAN.md
 - BOLA prevention returns 404 (not 403) to avoid leaking resource existence
 - API key rotation uses 1-hour default grace period in handler
 - Shared handler helpers (parseUUIDParam, decodeBody, extractErrType) in handler_routes.go
+- NewServer creates configStore and cpStore internally from pool; nop stores for nil-pool testing
+- Control plane binary uses FLEXCP_DSN (fallback FLEXGW_DSN), FLEXCP_ADDR default :8081
+- poolStatusDB uses table-name switch (not string interpolation) to prevent SQL injection
 
 ## Blockers
 None
@@ -154,10 +158,11 @@ None
 | 06-02     | 5min     | 2     | 6     |
 | 06-03     | 7min     | 2     | 4     |
 | Phase 06 P02 | 7min | 2 tasks | 7 files |
+| 06-04     | 5min     | 2     | 5     |
 
 ## Last Session
-- **Stopped at:** Completed 06-03-PLAN.md
-- **Timestamp:** 2026-03-21T17:03:27Z
+- **Stopped at:** Completed 06-04-PLAN.md
+- **Timestamp:** 2026-03-21T17:12:27Z
 
 ## Notes
 - Project initialized 2026-03-21
