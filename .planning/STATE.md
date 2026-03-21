@@ -3,22 +3,22 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 status: unknown
-stopped_at: Completed 02-04-PLAN.md
-last_updated: "2026-03-21T12:42:14.368Z"
+stopped_at: Completed 03-01-PLAN.md
+last_updated: "2026-03-21T13:01:41Z"
 progress:
   total_phases: 8
   completed_phases: 2
-  total_plans: 8
-  completed_plans: 8
+  total_plans: 9
+  completed_plans: 9
 ---
 
 # Project State — FlexGateway
 
 ## Current Phase
-Phase 2: Authentication & Security (4/4 plans complete)
+Phase 3: Rate Limiting & Traffic (1/4 plans complete)
 
 ## Current Plan
-Phase 2 complete | Ready for Phase 3
+Plan 2 of 4 | 03-02-PLAN.md
 
 ## Completed Phases
 - Phase 1: Gateway Core (4/4 plans)
@@ -63,6 +63,10 @@ Phase 2 complete | Ready for Phase 3
 - SizeLimit uses io.LimitReader(maxBytes+1) to detect oversized bodies in streaming
 - mTLS tls.Config stored in context via typed key; GetTLSConfig accessor for server.go
 - GetClientCertificate callback loads cert from disk per connection for rotation support
+- TimeoutBlock uses context.WithTimeout wrapping around nextProxy, converting DeadlineExceeded to 504 ProblemError
+- Per-route timeout override via typed context key (WithTimeoutOverride); server.go injection deferred to wiring
+- Rate limit config defaults: 10 rps, burst 20, 1m window, 250ms sync, fail-closed=true
+- UNLOGGED table for rate_limit_counters -- acceptable data loss on crash since counters are ephemeral
 
 ## Blockers
 None
@@ -79,10 +83,11 @@ None
 | 02-03     | 13min    | 2     | 6     |
 | 02-02     | 6min     | 2     | 3     |
 | 02-04     | 16min    | 3     | 9     |
+| 03-01     | 3min     | 2     | 6     |
 
 ## Last Session
-- **Stopped at:** Completed 02-04-PLAN.md
-- **Timestamp:** 2026-03-21T12:35:12Z
+- **Stopped at:** Completed 03-01-PLAN.md
+- **Timestamp:** 2026-03-21T13:01:41Z
 
 ## Notes
 - Project initialized 2026-03-21

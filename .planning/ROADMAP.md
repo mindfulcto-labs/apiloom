@@ -33,7 +33,7 @@ Plans:
 **Plans:** 4 plans
 
 Plans:
-- [ ] 03-01-PLAN.md — Timeout block and rate limit foundation (config types, migration)
+- [x] 03-01-PLAN.md — Timeout block and rate limit foundation (config types, migration)
 - [ ] 03-02-PLAN.md — Circuit breaker and retry blocks (upstream resilience)
 - [ ] 03-03-PLAN.md — Local rate limiter with token bucket, consumer keying, and tiers
 - [ ] 03-04-PLAN.md — Distributed rate limiting with Postgres sliding window sync
