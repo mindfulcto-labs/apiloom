@@ -4,12 +4,12 @@ milestone: v0.1
 milestone_name: milestone
 status: unknown
 stopped_at: Completed 05-03-PLAN.md
-last_updated: "2026-03-21T16:36:03.995Z"
+last_updated: "2026-03-21T16:38:18.020Z"
 progress:
   total_phases: 8
-  completed_phases: 4
+  completed_phases: 5
   total_plans: 20
-  completed_plans: 19
+  completed_plans: 20
 ---
 
 # Project State — FlexGateway
@@ -106,6 +106,9 @@ Plan 3 of 3 | 05-03-PLAN.md (COMPLETE)
 - Histogram buckets: 5ms to 10s covering p50/p95/p99 for typical API latency
 - Per-request logging at configurable slog.Level (debug default) to prevent log flood at high RPS
 - statusWriter shared between tracing and metrics middleware for response code capture
+- Middleware wrapping order: Logging outermost so trace_id available in logs
+- AIMetrics passed from Handler to FallbackChain via struct field, not constructor param
+- Cost passed as 0 in ObserveRequest; actual cost deferred to budget reconciliation
 
 ## Blockers
 None
@@ -133,6 +136,7 @@ None
 | 04-05     | 4min     | 2     | 6     |
 | 05-01     | 5min     | 2     | 8     |
 | Phase 05 P03 | 4min | 2 tasks | 3 files |
+| Phase 05 P02 | 5min | 2 tasks | 5 files |
 
 ## Last Session
 - **Stopped at:** Completed 05-03-PLAN.md
