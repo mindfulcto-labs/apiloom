@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 status: unknown
-stopped_at: Completed v02-02-02-PLAN.md
-last_updated: "2026-03-21T23:46:21.690Z"
+stopped_at: Completed v02-02-03-PLAN.md (Portal Shell & Auth)
+last_updated: "2026-03-21T23:46:15.000Z"
 progress:
   total_phases: 6
   completed_phases: 6
@@ -18,17 +18,18 @@ progress:
 v0.2.0 — Unified Control Plane
 
 ## Current Phase
-Phase 2: Design System Foundation (In Progress)
+Phase 2: Design System Foundation (Complete)
 
 ## Progress
-Plan 2 of 3 complete | [==============      ] 67%
+Plan 3 of 3 complete | [====================] 100%
 
 ## Last Session
-- **Timestamp:** 2026-03-21T23:44:41Z
-- **Stopped At:** Completed v02-02-02-PLAN.md
+- **Timestamp:** 2026-03-21T23:46:15Z
+- **Stopped At:** Completed v02-02-03-PLAN.md (Portal Shell & Auth)
 
 ## Completed Phases (v0.2.0)
 - Phase 1: Multi-Tenancy Foundation (4 plans, complete)
+- Phase 2: Design System Foundation (3 plans, complete)
 
 ## Completed Milestones
 - v0.1.0 — Gateway Core (8 phases, 32 plans, all complete)
@@ -59,6 +60,10 @@ Plan 2 of 3 complete | [==============      ] 67%
 - Sonner replaces deprecated toast in shadcn v4
 - shadcn chart primitives (ChartContainer/ChartTooltip) as base, custom LineChart/BarChart wrappers in charts.tsx
 - CHART_COLORS uses CSS custom properties (var(--chart-N)) for theme-consistent chart palette
+- Cookie-based mock sessions (fg-session) for dev, Zitadel OIDC deferred to production deployment
+- 4 auth roles: owner > admin > developer > viewer with ROLE_PERMISSIONS map
+- cmdk command palette with custom overlay (not Radix Dialog) for base-ui compatibility
+- Sidebar/theme state persisted to localStorage via Zustand persist middleware
 
 ## Blockers
 None
