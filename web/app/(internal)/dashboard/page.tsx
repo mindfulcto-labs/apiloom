@@ -1,5 +1,8 @@
 "use client"
 
+import { type ColumnDef } from "@tanstack/react-table"
+import { Activity, Users, Zap, AlertTriangle } from "lucide-react"
+
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -35,6 +38,65 @@ import {
 } from "@/components/ui/sheet"
 import { toast } from "sonner"
 import { Label } from "@/components/ui/label"
+import {
+  DataTable,
+  DataTableColumnHeader,
+} from "@/components/ui/data-table"
+import { MetricCard } from "@/components/ui/metric-card"
+import { StatusIndicator } from "@/components/ui/status-indicator"
+
+// -- Mock data for DataTable --------------------------------------------------
+
+type Route = {
+  name: string
+  method: string
+  path: string
+  status: string
+  latency: string
+}
+
+const mockRoutes: Route[] = [
+  { name: "Get Users", method: "GET", path: "/api/users", status: "healthy", latency: "12ms" },
+  { name: "Create Order", method: "POST", path: "/api/orders", status: "healthy", latency: "45ms" },
+  { name: "Auth Token", method: "POST", path: "/api/auth/token", status: "degraded", latency: "230ms" },
+  { name: "Get Products", method: "GET", path: "/api/products", status: "healthy", latency: "18ms" },
+  { name: "Webhook", method: "POST", path: "/api/webhooks", status: "down", latency: "—" },
+]
+
+const routeColumns: ColumnDef<Route>[] = [
+  {
+    accessorKey: "name",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title="Name" />
+    ),
+  },
+  {
+    accessorKey: "method",
+    header: "Method",
+    cell: ({ row }) => (
+      <Badge variant="outline">{row.getValue("method")}</Badge>
+    ),
+  },
+  {
+    accessorKey: "path",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title="Path" />
+    ),
+    cell: ({ row }) => (
+      <code className="font-mono text-xs">{row.getValue("path")}</code>
+    ),
+  },
+  {
+    accessorKey: "status",
+    header: "Status",
+  },
+  {
+    accessorKey: "latency",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title="P99 Latency" />
+    ),
+  },
+]
 
 export default function DashboardPage() {
   return (
@@ -190,6 +252,72 @@ export default function DashboardPage() {
                 const gateway = new FlexGateway()
               </code>
             </div>
+          </CardContent>
+        </Card>
+
+        {/* Metric Cards */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Metric Cards</CardTitle>
+            <CardDescription>Dashboard KPI display</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <MetricCard
+                title="Requests / sec"
+                value="12,847"
+                trend={{ value: 12.5, direction: "up" }}
+                description="vs last hour"
+                icon={Zap}
+              />
+              <MetricCard
+                title="Active Consumers"
+                value={342}
+                trend={{ value: -2.1, direction: "down" }}
+                description="vs yesterday"
+                icon={Users}
+              />
+              <MetricCard
+                title="Error Rate"
+                value="0.03%"
+                trend={{ value: 0, direction: "flat" }}
+                description="last 24h"
+                icon={AlertTriangle}
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Status Indicators */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Status Indicators</CardTitle>
+            <CardDescription>Health state display for routes and backends</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-wrap gap-6">
+              <StatusIndicator status="healthy" label="Healthy" />
+              <StatusIndicator status="degraded" label="Degraded" />
+              <StatusIndicator status="down" label="Down" />
+              <StatusIndicator status="unknown" label="Unknown" />
+              <StatusIndicator status="healthy" label="Small" size="sm" />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* DataTable */}
+        <Card>
+          <CardHeader>
+            <CardTitle>DataTable</CardTitle>
+            <CardDescription>Sortable, filterable route list</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <DataTable
+              columns={routeColumns}
+              data={mockRoutes}
+              searchKey="name"
+              searchPlaceholder="Filter routes..."
+            />
           </CardContent>
         </Card>
       </div>
