@@ -4,7 +4,7 @@
 Phase 1: Gateway Core (Executing)
 
 ## Current Plan
-Plan 01-01 COMPLETE | Next: 01-02
+Plan 01-02 COMPLETE | Next: 01-03
 
 ## Completed Phases
 None
@@ -20,6 +20,10 @@ None
 - SetupTestDB accepts fs.FS parameter to decouple testutil from config package
 - Backends hard delete; routes soft-delete (is_active=false)
 - NOTIFY trigger on both routes and backends tables
+- ConfigLoader interface defined in consumer (config package) for testability
+- Dedicated pgx.Conn for LISTEN/NOTIFY, never from pool
+- Debounce 100ms default for NOTIFY event coalescing
+- Background context for Reload after NOTIFY to prevent cancellation race
 
 ## Blockers
 None
@@ -29,10 +33,11 @@ None
 | Phase-Plan | Duration | Tasks | Files |
 |-----------|----------|-------|-------|
 | 01-01     | 12min    | 2     | 12    |
+| 01-02     | 4min     | 2     | 5     |
 
 ## Last Session
-- **Stopped at:** Completed 01-01-PLAN.md
-- **Timestamp:** 2026-03-21T08:49:04Z
+- **Stopped at:** Completed 01-02-PLAN.md
+- **Timestamp:** 2026-03-21T08:56:43Z
 
 ## Notes
 - Project initialized 2026-03-21
