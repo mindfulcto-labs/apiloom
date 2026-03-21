@@ -15,16 +15,32 @@ import (
 )
 
 // stubConfigLoader implements ConfigLoader for unit tests.
+// Thread-safe for concurrent access in race-detector tests.
 type stubConfigLoader struct {
+	mu     sync.Mutex
 	config *domain.GatewayConfig
 	err    error
 }
 
 func (s *stubConfigLoader) LoadGatewayConfig(_ context.Context) (*domain.GatewayConfig, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	if s.err != nil {
 		return nil, s.err
 	}
 	return s.config, nil
+}
+
+func (s *stubConfigLoader) setConfig(cfg *domain.GatewayConfig) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.config = cfg
+}
+
+func (s *stubConfigLoader) setErr(err error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.err = err
 }
 
 func newTestConfig(version int, routeNames ...string) *domain.GatewayConfig {
@@ -138,9 +154,9 @@ func TestLoaderReload_ConcurrentGet_NeverNil(t *testing.T) {
 			defer wg.Done()
 			for j := 0; j < 20; j++ {
 				if j%2 == 0 {
-					stub.config = cfg2
+					stub.setConfig(cfg2)
 				} else {
-					stub.config = cfg1
+					stub.setConfig(cfg1)
 				}
 				_ = loader.Reload(ctx)
 			}
