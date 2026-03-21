@@ -509,6 +509,60 @@ func TestParseTierFromMetadata(t *testing.T) {
 	}
 }
 
+func TestNewRateLimitBlock_DistributedFailClosedRequiresPool(t *testing.T) {
+	t.Parallel()
+
+	cfg := newTestConfig()
+	cfg.DistributedEnabled = true
+	cfg.FailClosed = true
+
+	// No pool provided: should error.
+	_, err := NewRateLimitBlock(cfg)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "distributed + fail-closed requires a postgres pool")
+}
+
+func TestRateLimitBlock_DistributedNilPoolFailClosed(t *testing.T) {
+	t.Parallel()
+
+	// distributed store with nil pool should fail-closed via Check error.
+	cfg := newTestConfig()
+	cfg.DistributedEnabled = true
+	cfg.FailClosed = true
+	cfg.MaxRequests = 1000
+
+	// Create store directly to simulate the scenario.
+	store := NewLocalLimiterStore(cfg.Rate, cfg.Burst)
+	dist := NewDistributedStore(nil, cfg) // nil pool
+
+	block := &RateLimitBlock{
+		config:      cfg,
+		store:       store,
+		distributed: dist,
+	}
+
+	// First request: local limiter allows, but distributed Check fails (nil pool).
+	// FailClosed = true, so should return 429.
+	_, err := invokeBlock(t, block, context.Background(), testRequest())
+	require.Error(t, err)
+
+	var pe *domain.ProblemError
+	require.True(t, errors.As(err, &pe))
+	assert.Equal(t, http.StatusTooManyRequests, pe.Status)
+	assert.Contains(t, pe.Detail, "rate limit check unavailable")
+}
+
+func TestRateLimitBlock_StartNoopWithoutDistributed(t *testing.T) {
+	t.Parallel()
+
+	block, err := NewRateLimitBlock(newTestConfig())
+	require.NoError(t, err)
+
+	// Start should be a no-op when distributed is nil.
+	err = block.Start(context.Background())
+	require.NoError(t, err)
+}
+
 func TestParseRateLimitOverride(t *testing.T) {
 	t.Parallel()
 

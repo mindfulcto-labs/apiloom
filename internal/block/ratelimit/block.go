@@ -4,12 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"math"
 	"net"
 	"net/http"
 	"strconv"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/luraproject/lura/v2/proxy"
 
 	"github.com/flexgateway/flexgateway/internal/block/auth"
@@ -17,25 +19,56 @@ import (
 )
 
 // RateLimitBlock implements gateway.Block for local token-bucket rate limiting
-// with consumer-aware keying and tier-based defaults.
+// with consumer-aware keying and tier-based defaults. When DistributedEnabled is
+// true and a pgxpool.Pool is provided, it also enforces aggregate window limits
+// across multiple gateway nodes via Postgres UNLOGGED tables.
 type RateLimitBlock struct {
-	config Config
-	store  *LocalLimiterStore
+	config      Config
+	store       *LocalLimiterStore
+	distributed *DistributedStore // nil when DistributedEnabled=false or no pool
 }
 
 // NewRateLimitBlock creates a new rate limit block with the given configuration.
-func NewRateLimitBlock(cfg Config) (*RateLimitBlock, error) {
+// pool may be nil; when non-nil and cfg.DistributedEnabled is true, a
+// DistributedStore is created for cross-node rate limiting.
+// Returns an error if DistributedEnabled + FailClosed but no pool is provided.
+func NewRateLimitBlock(cfg Config, pool ...*pgxpool.Pool) (*RateLimitBlock, error) {
 	if err := cfg.Validate(); err != nil {
 		return nil, fmt.Errorf("creating rate limit block: %w", err)
 	}
 	cfg.applyDefaults()
 
+	var p *pgxpool.Pool
+	if len(pool) > 0 {
+		p = pool[0]
+	}
+
+	// Fail-closed validation: can't be distributed + fail-closed without Postgres.
+	if cfg.DistributedEnabled && p == nil && cfg.FailClosed {
+		return nil, fmt.Errorf("creating rate limit block: distributed + fail-closed requires a postgres pool")
+	}
+
 	store := NewLocalLimiterStore(cfg.Rate, cfg.Burst)
 
+	var dist *DistributedStore
+	if cfg.DistributedEnabled && p != nil {
+		dist = NewDistributedStore(p, cfg)
+	}
+
 	return &RateLimitBlock{
-		config: cfg,
-		store:  store,
+		config:      cfg,
+		store:       store,
+		distributed: dist,
 	}, nil
+}
+
+// Start launches the distributed store's sync and cleanup loops.
+// Blocks until ctx is cancelled. No-op if distributed is nil.
+func (b *RateLimitBlock) Start(ctx context.Context) error {
+	if b.distributed == nil {
+		return nil
+	}
+	return b.distributed.Start(ctx)
 }
 
 // Name returns the block identifier.
@@ -70,8 +103,34 @@ func (b *RateLimitBlock) Middleware() proxy.Middleware {
 			r, burst := resolveRateLimit(consumer, apiKey, b.config)
 			lim := b.store.GetWithOverride(key, r, burst)
 
+			// Local token bucket: per-second burst protection.
 			if !lim.Allow() {
 				return nil, rateLimitError(burst)
+			}
+
+			// Distributed check: per-window aggregate limits across nodes.
+			// Both local AND distributed must pass for a request to proceed.
+			if b.distributed != nil {
+				b.distributed.Increment(key)
+
+				globalCount, err := b.distributed.Check(ctx, key)
+				if err != nil {
+					if b.config.FailClosed {
+						// Fail-closed: deny when we can't verify the counter.
+						return nil, domain.NewProblemError(
+							http.StatusTooManyRequests,
+							"rate_limited",
+							"rate limit check unavailable",
+						)
+					}
+					// Fail-open fallback: log and allow (local-only).
+					slog.Warn("distributed rate limit check failed, falling back to local-only",
+						slog.String("key", key),
+						slog.String("error", err.Error()),
+					)
+				} else if globalCount > b.config.MaxRequests && b.config.MaxRequests > 0 {
+					return nil, rateLimitError(burst)
+				}
 			}
 
 			// Call downstream.
