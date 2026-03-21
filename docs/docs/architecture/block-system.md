@@ -102,4 +102,4 @@ To build your own block:
 2. Write tests using `flex.TestContext` (no gateway infrastructure needed).
 3. Register the block in the gateway configuration.
 
-For a step-by-step walkthrough, see the [Plugin Tutorial](/plugins/tutorial).
+For a step-by-step walkthrough, see the [Plugin Tutorial](../plugin-system/plugin-tutorial.md).
