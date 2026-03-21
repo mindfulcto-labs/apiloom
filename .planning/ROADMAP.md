@@ -9,10 +9,10 @@
 **Plans:** 4 plans
 
 Plans:
-- [ ] 01-01-PLAN.md — Domain types, Postgres config store with migrations and validation
-- [ ] 01-02-PLAN.md — Hot-reload via LISTEN/NOTIFY with atomic pointer swap
-- [ ] 01-03-PLAN.md — Gateway server with Lura routing and health check endpoints
-- [ ] 01-04-PLAN.md — Main binary wiring, Dockerfile, and Helm chart deployment
+- [x] 01-01-PLAN.md — Domain types, Postgres config store with migrations and validation
+- [x] 01-02-PLAN.md — Hot-reload via LISTEN/NOTIFY with atomic pointer swap
+- [x] 01-03-PLAN.md — Gateway server with Lura routing and health check endpoints
+- [x] 01-04-PLAN.md — Main binary wiring, Dockerfile, and Helm chart deployment
 
 ### Phase 2: Authentication & Security
 **Goal:** JWT validation, API key auth with lifecycle management, mTLS, CORS, and request size limits.

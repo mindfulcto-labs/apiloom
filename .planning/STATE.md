@@ -1,13 +1,27 @@
+---
+gsd_state_version: 1.0
+milestone: v0.1
+milestone_name: milestone
+status: phase-complete
+stopped_at: Completed 01-04-PLAN.md (Phase 1 complete)
+last_updated: "2026-03-21T11:00:00Z"
+progress:
+  total_phases: 8
+  completed_phases: 1
+  total_plans: 4
+  completed_plans: 4
+---
+
 # Project State — FlexGateway
 
 ## Current Phase
-Phase 1: Gateway Core (Executing)
+Phase 1: Gateway Core (COMPLETE)
 
 ## Current Plan
-Plan 01-03 COMPLETE | Next: 01-04
+Plan 01-04 COMPLETE | Phase 1 finished, ready for Phase 2
 
 ## Completed Phases
-None
+- Phase 1: Gateway Core (4/4 plans)
 
 ## Key Decisions
 - ADR-001: Lura framework as data plane foundation (fork and extend)
@@ -28,6 +42,10 @@ None
 - Chi router used directly instead of Lura's full router factory for simplicity
 - Health endpoints on separate ServeMux, not in Lura pipeline
 - Round-robin with simple counter; weighted balancing deferred
+- errgroup.WithContext for all goroutine lifecycle in main.go
+- distroless base-debian12:nonroot (not static) for CA certs needed by HTTPS upstreams
+- Helm init container uses pg_isready loop for Postgres readiness
+- FLEXGW_ env var prefix for all gateway configuration
 
 ## Blockers
 None
@@ -39,10 +57,11 @@ None
 | 01-01     | 12min    | 2     | 12    |
 | 01-02     | 4min     | 2     | 5     |
 | 01-03     | 8min     | 2     | 9     |
+| 01-04     | 15min    | 3     | 16    |
 
 ## Last Session
-- **Stopped at:** Completed 01-03-PLAN.md
-- **Timestamp:** 2026-03-21T09:00:55Z
+- **Stopped at:** Completed 01-04-PLAN.md (Phase 1 Gateway Core complete)
+- **Timestamp:** 2026-03-21T11:00:00Z
 
 ## Notes
 - Project initialized 2026-03-21
