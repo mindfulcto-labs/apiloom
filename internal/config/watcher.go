@@ -3,12 +3,14 @@ package config
 import (
 	"context"
 	"crypto/rand"
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"math/big"
 	"sync"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -120,10 +122,30 @@ func (w *Watcher) listenLoop(ctx context.Context) error {
 
 	w.logger.Info("watcher listening for notifications", "channel", listenChannel)
 
+	// Track the most recent org ID from notifications for reload context.
+	var lastOrgID uuid.UUID
+	var lastOrgMu sync.Mutex
+
 	// Set up debounced reload.
 	d := newDebouncer(w.debounceInterval, func() {
 		reloadCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
+
+		// Inject org context from the notification or from the parent context.
+		lastOrgMu.Lock()
+		orgID := lastOrgID
+		lastOrgMu.Unlock()
+
+		if orgID == uuid.Nil {
+			// Fall back to org from the parent context.
+			if id, ctxErr := OrgFromContext(ctx); ctxErr == nil {
+				orgID = id
+			}
+		}
+
+		if orgID != uuid.Nil {
+			reloadCtx = ContextWithOrg(reloadCtx, orgID)
+		}
 
 		if err := w.loader.Reload(reloadCtx); err != nil {
 			w.logger.Error("reload after notification failed", "error", err)
@@ -143,6 +165,13 @@ func (w *Watcher) listenLoop(ctx context.Context) error {
 			"channel", notification.Channel,
 			"payload", notification.Payload,
 		)
+
+		// Parse organization_id from notification payload.
+		if orgID := parseOrgIDFromPayload(notification.Payload); orgID != uuid.Nil {
+			lastOrgMu.Lock()
+			lastOrgID = orgID
+			lastOrgMu.Unlock()
+		}
 
 		d.trigger()
 	}
@@ -175,6 +204,28 @@ func (d *debouncer) trigger() {
 		d.timer.Stop()
 	}
 	d.timer = time.AfterFunc(d.interval, d.fn)
+}
+
+// notifyPayload represents the JSON payload from config_changes NOTIFY.
+type notifyPayload struct {
+	Table          string `json:"table"`
+	Action         string `json:"action"`
+	ID             string `json:"id"`
+	OrganizationID string `json:"organization_id"`
+}
+
+// parseOrgIDFromPayload extracts the organization_id from a NOTIFY JSON payload.
+// Returns uuid.Nil if parsing fails or the field is missing.
+func parseOrgIDFromPayload(payload string) uuid.UUID {
+	var p notifyPayload
+	if err := json.Unmarshal([]byte(payload), &p); err != nil {
+		return uuid.Nil
+	}
+	id, err := uuid.Parse(p.OrganizationID)
+	if err != nil {
+		return uuid.Nil
+	}
+	return id
 }
 
 // backoff returns an exponential backoff duration with jitter for the given

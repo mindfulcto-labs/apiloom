@@ -31,12 +31,15 @@ func TestMain(m *testing.M) {
 func TestWatcherIntegration_NotifyTriggersReload(t *testing.T) {
 	pool, dsn := testutil.SetupTestDB(t, Migrations, "migrations")
 	store := NewConfigStore(pool)
-	loader := NewLoader(store)
 
-	require.NoError(t, loader.InitialLoad(context.Background()))
+	// Use the default org context for all operations.
+	ctx := ContextWithOrg(context.Background(), defaultOrgID)
+
+	loader := NewLoader(store)
+	require.NoError(t, loader.InitialLoad(ctx))
 	initialRoutes := len(loader.Get().Routes)
 
-	ctx, cancel := context.WithCancel(context.Background())
+	watchCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
 	logger := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelDebug}))
@@ -45,14 +48,14 @@ func TestWatcherIntegration_NotifyTriggersReload(t *testing.T) {
 	// Start watcher in background.
 	watcherDone := make(chan error, 1)
 	go func() {
-		watcherDone <- watcher.Run(ctx)
+		watcherDone <- watcher.Run(watchCtx)
 	}()
 
 	// Give watcher time to connect and LISTEN.
 	time.Sleep(500 * time.Millisecond)
 
 	// Insert a route -- the NOTIFY trigger should fire.
-	_, err := store.SaveRoute(context.Background(), &domain.RouteConfig{
+	_, err := store.SaveRoute(ctx, &domain.RouteConfig{
 		Name:   "test-watcher-route",
 		Config: json.RawMessage(`{"path":"/watcher-test"}`),
 	})

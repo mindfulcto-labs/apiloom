@@ -16,9 +16,12 @@ import (
 	"github.com/flexgateway/flexgateway/internal/testutil"
 )
 
+// defaultOrgID is the well-known default organization UUID from migration 010.
+var defaultOrgID = uuid.MustParse("00000000-0000-0000-0000-000000000001")
+
 // setupStore is a per-test helper that creates a fresh store with a testcontainer.
 // Each test truncates tables for isolation.
-func setupStore(t *testing.T) *ConfigStore {
+func setupStore(t *testing.T) (*ConfigStore, context.Context) {
 	t.Helper()
 
 	pool, _ := testutil.SetupTestDB(t, Migrations, "migrations")
@@ -28,12 +31,12 @@ func setupStore(t *testing.T) *ConfigStore {
 		"TRUNCATE routes, backends, relationships CASCADE")
 	require.NoError(t, err)
 
-	return NewConfigStore(pool)
+	ctx := ContextWithOrg(context.Background(), defaultOrgID)
+	return NewConfigStore(pool), ctx
 }
 
 func TestSaveAndLoadRouteRoundTrip(t *testing.T) {
-	store := setupStore(t)
-	ctx := context.Background()
+	store, ctx := setupStore(t)
 
 	rc := &domain.RouteConfig{
 		Name:     "test-route",
@@ -51,6 +54,7 @@ func TestSaveAndLoadRouteRoundTrip(t *testing.T) {
 	assert.Equal(t, 1, saved.Version)
 	assert.True(t, saved.IsActive)
 	assert.NotEmpty(t, saved.Checksum)
+	assert.Equal(t, defaultOrgID, saved.OrganizationID)
 	assert.False(t, saved.CreatedAt.IsZero())
 	assert.False(t, saved.UpdatedAt.IsZero())
 
@@ -60,11 +64,11 @@ func TestSaveAndLoadRouteRoundTrip(t *testing.T) {
 	assert.Equal(t, saved.ID, loaded.ID)
 	assert.Equal(t, saved.Name, loaded.Name)
 	assert.Equal(t, saved.Checksum, loaded.Checksum)
+	assert.Equal(t, defaultOrgID, loaded.OrganizationID)
 }
 
 func TestSaveRouteDuplicateNameConflict(t *testing.T) {
-	store := setupStore(t)
-	ctx := context.Background()
+	store, ctx := setupStore(t)
 
 	rc := &domain.RouteConfig{
 		Name:   "duplicate-route",
@@ -82,8 +86,7 @@ func TestSaveRouteDuplicateNameConflict(t *testing.T) {
 }
 
 func TestLoadRoutesFiltersInactive(t *testing.T) {
-	store := setupStore(t)
-	ctx := context.Background()
+	store, ctx := setupStore(t)
 
 	// Create two routes.
 	r1, err := store.SaveRoute(ctx, &domain.RouteConfig{
@@ -120,8 +123,7 @@ func TestLoadRoutesFiltersInactive(t *testing.T) {
 }
 
 func TestDeleteRouteSoftDelete(t *testing.T) {
-	store := setupStore(t)
-	ctx := context.Background()
+	store, ctx := setupStore(t)
 
 	saved, err := store.SaveRoute(ctx, &domain.RouteConfig{
 		Name: "to-delete", Config: json.RawMessage(`{"path":"/del"}`),
@@ -143,8 +145,7 @@ func TestDeleteRouteSoftDelete(t *testing.T) {
 }
 
 func TestLoadRouteNotFound(t *testing.T) {
-	store := setupStore(t)
-	ctx := context.Background()
+	store, ctx := setupStore(t)
 
 	_, err := store.LoadRoute(ctx, uuid.New())
 	require.Error(t, err)
@@ -152,8 +153,7 @@ func TestLoadRouteNotFound(t *testing.T) {
 }
 
 func TestSaveAndLoadBackendRoundTrip(t *testing.T) {
-	store := setupStore(t)
-	ctx := context.Background()
+	store, ctx := setupStore(t)
 
 	bc := &domain.BackendConfig{
 		Name:     "test-backend",
@@ -167,6 +167,7 @@ func TestSaveAndLoadBackendRoundTrip(t *testing.T) {
 
 	assert.NotEqual(t, uuid.Nil, saved.ID)
 	assert.Equal(t, "test-backend", saved.Name)
+	assert.Equal(t, defaultOrgID, saved.OrganizationID)
 	assert.False(t, saved.CreatedAt.IsZero())
 
 	// Load back by ID.
@@ -177,8 +178,7 @@ func TestSaveAndLoadBackendRoundTrip(t *testing.T) {
 }
 
 func TestSaveBackendDuplicateNameConflict(t *testing.T) {
-	store := setupStore(t)
-	ctx := context.Background()
+	store, ctx := setupStore(t)
 
 	bc := &domain.BackendConfig{
 		Name:   "dup-backend",
@@ -194,8 +194,7 @@ func TestSaveBackendDuplicateNameConflict(t *testing.T) {
 }
 
 func TestDeleteBackend(t *testing.T) {
-	store := setupStore(t)
-	ctx := context.Background()
+	store, ctx := setupStore(t)
 
 	saved, err := store.SaveBackend(ctx, &domain.BackendConfig{
 		Name: "to-delete-backend", Config: json.RawMessage(`{"url":"http://del"}`),
@@ -217,8 +216,7 @@ func TestDeleteBackend(t *testing.T) {
 }
 
 func TestLoadGatewayConfigAssemblesAll(t *testing.T) {
-	store := setupStore(t)
-	ctx := context.Background()
+	store, ctx := setupStore(t)
 
 	_, err := store.SaveRoute(ctx, &domain.RouteConfig{
 		Name: "gw-route-1", Config: json.RawMessage(`{"path":"/one"}`),

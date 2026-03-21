@@ -52,9 +52,15 @@ func RunMigrations(ctx context.Context, dsn string) error {
 
 // SaveRoute validates and persists a RouteConfig. Computes checksum automatically.
 // Returns the saved entity with generated ID and timestamps.
+// The organization ID is extracted from the Go context.
 func (s *ConfigStore) SaveRoute(ctx context.Context, rc *domain.RouteConfig) (*domain.RouteConfig, error) {
 	if err := ValidateRouteConfig(rc); err != nil {
 		return nil, err
+	}
+
+	orgID, err := OrgFromContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("saving route: %w", err)
 	}
 
 	rc.Checksum = domain.ComputeChecksum(rc.Config)
@@ -66,16 +72,18 @@ func (s *ConfigStore) SaveRoute(ctx context.Context, rc *domain.RouteConfig) (*d
 	defer cancel()
 
 	var saved domain.RouteConfig
-	err := s.pool.QueryRow(ctx,
-		`INSERT INTO routes (name, version, config, metadata, checksum, is_active)
-		 VALUES ($1, $2, $3, $4, $5, $6)
-		 RETURNING id, name, version, config, metadata, checksum, is_active, created_at, updated_at`,
-		rc.Name, rc.Version, rc.Config, rc.Metadata, rc.Checksum, true,
-	).Scan(
-		&saved.ID, &saved.Name, &saved.Version, &saved.Config,
-		&saved.Metadata, &saved.Checksum, &saved.IsActive,
-		&saved.CreatedAt, &saved.UpdatedAt,
-	)
+	err = WithOrgTx(ctx, s.pool, orgID, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx,
+			`INSERT INTO routes (organization_id, name, version, config, metadata, checksum, is_active)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7)
+			 RETURNING id, organization_id, name, version, config, metadata, checksum, is_active, created_at, updated_at`,
+			orgID, rc.Name, rc.Version, rc.Config, rc.Metadata, rc.Checksum, true,
+		).Scan(
+			&saved.ID, &saved.OrganizationID, &saved.Name, &saved.Version, &saved.Config,
+			&saved.Metadata, &saved.Checksum, &saved.IsActive,
+			&saved.CreatedAt, &saved.UpdatedAt,
+		)
+	})
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -87,37 +95,44 @@ func (s *ConfigStore) SaveRoute(ctx context.Context, rc *domain.RouteConfig) (*d
 	return &saved, nil
 }
 
-// LoadRoutes returns all active route configurations.
+// LoadRoutes returns all active route configurations for the current organization.
 func (s *ConfigStore) LoadRoutes(ctx context.Context) ([]domain.RouteConfig, error) {
+	orgID, err := OrgFromContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("loading routes: %w", err)
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
-	rows, err := s.pool.Query(ctx,
-		`SELECT id, name, version, config, metadata, checksum, is_active, created_at, updated_at
-		 FROM routes
-		 WHERE is_active = true
-		 ORDER BY name`,
-	)
-	if err != nil {
-		return nil, fmt.Errorf("querying routes: %w", err)
-	}
-	defer rows.Close()
-
 	var routes []domain.RouteConfig
-	for rows.Next() {
-		var r domain.RouteConfig
-		if err := rows.Scan(
-			&r.ID, &r.Name, &r.Version, &r.Config,
-			&r.Metadata, &r.Checksum, &r.IsActive,
-			&r.CreatedAt, &r.UpdatedAt,
-		); err != nil {
-			return nil, fmt.Errorf("scanning route: %w", err)
+	err = WithOrgTx(ctx, s.pool, orgID, func(tx pgx.Tx) error {
+		rows, qErr := tx.Query(ctx,
+			`SELECT id, organization_id, name, version, config, metadata, checksum, is_active, created_at, updated_at
+			 FROM routes
+			 WHERE is_active = true
+			 ORDER BY name`,
+		)
+		if qErr != nil {
+			return fmt.Errorf("querying routes: %w", qErr)
 		}
-		routes = append(routes, r)
-	}
+		defer rows.Close()
 
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterating routes: %w", err)
+		for rows.Next() {
+			var r domain.RouteConfig
+			if scanErr := rows.Scan(
+				&r.ID, &r.OrganizationID, &r.Name, &r.Version, &r.Config,
+				&r.Metadata, &r.Checksum, &r.IsActive,
+				&r.CreatedAt, &r.UpdatedAt,
+			); scanErr != nil {
+				return fmt.Errorf("scanning route: %w", scanErr)
+			}
+			routes = append(routes, r)
+		}
+		return rows.Err()
+	})
+	if err != nil {
+		return nil, fmt.Errorf("loading routes: %w", err)
 	}
 
 	return routes, nil
@@ -125,20 +140,27 @@ func (s *ConfigStore) LoadRoutes(ctx context.Context) ([]domain.RouteConfig, err
 
 // LoadRoute returns a single route by ID. Returns domain.ErrNotFound if no route exists.
 func (s *ConfigStore) LoadRoute(ctx context.Context, id uuid.UUID) (*domain.RouteConfig, error) {
+	orgID, err := OrgFromContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("loading route: %w", err)
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
 	var r domain.RouteConfig
-	err := s.pool.QueryRow(ctx,
-		`SELECT id, name, version, config, metadata, checksum, is_active, created_at, updated_at
-		 FROM routes
-		 WHERE id = $1`,
-		id,
-	).Scan(
-		&r.ID, &r.Name, &r.Version, &r.Config,
-		&r.Metadata, &r.Checksum, &r.IsActive,
-		&r.CreatedAt, &r.UpdatedAt,
-	)
+	err = WithOrgTx(ctx, s.pool, orgID, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx,
+			`SELECT id, organization_id, name, version, config, metadata, checksum, is_active, created_at, updated_at
+			 FROM routes
+			 WHERE id = $1`,
+			id,
+		).Scan(
+			&r.ID, &r.OrganizationID, &r.Name, &r.Version, &r.Config,
+			&r.Metadata, &r.Checksum, &r.IsActive,
+			&r.CreatedAt, &r.UpdatedAt,
+		)
+	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, fmt.Errorf("route %s: %w", id, domain.ErrNotFound)
@@ -151,18 +173,31 @@ func (s *ConfigStore) LoadRoute(ctx context.Context, id uuid.UUID) (*domain.Rout
 
 // DeleteRoute soft-deletes a route by setting is_active to false.
 func (s *ConfigStore) DeleteRoute(ctx context.Context, id uuid.UUID) error {
+	orgID, err := OrgFromContext(ctx)
+	if err != nil {
+		return fmt.Errorf("deleting route: %w", err)
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
-	tag, err := s.pool.Exec(ctx,
-		`UPDATE routes SET is_active = false WHERE id = $1 AND is_active = true`,
-		id,
-	)
+	var rowsAffected int64
+	err = WithOrgTx(ctx, s.pool, orgID, func(tx pgx.Tx) error {
+		tag, execErr := tx.Exec(ctx,
+			`UPDATE routes SET is_active = false WHERE id = $1 AND is_active = true`,
+			id,
+		)
+		if execErr != nil {
+			return execErr
+		}
+		rowsAffected = tag.RowsAffected()
+		return nil
+	})
 	if err != nil {
 		return fmt.Errorf("deleting route %s: %w", id, err)
 	}
 
-	if tag.RowsAffected() == 0 {
+	if rowsAffected == 0 {
 		return fmt.Errorf("route %s: %w", id, domain.ErrNotFound)
 	}
 
@@ -176,19 +211,26 @@ func (s *ConfigStore) SaveBackend(ctx context.Context, bc *domain.BackendConfig)
 		return nil, err
 	}
 
+	orgID, err := OrgFromContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("saving backend: %w", err)
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
 	var saved domain.BackendConfig
-	err := s.pool.QueryRow(ctx,
-		`INSERT INTO backends (name, config, metadata)
-		 VALUES ($1, $2, $3)
-		 RETURNING id, name, config, metadata, created_at, updated_at`,
-		bc.Name, bc.Config, bc.Metadata,
-	).Scan(
-		&saved.ID, &saved.Name, &saved.Config,
-		&saved.Metadata, &saved.CreatedAt, &saved.UpdatedAt,
-	)
+	err = WithOrgTx(ctx, s.pool, orgID, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx,
+			`INSERT INTO backends (organization_id, name, config, metadata)
+			 VALUES ($1, $2, $3, $4)
+			 RETURNING id, organization_id, name, config, metadata, created_at, updated_at`,
+			orgID, bc.Name, bc.Config, bc.Metadata,
+		).Scan(
+			&saved.ID, &saved.OrganizationID, &saved.Name, &saved.Config,
+			&saved.Metadata, &saved.CreatedAt, &saved.UpdatedAt,
+		)
+	})
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -200,35 +242,42 @@ func (s *ConfigStore) SaveBackend(ctx context.Context, bc *domain.BackendConfig)
 	return &saved, nil
 }
 
-// LoadBackends returns all backend configurations.
+// LoadBackends returns all backend configurations for the current organization.
 func (s *ConfigStore) LoadBackends(ctx context.Context) ([]domain.BackendConfig, error) {
+	orgID, err := OrgFromContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("loading backends: %w", err)
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
-	rows, err := s.pool.Query(ctx,
-		`SELECT id, name, config, metadata, created_at, updated_at
-		 FROM backends
-		 ORDER BY name`,
-	)
-	if err != nil {
-		return nil, fmt.Errorf("querying backends: %w", err)
-	}
-	defer rows.Close()
-
 	var backends []domain.BackendConfig
-	for rows.Next() {
-		var b domain.BackendConfig
-		if err := rows.Scan(
-			&b.ID, &b.Name, &b.Config,
-			&b.Metadata, &b.CreatedAt, &b.UpdatedAt,
-		); err != nil {
-			return nil, fmt.Errorf("scanning backend: %w", err)
+	err = WithOrgTx(ctx, s.pool, orgID, func(tx pgx.Tx) error {
+		rows, qErr := tx.Query(ctx,
+			`SELECT id, organization_id, name, config, metadata, created_at, updated_at
+			 FROM backends
+			 ORDER BY name`,
+		)
+		if qErr != nil {
+			return fmt.Errorf("querying backends: %w", qErr)
 		}
-		backends = append(backends, b)
-	}
+		defer rows.Close()
 
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterating backends: %w", err)
+		for rows.Next() {
+			var b domain.BackendConfig
+			if scanErr := rows.Scan(
+				&b.ID, &b.OrganizationID, &b.Name, &b.Config,
+				&b.Metadata, &b.CreatedAt, &b.UpdatedAt,
+			); scanErr != nil {
+				return fmt.Errorf("scanning backend: %w", scanErr)
+			}
+			backends = append(backends, b)
+		}
+		return rows.Err()
+	})
+	if err != nil {
+		return nil, fmt.Errorf("loading backends: %w", err)
 	}
 
 	return backends, nil
@@ -236,19 +285,26 @@ func (s *ConfigStore) LoadBackends(ctx context.Context) ([]domain.BackendConfig,
 
 // LoadBackend returns a single backend by ID. Returns domain.ErrNotFound if not found.
 func (s *ConfigStore) LoadBackend(ctx context.Context, id uuid.UUID) (*domain.BackendConfig, error) {
+	orgID, err := OrgFromContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("loading backend: %w", err)
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
 	var b domain.BackendConfig
-	err := s.pool.QueryRow(ctx,
-		`SELECT id, name, config, metadata, created_at, updated_at
-		 FROM backends
-		 WHERE id = $1`,
-		id,
-	).Scan(
-		&b.ID, &b.Name, &b.Config,
-		&b.Metadata, &b.CreatedAt, &b.UpdatedAt,
-	)
+	err = WithOrgTx(ctx, s.pool, orgID, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx,
+			`SELECT id, organization_id, name, config, metadata, created_at, updated_at
+			 FROM backends
+			 WHERE id = $1`,
+			id,
+		).Scan(
+			&b.ID, &b.OrganizationID, &b.Name, &b.Config,
+			&b.Metadata, &b.CreatedAt, &b.UpdatedAt,
+		)
+	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, fmt.Errorf("backend %s: %w", id, domain.ErrNotFound)
@@ -261,18 +317,31 @@ func (s *ConfigStore) LoadBackend(ctx context.Context, id uuid.UUID) (*domain.Ba
 
 // DeleteBackend removes a backend by ID.
 func (s *ConfigStore) DeleteBackend(ctx context.Context, id uuid.UUID) error {
+	orgID, err := OrgFromContext(ctx)
+	if err != nil {
+		return fmt.Errorf("deleting backend: %w", err)
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
-	tag, err := s.pool.Exec(ctx,
-		`DELETE FROM backends WHERE id = $1`,
-		id,
-	)
+	var rowsAffected int64
+	err = WithOrgTx(ctx, s.pool, orgID, func(tx pgx.Tx) error {
+		tag, execErr := tx.Exec(ctx,
+			`DELETE FROM backends WHERE id = $1`,
+			id,
+		)
+		if execErr != nil {
+			return execErr
+		}
+		rowsAffected = tag.RowsAffected()
+		return nil
+	})
 	if err != nil {
 		return fmt.Errorf("deleting backend %s: %w", id, err)
 	}
 
-	if tag.RowsAffected() == 0 {
+	if rowsAffected == 0 {
 		return fmt.Errorf("backend %s: %w", id, domain.ErrNotFound)
 	}
 

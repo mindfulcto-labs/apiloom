@@ -16,15 +16,15 @@ import (
 	"github.com/flexgateway/flexgateway/internal/testutil"
 )
 
-func setupConsumerStore(t *testing.T) *ConfigStore {
+func setupConsumerStore(t *testing.T) (*ConfigStore, context.Context) {
 	t.Helper()
 	pool, _ := testutil.SetupTestDB(t, Migrations, "migrations")
-	return NewConfigStore(pool)
+	ctx := ContextWithOrg(context.Background(), defaultOrgID)
+	return NewConfigStore(pool), ctx
 }
 
 func TestCreateConsumer(t *testing.T) {
-	store := setupConsumerStore(t)
-	ctx := context.Background()
+	store, ctx := setupConsumerStore(t)
 
 	t.Run("happy path creates consumer with generated ID", func(t *testing.T) {
 		consumer, err := store.CreateConsumer(ctx, "test-consumer", json.RawMessage(`{"tier":"free"}`))
@@ -33,6 +33,7 @@ func TestCreateConsumer(t *testing.T) {
 
 		assert.NotEqual(t, consumer.ID.String(), "00000000-0000-0000-0000-000000000000")
 		assert.Equal(t, "test-consumer", consumer.Name)
+		assert.Equal(t, defaultOrgID, consumer.OrganizationID)
 		assert.True(t, consumer.IsActive)
 		assert.False(t, consumer.CreatedAt.IsZero())
 		assert.False(t, consumer.UpdatedAt.IsZero())
@@ -49,8 +50,7 @@ func TestCreateConsumer(t *testing.T) {
 }
 
 func TestGetConsumerByID(t *testing.T) {
-	store := setupConsumerStore(t)
-	ctx := context.Background()
+	store, ctx := setupConsumerStore(t)
 
 	t.Run("returns consumer by ID", func(t *testing.T) {
 		created, err := store.CreateConsumer(ctx, "get-test", json.RawMessage(`{}`))
@@ -70,8 +70,7 @@ func TestGetConsumerByID(t *testing.T) {
 }
 
 func TestListConsumers(t *testing.T) {
-	store := setupConsumerStore(t)
-	ctx := context.Background()
+	store, ctx := setupConsumerStore(t)
 
 	_, err := store.CreateConsumer(ctx, "alpha-consumer", json.RawMessage(`{}`))
 	require.NoError(t, err)
@@ -89,8 +88,7 @@ func TestListConsumers(t *testing.T) {
 }
 
 func TestCreateAPIKey(t *testing.T) {
-	store := setupConsumerStore(t)
-	ctx := context.Background()
+	store, ctx := setupConsumerStore(t)
 
 	consumer, err := store.CreateConsumer(ctx, "apikey-consumer", json.RawMessage(`{}`))
 	require.NoError(t, err)
@@ -112,13 +110,13 @@ func TestCreateAPIKey(t *testing.T) {
 		assert.NoError(t, err)
 
 		assert.Equal(t, consumer.ID, apiKey.ConsumerID)
+		assert.Equal(t, defaultOrgID, apiKey.OrganizationID)
 		assert.True(t, apiKey.IsActive)
 	})
 }
 
 func TestGetAPIKeysByPrefix(t *testing.T) {
-	store := setupConsumerStore(t)
-	ctx := context.Background()
+	store, ctx := setupConsumerStore(t)
 
 	consumer, err := store.CreateConsumer(ctx, "prefix-consumer", json.RawMessage(`{}`))
 	require.NoError(t, err)
@@ -143,8 +141,7 @@ func TestGetAPIKeysByPrefix(t *testing.T) {
 }
 
 func TestRevokeAPIKey(t *testing.T) {
-	store := setupConsumerStore(t)
-	ctx := context.Background()
+	store, ctx := setupConsumerStore(t)
 
 	consumer, err := store.CreateConsumer(ctx, "revoke-consumer", json.RawMessage(`{}`))
 	require.NoError(t, err)
@@ -165,8 +162,7 @@ func TestRevokeAPIKey(t *testing.T) {
 }
 
 func TestRotateAPIKey(t *testing.T) {
-	store := setupConsumerStore(t)
-	ctx := context.Background()
+	store, ctx := setupConsumerStore(t)
 
 	consumer, err := store.CreateConsumer(ctx, "rotate-consumer", json.RawMessage(`{}`))
 	require.NoError(t, err)
@@ -193,8 +189,7 @@ func TestRotateAPIKey(t *testing.T) {
 }
 
 func TestUpdateAPIKeyLastUsed(t *testing.T) {
-	store := setupConsumerStore(t)
-	ctx := context.Background()
+	store, ctx := setupConsumerStore(t)
 
 	consumer, err := store.CreateConsumer(ctx, "lastused-consumer", json.RawMessage(`{}`))
 	require.NoError(t, err)
