@@ -66,7 +66,7 @@ Plans:
 **Goal:** REST API for managing all gateway resources with OpenAPI spec, input validation, and cursor-based pagination.
 **Requirements:** REQ-6.1
 **Weeks:** 7-8
-**Plans:** 4 plans
+**Plans:** 3/4 plans executed
 
 Plans:
 - [ ] 06-01-PLAN.md — Control plane foundation: store extensions, DTOs, error helpers

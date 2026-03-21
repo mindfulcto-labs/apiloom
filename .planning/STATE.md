@@ -2,23 +2,23 @@
 gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
-status: in-progress
-stopped_at: Completed 06-01-PLAN.md
-last_updated: "2026-03-21T16:52:30Z"
+status: unknown
+stopped_at: Completed 06-03-PLAN.md
+last_updated: "2026-03-21T17:04:57.323Z"
 progress:
   total_phases: 8
   completed_phases: 5
   total_plans: 24
-  completed_plans: 21
+  completed_plans: 23
 ---
 
 # Project State — FlexGateway
 
 ## Current Phase
-Phase 6: Control Plane API (1/4 plans complete)
+Phase 6: Control Plane API (3/4 plans complete)
 
 ## Current Plan
-Plan 2 of 4 | 06-02-PLAN.md
+Plan 4 of 4 | 06-04-PLAN.md
 
 ## Completed Phases
 - Phase 1: Gateway Core (4/4 plans)
@@ -111,10 +111,17 @@ Plan 2 of 4 | 06-02-PLAN.md
 - AIMetrics passed from Handler to FallbackChain via struct field, not constructor param
 - Cost passed as 0 in ObserveRequest; actual cost deferred to budget reconciliation
 - Store wraps pgxpool.Pool directly, not ConfigStore -- control plane has its own query patterns
+- AIStoreInterface combines AI model + token budget methods in single interface for handler convenience
+- StatusDB uses Ping + CountActive abstraction for health check testability
+- Status endpoint always returns 200; unhealthy DB reflected in response body, not status code
 - Cursor = base64(RFC3339Nano|UUID) with (created_at, id) composite ordering
 - Fetch limit+1 rows to determine has_more without separate COUNT query
 - AI model deletion is soft delete (is_active=false); token budget deletion is hard delete
 - Generic buildPagedResponse[T] helper with cursorFn callback for type-safe pagination
+- Handlers use interface-based stores (RouteConfigStore, RouteStore, etc.) for unit testability with mocks
+- BOLA prevention returns 404 (not 403) to avoid leaking resource existence
+- API key rotation uses 1-hour default grace period in handler
+- Shared handler helpers (parseUUIDParam, decodeBody, extractErrType) in handler_routes.go
 
 ## Blockers
 None
@@ -144,10 +151,13 @@ None
 | Phase 05 P03 | 4min | 2 tasks | 3 files |
 | Phase 05 P02 | 5min | 2 tasks | 5 files |
 | 06-01     | 5min     | 2     | 5     |
+| 06-02     | 5min     | 2     | 6     |
+| 06-03     | 7min     | 2     | 4     |
+| Phase 06 P02 | 7min | 2 tasks | 7 files |
 
 ## Last Session
-- **Stopped at:** Completed 06-01-PLAN.md
-- **Timestamp:** 2026-03-21T16:52:30Z
+- **Stopped at:** Completed 06-03-PLAN.md
+- **Timestamp:** 2026-03-21T17:03:27Z
 
 ## Notes
 - Project initialized 2026-03-21
