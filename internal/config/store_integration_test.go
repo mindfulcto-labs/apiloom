@@ -6,7 +6,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"os"
 	"testing"
 
 	"github.com/google/uuid"
@@ -16,10 +15,6 @@ import (
 	"github.com/flexgateway/flexgateway/internal/domain"
 	"github.com/flexgateway/flexgateway/internal/testutil"
 )
-
-func TestMain(m *testing.M) {
-	os.Exit(m.Run())
-}
 
 // setupStore is a per-test helper that creates a fresh store with a testcontainer.
 // Each test truncates tables for isolation.

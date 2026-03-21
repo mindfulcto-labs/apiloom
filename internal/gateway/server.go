@@ -3,6 +3,7 @@ package gateway
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -313,6 +314,18 @@ func buildEndpointHandler(ep *luraconfig.EndpointConfig, chainMW proxy.Middlewar
 
 		resp, err := finalProxy(ctx, proxyReq)
 		if err != nil {
+			var pe *domain.ProblemError
+			if errors.As(err, &pe) {
+				w.Header().Set("Content-Type", "application/problem+json")
+				body, marshalErr := json.Marshal(pe)
+				if marshalErr != nil {
+					http.Error(w, "encoding problem error", http.StatusInternalServerError)
+					return
+				}
+				w.WriteHeader(pe.StatusCode())
+				w.Write(body)
+				return
+			}
 			http.Error(w, err.Error(), http.StatusBadGateway)
 			return
 		}

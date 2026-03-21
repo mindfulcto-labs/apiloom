@@ -406,6 +406,128 @@ func newTestServer(t *testing.T, gc *domain.GatewayConfig) *httptest.Server {
 	return httptest.NewServer(handler)
 }
 
+func TestServerProblemErrorHandler(t *testing.T) {
+	t.Parallel()
+
+	t.Run("ProblemError returns application/problem+json with correct status", func(t *testing.T) {
+		t.Parallel()
+
+		upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			fmt.Fprint(w, `{"ok":true}`)
+		}))
+		defer upstream.Close()
+
+		gc := &domain.GatewayConfig{
+			Version: 1,
+			Routes: []domain.RouteConfig{
+				{
+					Name:     "problem-route",
+					IsActive: true,
+					Config:   routeConfigJSON(t, "/api/v1/secured", "GET", []string{upstream.URL}),
+				},
+			},
+			LoadedAt: time.Now(),
+		}
+
+		// Block that returns a ProblemError
+		problemBlock := &problemErrorBlock{
+			err: domain.NewProblemError(401, "unauthorized", "invalid API key"),
+		}
+
+		provider := &mockConfigProvider{config: gc}
+		handler, err := BuildHandler(provider, NewBlockChain(problemBlock))
+		require.NoError(t, err)
+
+		srv := httptest.NewServer(handler)
+		defer srv.Close()
+
+		resp, err := http.Get(srv.URL + "/api/v1/secured")
+		require.NoError(t, err)
+		defer resp.Body.Close()
+
+		assert.Equal(t, http.StatusUnauthorized, resp.StatusCode)
+		assert.Equal(t, "application/problem+json", resp.Header.Get("Content-Type"))
+
+		body, err := io.ReadAll(resp.Body)
+		require.NoError(t, err)
+
+		var problem map[string]interface{}
+		err = json.Unmarshal(body, &problem)
+		require.NoError(t, err)
+		assert.Equal(t, "urn:flexgateway:error:unauthorized", problem["type"])
+		assert.Equal(t, float64(401), problem["status"])
+		assert.Equal(t, "invalid API key", problem["detail"])
+	})
+
+	t.Run("non-ProblemError returns 502 Bad Gateway", func(t *testing.T) {
+		t.Parallel()
+
+		upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			fmt.Fprint(w, `{"ok":true}`)
+		}))
+		defer upstream.Close()
+
+		gc := &domain.GatewayConfig{
+			Version: 1,
+			Routes: []domain.RouteConfig{
+				{
+					Name:     "error-route",
+					IsActive: true,
+					Config:   routeConfigJSON(t, "/api/v1/failing", "GET", []string{upstream.URL}),
+				},
+			},
+			LoadedAt: time.Now(),
+		}
+
+		errorBlock := &genericErrorBlock{
+			err: fmt.Errorf("connection refused"),
+		}
+
+		provider := &mockConfigProvider{config: gc}
+		handler, err := BuildHandler(provider, NewBlockChain(errorBlock))
+		require.NoError(t, err)
+
+		srv := httptest.NewServer(handler)
+		defer srv.Close()
+
+		resp, err := http.Get(srv.URL + "/api/v1/failing")
+		require.NoError(t, err)
+		defer resp.Body.Close()
+
+		assert.Equal(t, http.StatusBadGateway, resp.StatusCode)
+	})
+}
+
+// problemErrorBlock is a test Block that returns a ProblemError.
+type problemErrorBlock struct {
+	err *domain.ProblemError
+}
+
+func (b *problemErrorBlock) Name() string { return "problem-error" }
+func (b *problemErrorBlock) Middleware() proxy.Middleware {
+	return func(next ...proxy.Proxy) proxy.Proxy {
+		return func(_ context.Context, _ *proxy.Request) (*proxy.Response, error) {
+			return nil, b.err
+		}
+	}
+}
+
+// genericErrorBlock is a test Block that returns a generic error.
+type genericErrorBlock struct {
+	err error
+}
+
+func (b *genericErrorBlock) Name() string { return "generic-error" }
+func (b *genericErrorBlock) Middleware() proxy.Middleware {
+	return func(next ...proxy.Proxy) proxy.Proxy {
+		return func(_ context.Context, _ *proxy.Request) (*proxy.Response, error) {
+			return nil, b.err
+		}
+	}
+}
+
 // noopBlock is a test Block that does nothing.
 type noopBlock struct{}
 
