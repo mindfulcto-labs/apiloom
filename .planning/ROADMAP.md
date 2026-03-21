@@ -55,6 +55,12 @@ Plans:
 **Goal:** OpenTelemetry tracing, Prometheus metrics, structured logging, Grafana dashboards, and AI-specific metrics.
 **Requirements:** REQ-5.1, REQ-5.2, REQ-5.3, REQ-5.4, REQ-5.6
 **Weeks:** 7-8
+**Plans:** 3 plans
+
+Plans:
+- [ ] 05-01-PLAN.md — OTel tracing, Prometheus metrics registry, structured logging middleware
+- [ ] 05-02-PLAN.md — AI-specific metrics and full observability wiring into main.go
+- [ ] 05-03-PLAN.md — Grafana dashboard templates (Gateway Overview, AI Gateway, Upstream Health)
 
 ### Phase 6: Control Plane API
 **Goal:** REST API for managing all gateway resources with OpenAPI spec, input validation, and cursor-based pagination.
