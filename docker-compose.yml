@@ -1,0 +1,81 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: flexgateway
+      POSTGRES_USER: flexgw
+      POSTGRES_PASSWORD: flexgw_dev
+    ports:
+      - "15432:5432"
+    volumes:
+      - flexgw-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flexgw -d flexgateway"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: gateway
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      FLEXGW_DATABASE_URL: "postgres://flexgw:flexgw_dev@postgres:5432/flexgateway?sslmode=disable"
+      FLEXGW_LOG_LEVEL: debug
+    ports:
+      - "18080:8080"
+      - "18443:8443"
+    healthcheck:
+      test: ["CMD", "/flexgateway", "version"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  controlplane:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: controlplane
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      FLEXGW_DATABASE_URL: "postgres://flexgw:flexgw_dev@postgres:5432/flexgateway?sslmode=disable"
+      FLEXGW_LOG_LEVEL: debug
+    ports:
+      - "18081:8081"
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  flexgw-pgdata:

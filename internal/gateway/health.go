@@ -54,23 +54,23 @@ func NewHealthHandler(loader ConfigProvider, pool PingChecker) *HealthHandler {
 
 // Register adds health endpoints to the given ServeMux.
 func (h *HealthHandler) Register(mux *http.ServeMux) {
-	mux.HandleFunc("/healthz", h.handleLiveness)
-	mux.HandleFunc("/readyz", h.handleReadiness)
-	mux.HandleFunc("/healthz/deep", h.handleDeep)
+	mux.HandleFunc("/healthz", h.HandleLiveness)
+	mux.HandleFunc("/readyz", h.HandleReadiness)
+	mux.HandleFunc("/healthz/deep", h.HandleDeep)
 }
 
-// handleLiveness always returns 200 OK. MUST NOT check Postgres or any external dependency.
+// HandleLiveness always returns 200 OK. MUST NOT check Postgres or any external dependency.
 // This prevents Kubernetes from cascading restarts during dependency outages.
-func (h *HealthHandler) handleLiveness(w http.ResponseWriter, r *http.Request) {
+func (h *HealthHandler) HandleLiveness(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, HealthResponse{
 		Status:    "ok",
 		Timestamp: time.Now(),
 	})
 }
 
-// handleReadiness checks that config is loaded AND Postgres is reachable.
+// HandleReadiness checks that config is loaded AND Postgres is reachable.
 // Returns 200 when ready, 503 when not.
-func (h *HealthHandler) handleReadiness(w http.ResponseWriter, r *http.Request) {
+func (h *HealthHandler) HandleReadiness(w http.ResponseWriter, r *http.Request) {
 	checks := make(map[string]Check)
 	status := "ok"
 	httpStatus := http.StatusOK
@@ -105,10 +105,10 @@ func (h *HealthHandler) handleReadiness(w http.ResponseWriter, r *http.Request) 
 	})
 }
 
-// handleDeep returns detailed health information including Postgres latency,
+// HandleDeep returns detailed health information including Postgres latency,
 // goroutine count, and memory stats. Always returns 200 -- status field
 // indicates "ok", "degraded", or "failing".
-func (h *HealthHandler) handleDeep(w http.ResponseWriter, r *http.Request) {
+func (h *HealthHandler) HandleDeep(w http.ResponseWriter, r *http.Request) {
 	checks := make(map[string]Check)
 	overallStatus := "ok"
 
