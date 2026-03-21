@@ -48,3 +48,12 @@ docs/node_modules/
 docs/build/
 docs/.docusaurus/
 PRD*.md
+
+# Next.js
+.next/
+web/.next/
+web/node_modules/
+web/.turbo/
+
+# Node
+node_modules/
