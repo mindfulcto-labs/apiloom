@@ -2,23 +2,23 @@
 gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
-status: unknown
-stopped_at: Completed 04-05-PLAN.md
-last_updated: "2026-03-21T16:17:15.893Z"
+status: in-progress
+stopped_at: Completed 05-01-PLAN.md
+last_updated: "2026-03-21T16:29:31.000Z"
 progress:
   total_phases: 8
   completed_phases: 4
-  total_plans: 17
-  completed_plans: 17
+  total_plans: 20
+  completed_plans: 18
 ---
 
 # Project State — FlexGateway
 
 ## Current Phase
-Phase 4: AI Gateway (5/5 plans complete)
+Phase 5: Observability (1/3 plans complete)
 
 ## Current Plan
-Plan 5 of 5 | 04-05-PLAN.md (COMPLETE)
+Plan 1 of 3 | 05-01-PLAN.md (COMPLETE)
 
 ## Completed Phases
 - Phase 1: Gateway Core (4/4 plans)
@@ -101,6 +101,11 @@ Plan 5 of 5 | 04-05-PLAN.md (COMPLETE)
 - BuildHandler uses variadic BuildHandlerOption for backward-compatible AI handler registration
 - logRequest uses detached context.Background with 5s timeout for usage DB writes
 - PII redaction via compiled regex patterns (email, phone, SSN, CC) applied before any log output
+- Lazy tracer resolution (inside handler func, not at middleware creation) avoids global state races in tests
+- semconv v1.40.0 to match OTel SDK resource.Default() schema URL
+- Histogram buckets: 5ms to 10s covering p50/p95/p99 for typical API latency
+- Per-request logging at configurable slog.Level (debug default) to prevent log flood at high RPS
+- statusWriter shared between tracing and metrics middleware for response code capture
 
 ## Blockers
 None
@@ -126,10 +131,11 @@ None
 | Phase 04 P02 | 8min | 2 tasks | 6 files |
 | 04-04     | 7min     | 2     | 7     |
 | 04-05     | 4min     | 2     | 6     |
+| 05-01     | 5min     | 2     | 8     |
 
 ## Last Session
-- **Stopped at:** Completed 04-05-PLAN.md
-- **Timestamp:** 2026-03-21T16:14:41Z
+- **Stopped at:** Completed 05-01-PLAN.md
+- **Timestamp:** 2026-03-21T16:29:31Z
 
 ## Notes
 - Project initialized 2026-03-21
