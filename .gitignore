@@ -26,8 +26,9 @@ Thumbs.db
 .env
 .env.*
 
-# Local settings (not shared)
-.claude/settings.local.json
+# Claude Code (development tooling — not shipped)
+.claude/
+.planning/
 
 # Secrets
 secrets/
