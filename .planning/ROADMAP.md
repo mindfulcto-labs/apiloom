@@ -90,3 +90,10 @@ Plans:
 **Goal:** Comprehensive docs site, quickstart tutorial, published benchmarks, governance docs, CI/CD setup, and launch blog post.
 **Requirements:** REQ-8.1, REQ-8.2, REQ-8.3, REQ-8.4, REQ-8.5, REQ-8.6
 **Weeks:** 11-12
+**Plans:** 4 plans
+
+Plans:
+- [ ] 08-01-PLAN.md — Docusaurus site scaffold with homepage and quickstart tutorial
+- [ ] 08-02-PLAN.md — Governance documents and GitHub repository setup
+- [ ] 08-03-PLAN.md — Benchmark harness and published results
+- [ ] 08-04-PLAN.md — Documentation content pages and launch blog post
