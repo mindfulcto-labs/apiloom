@@ -2,23 +2,23 @@
 gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
-status: in-progress
-stopped_at: Completed 04-01-PLAN.md
-last_updated: "2026-03-21T13:44:27Z"
+status: unknown
+stopped_at: Completed 04-03-PLAN.md
+last_updated: "2026-03-21T13:56:43.636Z"
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 17
-  completed_plans: 13
+  completed_plans: 14
 ---
 
 # Project State — FlexGateway
 
 ## Current Phase
-Phase 4: AI Gateway (1/5 plans complete)
+Phase 4: AI Gateway (3/5 plans complete)
 
 ## Current Plan
-Plan 2 of 5 | 04-02-PLAN.md
+Plan 4 of 5 | 04-04-PLAN.md
 
 ## Completed Phases
 - Phase 1: Gateway Core (4/4 plans)
@@ -87,6 +87,9 @@ Plan 2 of 5 | 04-02-PLAN.md
 - tiktoken cl100k_base shared codec initialized in init() for concurrent use
 - SSRF validation resolves DNS hostnames to check resolved IPs against private ranges
 - token_budgets CHECK constraint requires either consumer_id or team to be non-null
+- MemoryBudgetStore for unit testing, PostgresBudgetStore for production
+- RequiredCapabilities on ChatRequest with json:"-" tag (gateway-only, never sent to providers)
+- Refund clamps current_tokens to 0 to prevent negative counts from over-refunding
 
 ## Blockers
 None
@@ -108,9 +111,10 @@ None
 | 03-03     | 4min     | 2     | 7     |
 | 03-04     | 5min     | 2     | 5     |
 | 04-01     | 4min     | 2     | 16    |
+| Phase 04 P03 | 5min | 2 tasks | 9 files |
 
 ## Last Session
-- **Stopped at:** Completed 04-01-PLAN.md
+- **Stopped at:** Completed 04-03-PLAN.md
 - **Timestamp:** 2026-03-21T13:44:27Z
 
 ## Notes
