@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/flexgateway/flexgateway/internal/config"
 	"github.com/flexgateway/flexgateway/internal/domain"
 )
 
@@ -99,20 +100,27 @@ func buildPagedResponse[T any](items []T, limit int, cursorFn func(T) (time.Time
 // UpdateRoute updates a route by ID with PUT semantics (full replacement of mutable fields).
 // Bumps version and recomputes checksum. Returns domain.ErrNotFound if route doesn't exist.
 func (s *Store) UpdateRoute(ctx context.Context, id uuid.UUID, req UpdateRouteRequest) (*domain.RouteConfig, error) {
+	orgID, err := config.OrgFromContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("updating route: %w", err)
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
 	checksum := domain.ComputeChecksum(req.Config)
 
 	var r domain.RouteConfig
-	err := s.pool.QueryRow(ctx,
-		`UPDATE routes
-		 SET name = $1, config = $2, metadata = $3, version = version + 1,
-		     checksum = $4, updated_at = NOW()
-		 WHERE id = $5 AND is_active = true
-		 RETURNING id, name, version, config, metadata, checksum, is_active, created_at, updated_at`,
-		req.Name, req.Config, req.Metadata, checksum, id,
-	).Scan(&r.ID, &r.Name, &r.Version, &r.Config, &r.Metadata, &r.Checksum, &r.IsActive, &r.CreatedAt, &r.UpdatedAt)
+	err = config.WithOrgTx(ctx, s.pool, orgID, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx,
+			`UPDATE routes
+			 SET name = $1, config = $2, metadata = $3, version = version + 1,
+			     checksum = $4, updated_at = NOW()
+			 WHERE id = $5 AND is_active = true
+			 RETURNING id, organization_id, name, version, config, metadata, checksum, is_active, created_at, updated_at`,
+			req.Name, req.Config, req.Metadata, checksum, id,
+		).Scan(&r.ID, &r.OrganizationID, &r.Name, &r.Version, &r.Config, &r.Metadata, &r.Checksum, &r.IsActive, &r.CreatedAt, &r.UpdatedAt)
+	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, fmt.Errorf("route %s: %w", id, domain.ErrNotFound)
@@ -125,6 +133,11 @@ func (s *Store) UpdateRoute(ctx context.Context, id uuid.UUID, req UpdateRouteRe
 
 // ListRoutesPaged returns paginated active routes ordered by (created_at, id).
 func (s *Store) ListRoutesPaged(ctx context.Context, params ListParams) (*PagedResponse[domain.RouteConfig], error) {
+	orgID, err := config.OrgFromContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("listing routes: %w", err)
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
@@ -134,40 +147,44 @@ func (s *Store) ListRoutesPaged(ctx context.Context, params ListParams) (*PagedR
 		return nil, fmt.Errorf("invalid cursor: %w", err)
 	}
 
-	var rows pgx.Rows
-	if params.Cursor == "" {
-		rows, err = s.pool.Query(ctx,
-			`SELECT id, name, version, config, metadata, checksum, is_active, created_at, updated_at
-			 FROM routes WHERE is_active = true
-			 ORDER BY created_at, id
-			 LIMIT $1`,
-			limit+1,
-		)
-	} else {
-		rows, err = s.pool.Query(ctx,
-			`SELECT id, name, version, config, metadata, checksum, is_active, created_at, updated_at
-			 FROM routes
-			 WHERE is_active = true AND (created_at, id) > ($1, $2)
-			 ORDER BY created_at, id
-			 LIMIT $3`,
-			cursorTime, cursorID, limit+1,
-		)
-	}
+	var routes []domain.RouteConfig
+	err = config.WithOrgTx(ctx, s.pool, orgID, func(tx pgx.Tx) error {
+		var rows pgx.Rows
+		var qErr error
+		if params.Cursor == "" {
+			rows, qErr = tx.Query(ctx,
+				`SELECT id, organization_id, name, version, config, metadata, checksum, is_active, created_at, updated_at
+				 FROM routes WHERE is_active = true
+				 ORDER BY created_at, id
+				 LIMIT $1`,
+				limit+1,
+			)
+		} else {
+			rows, qErr = tx.Query(ctx,
+				`SELECT id, organization_id, name, version, config, metadata, checksum, is_active, created_at, updated_at
+				 FROM routes
+				 WHERE is_active = true AND (created_at, id) > ($1, $2)
+				 ORDER BY created_at, id
+				 LIMIT $3`,
+				cursorTime, cursorID, limit+1,
+			)
+		}
+		if qErr != nil {
+			return fmt.Errorf("listing routes: %w", qErr)
+		}
+		defer rows.Close()
+
+		for rows.Next() {
+			var r domain.RouteConfig
+			if scanErr := rows.Scan(&r.ID, &r.OrganizationID, &r.Name, &r.Version, &r.Config, &r.Metadata, &r.Checksum, &r.IsActive, &r.CreatedAt, &r.UpdatedAt); scanErr != nil {
+				return fmt.Errorf("scanning route: %w", scanErr)
+			}
+			routes = append(routes, r)
+		}
+		return rows.Err()
+	})
 	if err != nil {
 		return nil, fmt.Errorf("listing routes: %w", err)
-	}
-	defer rows.Close()
-
-	var routes []domain.RouteConfig
-	for rows.Next() {
-		var r domain.RouteConfig
-		if err := rows.Scan(&r.ID, &r.Name, &r.Version, &r.Config, &r.Metadata, &r.Checksum, &r.IsActive, &r.CreatedAt, &r.UpdatedAt); err != nil {
-			return nil, fmt.Errorf("scanning route: %w", err)
-		}
-		routes = append(routes, r)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterating routes: %w", err)
 	}
 
 	return buildPagedResponse(routes, limit, func(r domain.RouteConfig) (time.Time, uuid.UUID) {
@@ -179,17 +196,24 @@ func (s *Store) ListRoutesPaged(ctx context.Context, params ListParams) (*PagedR
 
 // UpdateBackend updates a backend by ID with PUT semantics.
 func (s *Store) UpdateBackend(ctx context.Context, id uuid.UUID, req UpdateBackendRequest) (*domain.BackendConfig, error) {
+	orgID, err := config.OrgFromContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("updating backend: %w", err)
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
 	var b domain.BackendConfig
-	err := s.pool.QueryRow(ctx,
-		`UPDATE backends
-		 SET name = $1, config = $2, metadata = $3, updated_at = NOW()
-		 WHERE id = $4
-		 RETURNING id, name, config, metadata, created_at, updated_at`,
-		req.Name, req.Config, req.Metadata, id,
-	).Scan(&b.ID, &b.Name, &b.Config, &b.Metadata, &b.CreatedAt, &b.UpdatedAt)
+	err = config.WithOrgTx(ctx, s.pool, orgID, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx,
+			`UPDATE backends
+			 SET name = $1, config = $2, metadata = $3, updated_at = NOW()
+			 WHERE id = $4
+			 RETURNING id, organization_id, name, config, metadata, created_at, updated_at`,
+			req.Name, req.Config, req.Metadata, id,
+		).Scan(&b.ID, &b.OrganizationID, &b.Name, &b.Config, &b.Metadata, &b.CreatedAt, &b.UpdatedAt)
+	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, fmt.Errorf("backend %s: %w", id, domain.ErrNotFound)
@@ -202,6 +226,11 @@ func (s *Store) UpdateBackend(ctx context.Context, id uuid.UUID, req UpdateBacke
 
 // ListBackendsPaged returns paginated backends ordered by (created_at, id).
 func (s *Store) ListBackendsPaged(ctx context.Context, params ListParams) (*PagedResponse[domain.BackendConfig], error) {
+	orgID, err := config.OrgFromContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("listing backends: %w", err)
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
@@ -211,40 +240,44 @@ func (s *Store) ListBackendsPaged(ctx context.Context, params ListParams) (*Page
 		return nil, fmt.Errorf("invalid cursor: %w", err)
 	}
 
-	var rows pgx.Rows
-	if params.Cursor == "" {
-		rows, err = s.pool.Query(ctx,
-			`SELECT id, name, config, metadata, created_at, updated_at
-			 FROM backends
-			 ORDER BY created_at, id
-			 LIMIT $1`,
-			limit+1,
-		)
-	} else {
-		rows, err = s.pool.Query(ctx,
-			`SELECT id, name, config, metadata, created_at, updated_at
-			 FROM backends
-			 WHERE (created_at, id) > ($1, $2)
-			 ORDER BY created_at, id
-			 LIMIT $3`,
-			cursorTime, cursorID, limit+1,
-		)
-	}
+	var backends []domain.BackendConfig
+	err = config.WithOrgTx(ctx, s.pool, orgID, func(tx pgx.Tx) error {
+		var rows pgx.Rows
+		var qErr error
+		if params.Cursor == "" {
+			rows, qErr = tx.Query(ctx,
+				`SELECT id, organization_id, name, config, metadata, created_at, updated_at
+				 FROM backends
+				 ORDER BY created_at, id
+				 LIMIT $1`,
+				limit+1,
+			)
+		} else {
+			rows, qErr = tx.Query(ctx,
+				`SELECT id, organization_id, name, config, metadata, created_at, updated_at
+				 FROM backends
+				 WHERE (created_at, id) > ($1, $2)
+				 ORDER BY created_at, id
+				 LIMIT $3`,
+				cursorTime, cursorID, limit+1,
+			)
+		}
+		if qErr != nil {
+			return fmt.Errorf("listing backends: %w", qErr)
+		}
+		defer rows.Close()
+
+		for rows.Next() {
+			var b domain.BackendConfig
+			if scanErr := rows.Scan(&b.ID, &b.OrganizationID, &b.Name, &b.Config, &b.Metadata, &b.CreatedAt, &b.UpdatedAt); scanErr != nil {
+				return fmt.Errorf("scanning backend: %w", scanErr)
+			}
+			backends = append(backends, b)
+		}
+		return rows.Err()
+	})
 	if err != nil {
 		return nil, fmt.Errorf("listing backends: %w", err)
-	}
-	defer rows.Close()
-
-	var backends []domain.BackendConfig
-	for rows.Next() {
-		var b domain.BackendConfig
-		if err := rows.Scan(&b.ID, &b.Name, &b.Config, &b.Metadata, &b.CreatedAt, &b.UpdatedAt); err != nil {
-			return nil, fmt.Errorf("scanning backend: %w", err)
-		}
-		backends = append(backends, b)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterating backends: %w", err)
 	}
 
 	return buildPagedResponse(backends, limit, func(b domain.BackendConfig) (time.Time, uuid.UUID) {
@@ -256,17 +289,24 @@ func (s *Store) ListBackendsPaged(ctx context.Context, params ListParams) (*Page
 
 // UpdateConsumer updates a consumer by ID with PUT semantics.
 func (s *Store) UpdateConsumer(ctx context.Context, id uuid.UUID, req UpdateConsumerRequest) (*domain.Consumer, error) {
+	orgID, err := config.OrgFromContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("updating consumer: %w", err)
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
 	var c domain.Consumer
-	err := s.pool.QueryRow(ctx,
-		`UPDATE consumers
-		 SET name = $1, metadata = $2, updated_at = NOW()
-		 WHERE id = $3 AND is_active = true
-		 RETURNING id, name, metadata, is_active, created_at, updated_at`,
-		req.Name, req.Metadata, id,
-	).Scan(&c.ID, &c.Name, &c.Metadata, &c.IsActive, &c.CreatedAt, &c.UpdatedAt)
+	err = config.WithOrgTx(ctx, s.pool, orgID, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx,
+			`UPDATE consumers
+			 SET name = $1, metadata = $2, updated_at = NOW()
+			 WHERE id = $3 AND is_active = true
+			 RETURNING id, organization_id, name, metadata, is_active, created_at, updated_at`,
+			req.Name, req.Metadata, id,
+		).Scan(&c.ID, &c.OrganizationID, &c.Name, &c.Metadata, &c.IsActive, &c.CreatedAt, &c.UpdatedAt)
+	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, fmt.Errorf("consumer %s: %w", id, domain.ErrNotFound)
@@ -279,6 +319,11 @@ func (s *Store) UpdateConsumer(ctx context.Context, id uuid.UUID, req UpdateCons
 
 // ListConsumersPaged returns paginated active consumers ordered by (created_at, id).
 func (s *Store) ListConsumersPaged(ctx context.Context, params ListParams) (*PagedResponse[domain.Consumer], error) {
+	orgID, err := config.OrgFromContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("listing consumers: %w", err)
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
@@ -288,40 +333,44 @@ func (s *Store) ListConsumersPaged(ctx context.Context, params ListParams) (*Pag
 		return nil, fmt.Errorf("invalid cursor: %w", err)
 	}
 
-	var rows pgx.Rows
-	if params.Cursor == "" {
-		rows, err = s.pool.Query(ctx,
-			`SELECT id, name, metadata, is_active, created_at, updated_at
-			 FROM consumers WHERE is_active = true
-			 ORDER BY created_at, id
-			 LIMIT $1`,
-			limit+1,
-		)
-	} else {
-		rows, err = s.pool.Query(ctx,
-			`SELECT id, name, metadata, is_active, created_at, updated_at
-			 FROM consumers
-			 WHERE is_active = true AND (created_at, id) > ($1, $2)
-			 ORDER BY created_at, id
-			 LIMIT $3`,
-			cursorTime, cursorID, limit+1,
-		)
-	}
+	var consumers []domain.Consumer
+	err = config.WithOrgTx(ctx, s.pool, orgID, func(tx pgx.Tx) error {
+		var rows pgx.Rows
+		var qErr error
+		if params.Cursor == "" {
+			rows, qErr = tx.Query(ctx,
+				`SELECT id, organization_id, name, metadata, is_active, created_at, updated_at
+				 FROM consumers WHERE is_active = true
+				 ORDER BY created_at, id
+				 LIMIT $1`,
+				limit+1,
+			)
+		} else {
+			rows, qErr = tx.Query(ctx,
+				`SELECT id, organization_id, name, metadata, is_active, created_at, updated_at
+				 FROM consumers
+				 WHERE is_active = true AND (created_at, id) > ($1, $2)
+				 ORDER BY created_at, id
+				 LIMIT $3`,
+				cursorTime, cursorID, limit+1,
+			)
+		}
+		if qErr != nil {
+			return fmt.Errorf("listing consumers: %w", qErr)
+		}
+		defer rows.Close()
+
+		for rows.Next() {
+			var c domain.Consumer
+			if scanErr := rows.Scan(&c.ID, &c.OrganizationID, &c.Name, &c.Metadata, &c.IsActive, &c.CreatedAt, &c.UpdatedAt); scanErr != nil {
+				return fmt.Errorf("scanning consumer: %w", scanErr)
+			}
+			consumers = append(consumers, c)
+		}
+		return rows.Err()
+	})
 	if err != nil {
 		return nil, fmt.Errorf("listing consumers: %w", err)
-	}
-	defer rows.Close()
-
-	var consumers []domain.Consumer
-	for rows.Next() {
-		var c domain.Consumer
-		if err := rows.Scan(&c.ID, &c.Name, &c.Metadata, &c.IsActive, &c.CreatedAt, &c.UpdatedAt); err != nil {
-			return nil, fmt.Errorf("scanning consumer: %w", err)
-		}
-		consumers = append(consumers, c)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterating consumers: %w", err)
 	}
 
 	return buildPagedResponse(consumers, limit, func(c domain.Consumer) (time.Time, uuid.UUID) {
@@ -333,6 +382,11 @@ func (s *Store) ListConsumersPaged(ctx context.Context, params ListParams) (*Pag
 
 // ListAPIKeys returns paginated API keys for a consumer.
 func (s *Store) ListAPIKeys(ctx context.Context, consumerID uuid.UUID, params ListParams) (*PagedResponse[domain.APIKey], error) {
+	orgID, err := config.OrgFromContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("listing API keys: %w", err)
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
@@ -342,41 +396,45 @@ func (s *Store) ListAPIKeys(ctx context.Context, consumerID uuid.UUID, params Li
 		return nil, fmt.Errorf("invalid cursor: %w", err)
 	}
 
-	var rows pgx.Rows
-	if params.Cursor == "" {
-		rows, err = s.pool.Query(ctx,
-			`SELECT id, consumer_id, key_hash, key_prefix, is_active, deprecated_at, expires_at, last_used_at, rate_limit_override, created_at
-			 FROM api_keys WHERE consumer_id = $1
-			 ORDER BY created_at, id
-			 LIMIT $2`,
-			consumerID, limit+1,
-		)
-	} else {
-		rows, err = s.pool.Query(ctx,
-			`SELECT id, consumer_id, key_hash, key_prefix, is_active, deprecated_at, expires_at, last_used_at, rate_limit_override, created_at
-			 FROM api_keys
-			 WHERE consumer_id = $1 AND (created_at, id) > ($2, $3)
-			 ORDER BY created_at, id
-			 LIMIT $4`,
-			consumerID, cursorTime, cursorID, limit+1,
-		)
-	}
+	var keys []domain.APIKey
+	err = config.WithOrgTx(ctx, s.pool, orgID, func(tx pgx.Tx) error {
+		var rows pgx.Rows
+		var qErr error
+		if params.Cursor == "" {
+			rows, qErr = tx.Query(ctx,
+				`SELECT id, organization_id, consumer_id, key_hash, key_prefix, is_active, deprecated_at, expires_at, last_used_at, rate_limit_override, created_at
+				 FROM api_keys WHERE consumer_id = $1
+				 ORDER BY created_at, id
+				 LIMIT $2`,
+				consumerID, limit+1,
+			)
+		} else {
+			rows, qErr = tx.Query(ctx,
+				`SELECT id, organization_id, consumer_id, key_hash, key_prefix, is_active, deprecated_at, expires_at, last_used_at, rate_limit_override, created_at
+				 FROM api_keys
+				 WHERE consumer_id = $1 AND (created_at, id) > ($2, $3)
+				 ORDER BY created_at, id
+				 LIMIT $4`,
+				consumerID, cursorTime, cursorID, limit+1,
+			)
+		}
+		if qErr != nil {
+			return fmt.Errorf("listing API keys: %w", qErr)
+		}
+		defer rows.Close()
+
+		for rows.Next() {
+			var k domain.APIKey
+			if scanErr := rows.Scan(&k.ID, &k.OrganizationID, &k.ConsumerID, &k.KeyHash, &k.KeyPrefix, &k.IsActive,
+				&k.DeprecatedAt, &k.ExpiresAt, &k.LastUsedAt, &k.RateLimitOverride, &k.CreatedAt); scanErr != nil {
+				return fmt.Errorf("scanning API key: %w", scanErr)
+			}
+			keys = append(keys, k)
+		}
+		return rows.Err()
+	})
 	if err != nil {
 		return nil, fmt.Errorf("listing API keys: %w", err)
-	}
-	defer rows.Close()
-
-	var keys []domain.APIKey
-	for rows.Next() {
-		var k domain.APIKey
-		if err := rows.Scan(&k.ID, &k.ConsumerID, &k.KeyHash, &k.KeyPrefix, &k.IsActive,
-			&k.DeprecatedAt, &k.ExpiresAt, &k.LastUsedAt, &k.RateLimitOverride, &k.CreatedAt); err != nil {
-			return nil, fmt.Errorf("scanning API key: %w", err)
-		}
-		keys = append(keys, k)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterating API keys: %w", err)
 	}
 
 	return buildPagedResponse(keys, limit, func(k domain.APIKey) (time.Time, uuid.UUID) {
@@ -389,6 +447,7 @@ func (s *Store) ListAPIKeys(ctx context.Context, consumerID uuid.UUID, params Li
 // AIModelRow represents an AI model row from the database.
 type AIModelRow struct {
 	ID                  uuid.UUID `json:"id"`
+	OrganizationID      uuid.UUID `json:"organization_id"`
 	Provider            string    `json:"provider"`
 	ModelName           string    `json:"model_name"`
 	DisplayName         string    `json:"display_name,omitempty"`
@@ -403,6 +462,11 @@ type AIModelRow struct {
 
 // CreateAIModel inserts a new AI model and returns the saved entity.
 func (s *Store) CreateAIModel(ctx context.Context, req CreateAIModelRequest) (*AIModelRow, error) {
+	orgID, err := config.OrgFromContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("creating AI model: %w", err)
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
@@ -412,17 +476,19 @@ func (s *Store) CreateAIModel(ctx context.Context, req CreateAIModelRequest) (*A
 	}
 
 	var m AIModelRow
-	err := s.pool.QueryRow(ctx,
-		`INSERT INTO ai_models (provider, model_name, display_name, input_price_per_token, output_price_per_token, capabilities, weight)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7)
-		 RETURNING id, provider, model_name, display_name, input_price_per_token, output_price_per_token, capabilities, is_active, weight, created_at, updated_at`,
-		req.Provider, req.ModelName, req.DisplayName,
-		req.InputPricePerToken, req.OutputPricePerToken,
-		req.Capabilities, weight,
-	).Scan(&m.ID, &m.Provider, &m.ModelName, &m.DisplayName,
-		&m.InputPricePerToken, &m.OutputPricePerToken,
-		&m.Capabilities, &m.IsActive, &m.Weight,
-		&m.CreatedAt, &m.UpdatedAt)
+	err = config.WithOrgTx(ctx, s.pool, orgID, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx,
+			`INSERT INTO ai_models (organization_id, provider, model_name, display_name, input_price_per_token, output_price_per_token, capabilities, weight)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+			 RETURNING id, organization_id, provider, model_name, display_name, input_price_per_token, output_price_per_token, capabilities, is_active, weight, created_at, updated_at`,
+			orgID, req.Provider, req.ModelName, req.DisplayName,
+			req.InputPricePerToken, req.OutputPricePerToken,
+			req.Capabilities, weight,
+		).Scan(&m.ID, &m.OrganizationID, &m.Provider, &m.ModelName, &m.DisplayName,
+			&m.InputPricePerToken, &m.OutputPricePerToken,
+			&m.Capabilities, &m.IsActive, &m.Weight,
+			&m.CreatedAt, &m.UpdatedAt)
+	})
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -436,18 +502,25 @@ func (s *Store) CreateAIModel(ctx context.Context, req CreateAIModelRequest) (*A
 
 // GetAIModel returns a single AI model by ID.
 func (s *Store) GetAIModel(ctx context.Context, id uuid.UUID) (*AIModelRow, error) {
+	orgID, err := config.OrgFromContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("getting AI model: %w", err)
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
 	var m AIModelRow
-	err := s.pool.QueryRow(ctx,
-		`SELECT id, provider, model_name, display_name, input_price_per_token, output_price_per_token, capabilities, is_active, weight, created_at, updated_at
-		 FROM ai_models WHERE id = $1`,
-		id,
-	).Scan(&m.ID, &m.Provider, &m.ModelName, &m.DisplayName,
-		&m.InputPricePerToken, &m.OutputPricePerToken,
-		&m.Capabilities, &m.IsActive, &m.Weight,
-		&m.CreatedAt, &m.UpdatedAt)
+	err = config.WithOrgTx(ctx, s.pool, orgID, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx,
+			`SELECT id, organization_id, provider, model_name, display_name, input_price_per_token, output_price_per_token, capabilities, is_active, weight, created_at, updated_at
+			 FROM ai_models WHERE id = $1`,
+			id,
+		).Scan(&m.ID, &m.OrganizationID, &m.Provider, &m.ModelName, &m.DisplayName,
+			&m.InputPricePerToken, &m.OutputPricePerToken,
+			&m.Capabilities, &m.IsActive, &m.Weight,
+			&m.CreatedAt, &m.UpdatedAt)
+	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, fmt.Errorf("ai model %s: %w", id, domain.ErrNotFound)
@@ -460,6 +533,11 @@ func (s *Store) GetAIModel(ctx context.Context, id uuid.UUID) (*AIModelRow, erro
 
 // ListAIModelsPaged returns paginated active AI models.
 func (s *Store) ListAIModelsPaged(ctx context.Context, params ListParams) (*PagedResponse[AIModelRow], error) {
+	orgID, err := config.OrgFromContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("listing AI models: %w", err)
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
@@ -469,43 +547,47 @@ func (s *Store) ListAIModelsPaged(ctx context.Context, params ListParams) (*Page
 		return nil, fmt.Errorf("invalid cursor: %w", err)
 	}
 
-	var rows pgx.Rows
-	if params.Cursor == "" {
-		rows, err = s.pool.Query(ctx,
-			`SELECT id, provider, model_name, display_name, input_price_per_token, output_price_per_token, capabilities, is_active, weight, created_at, updated_at
-			 FROM ai_models WHERE is_active = true
-			 ORDER BY created_at, id
-			 LIMIT $1`,
-			limit+1,
-		)
-	} else {
-		rows, err = s.pool.Query(ctx,
-			`SELECT id, provider, model_name, display_name, input_price_per_token, output_price_per_token, capabilities, is_active, weight, created_at, updated_at
-			 FROM ai_models
-			 WHERE is_active = true AND (created_at, id) > ($1, $2)
-			 ORDER BY created_at, id
-			 LIMIT $3`,
-			cursorTime, cursorID, limit+1,
-		)
-	}
+	var models []AIModelRow
+	err = config.WithOrgTx(ctx, s.pool, orgID, func(tx pgx.Tx) error {
+		var rows pgx.Rows
+		var qErr error
+		if params.Cursor == "" {
+			rows, qErr = tx.Query(ctx,
+				`SELECT id, organization_id, provider, model_name, display_name, input_price_per_token, output_price_per_token, capabilities, is_active, weight, created_at, updated_at
+				 FROM ai_models WHERE is_active = true
+				 ORDER BY created_at, id
+				 LIMIT $1`,
+				limit+1,
+			)
+		} else {
+			rows, qErr = tx.Query(ctx,
+				`SELECT id, organization_id, provider, model_name, display_name, input_price_per_token, output_price_per_token, capabilities, is_active, weight, created_at, updated_at
+				 FROM ai_models
+				 WHERE is_active = true AND (created_at, id) > ($1, $2)
+				 ORDER BY created_at, id
+				 LIMIT $3`,
+				cursorTime, cursorID, limit+1,
+			)
+		}
+		if qErr != nil {
+			return fmt.Errorf("listing ai models: %w", qErr)
+		}
+		defer rows.Close()
+
+		for rows.Next() {
+			var m AIModelRow
+			if scanErr := rows.Scan(&m.ID, &m.OrganizationID, &m.Provider, &m.ModelName, &m.DisplayName,
+				&m.InputPricePerToken, &m.OutputPricePerToken,
+				&m.Capabilities, &m.IsActive, &m.Weight,
+				&m.CreatedAt, &m.UpdatedAt); scanErr != nil {
+				return fmt.Errorf("scanning ai model: %w", scanErr)
+			}
+			models = append(models, m)
+		}
+		return rows.Err()
+	})
 	if err != nil {
 		return nil, fmt.Errorf("listing ai models: %w", err)
-	}
-	defer rows.Close()
-
-	var models []AIModelRow
-	for rows.Next() {
-		var m AIModelRow
-		if err := rows.Scan(&m.ID, &m.Provider, &m.ModelName, &m.DisplayName,
-			&m.InputPricePerToken, &m.OutputPricePerToken,
-			&m.Capabilities, &m.IsActive, &m.Weight,
-			&m.CreatedAt, &m.UpdatedAt); err != nil {
-			return nil, fmt.Errorf("scanning ai model: %w", err)
-		}
-		models = append(models, m)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterating ai models: %w", err)
 	}
 
 	return buildPagedResponse(models, limit, func(m AIModelRow) (time.Time, uuid.UUID) {
@@ -515,24 +597,31 @@ func (s *Store) ListAIModelsPaged(ctx context.Context, params ListParams) (*Page
 
 // UpdateAIModel updates an AI model by ID.
 func (s *Store) UpdateAIModel(ctx context.Context, id uuid.UUID, req UpdateAIModelRequest) (*AIModelRow, error) {
+	orgID, err := config.OrgFromContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("updating AI model: %w", err)
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
 	var m AIModelRow
-	err := s.pool.QueryRow(ctx,
-		`UPDATE ai_models
-		 SET provider = $1, model_name = $2, display_name = $3,
-		     input_price_per_token = $4, output_price_per_token = $5,
-		     capabilities = $6, weight = $7, updated_at = NOW()
-		 WHERE id = $8 AND is_active = true
-		 RETURNING id, provider, model_name, display_name, input_price_per_token, output_price_per_token, capabilities, is_active, weight, created_at, updated_at`,
-		req.Provider, req.ModelName, req.DisplayName,
-		req.InputPricePerToken, req.OutputPricePerToken,
-		req.Capabilities, req.Weight, id,
-	).Scan(&m.ID, &m.Provider, &m.ModelName, &m.DisplayName,
-		&m.InputPricePerToken, &m.OutputPricePerToken,
-		&m.Capabilities, &m.IsActive, &m.Weight,
-		&m.CreatedAt, &m.UpdatedAt)
+	err = config.WithOrgTx(ctx, s.pool, orgID, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx,
+			`UPDATE ai_models
+			 SET provider = $1, model_name = $2, display_name = $3,
+			     input_price_per_token = $4, output_price_per_token = $5,
+			     capabilities = $6, weight = $7, updated_at = NOW()
+			 WHERE id = $8 AND is_active = true
+			 RETURNING id, organization_id, provider, model_name, display_name, input_price_per_token, output_price_per_token, capabilities, is_active, weight, created_at, updated_at`,
+			req.Provider, req.ModelName, req.DisplayName,
+			req.InputPricePerToken, req.OutputPricePerToken,
+			req.Capabilities, req.Weight, id,
+		).Scan(&m.ID, &m.OrganizationID, &m.Provider, &m.ModelName, &m.DisplayName,
+			&m.InputPricePerToken, &m.OutputPricePerToken,
+			&m.Capabilities, &m.IsActive, &m.Weight,
+			&m.CreatedAt, &m.UpdatedAt)
+	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, fmt.Errorf("ai model %s: %w", id, domain.ErrNotFound)
@@ -545,17 +634,30 @@ func (s *Store) UpdateAIModel(ctx context.Context, id uuid.UUID, req UpdateAIMod
 
 // DeleteAIModel soft-deletes an AI model by setting is_active=false.
 func (s *Store) DeleteAIModel(ctx context.Context, id uuid.UUID) error {
+	orgID, err := config.OrgFromContext(ctx)
+	if err != nil {
+		return fmt.Errorf("deleting AI model: %w", err)
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
-	tag, err := s.pool.Exec(ctx,
-		`UPDATE ai_models SET is_active = false, updated_at = NOW() WHERE id = $1 AND is_active = true`,
-		id,
-	)
+	var rowsAffected int64
+	err = config.WithOrgTx(ctx, s.pool, orgID, func(tx pgx.Tx) error {
+		tag, execErr := tx.Exec(ctx,
+			`UPDATE ai_models SET is_active = false, updated_at = NOW() WHERE id = $1 AND is_active = true`,
+			id,
+		)
+		if execErr != nil {
+			return execErr
+		}
+		rowsAffected = tag.RowsAffected()
+		return nil
+	})
 	if err != nil {
 		return fmt.Errorf("deleting ai model %s: %w", id, err)
 	}
-	if tag.RowsAffected() == 0 {
+	if rowsAffected == 0 {
 		return fmt.Errorf("ai model %s: %w", id, domain.ErrNotFound)
 	}
 
@@ -567,6 +669,7 @@ func (s *Store) DeleteAIModel(ctx context.Context, id uuid.UUID) error {
 // TokenBudgetRow represents a token budget row from the database.
 type TokenBudgetRow struct {
 	ID             uuid.UUID  `json:"id"`
+	OrganizationID uuid.UUID  `json:"organization_id"`
 	ConsumerID     *uuid.UUID `json:"consumer_id,omitempty"`
 	Team           string     `json:"team,omitempty"`
 	Period         string     `json:"period"`
@@ -582,6 +685,11 @@ type TokenBudgetRow struct {
 
 // CreateTokenBudget inserts a new token budget and returns the saved entity.
 func (s *Store) CreateTokenBudget(ctx context.Context, req CreateTokenBudgetRequest) (*TokenBudgetRow, error) {
+	orgID, err := config.OrgFromContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("creating token budget: %w", err)
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
@@ -591,14 +699,16 @@ func (s *Store) CreateTokenBudget(ctx context.Context, req CreateTokenBudgetRequ
 	}
 
 	var tb TokenBudgetRow
-	err := s.pool.QueryRow(ctx,
-		`INSERT INTO token_budgets (consumer_id, team, period, max_tokens, max_cost_usd, enforcement)
-		 VALUES ($1, $2, $3, $4, $5, $6)
-		 RETURNING id, consumer_id, team, period, max_tokens, max_cost_usd, current_tokens, current_cost_usd, period_start, enforcement, created_at, updated_at`,
-		req.ConsumerID, nullIfEmpty(req.Team), req.Period, req.MaxTokens, req.MaxCostUSD, enforcement,
-	).Scan(&tb.ID, &tb.ConsumerID, &tb.Team, &tb.Period, &tb.MaxTokens, &tb.MaxCostUSD,
-		&tb.CurrentTokens, &tb.CurrentCostUSD, &tb.PeriodStart, &tb.Enforcement,
-		&tb.CreatedAt, &tb.UpdatedAt)
+	err = config.WithOrgTx(ctx, s.pool, orgID, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx,
+			`INSERT INTO token_budgets (organization_id, consumer_id, team, period, max_tokens, max_cost_usd, enforcement)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7)
+			 RETURNING id, organization_id, consumer_id, team, period, max_tokens, max_cost_usd, current_tokens, current_cost_usd, period_start, enforcement, created_at, updated_at`,
+			orgID, req.ConsumerID, nullIfEmpty(req.Team), req.Period, req.MaxTokens, req.MaxCostUSD, enforcement,
+		).Scan(&tb.ID, &tb.OrganizationID, &tb.ConsumerID, &tb.Team, &tb.Period, &tb.MaxTokens, &tb.MaxCostUSD,
+			&tb.CurrentTokens, &tb.CurrentCostUSD, &tb.PeriodStart, &tb.Enforcement,
+			&tb.CreatedAt, &tb.UpdatedAt)
+	})
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -612,17 +722,24 @@ func (s *Store) CreateTokenBudget(ctx context.Context, req CreateTokenBudgetRequ
 
 // GetTokenBudget returns a single token budget by ID.
 func (s *Store) GetTokenBudget(ctx context.Context, id uuid.UUID) (*TokenBudgetRow, error) {
+	orgID, err := config.OrgFromContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("getting token budget: %w", err)
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
 	var tb TokenBudgetRow
-	err := s.pool.QueryRow(ctx,
-		`SELECT id, consumer_id, team, period, max_tokens, max_cost_usd, current_tokens, current_cost_usd, period_start, enforcement, created_at, updated_at
-		 FROM token_budgets WHERE id = $1`,
-		id,
-	).Scan(&tb.ID, &tb.ConsumerID, &tb.Team, &tb.Period, &tb.MaxTokens, &tb.MaxCostUSD,
-		&tb.CurrentTokens, &tb.CurrentCostUSD, &tb.PeriodStart, &tb.Enforcement,
-		&tb.CreatedAt, &tb.UpdatedAt)
+	err = config.WithOrgTx(ctx, s.pool, orgID, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx,
+			`SELECT id, organization_id, consumer_id, team, period, max_tokens, max_cost_usd, current_tokens, current_cost_usd, period_start, enforcement, created_at, updated_at
+			 FROM token_budgets WHERE id = $1`,
+			id,
+		).Scan(&tb.ID, &tb.OrganizationID, &tb.ConsumerID, &tb.Team, &tb.Period, &tb.MaxTokens, &tb.MaxCostUSD,
+			&tb.CurrentTokens, &tb.CurrentCostUSD, &tb.PeriodStart, &tb.Enforcement,
+			&tb.CreatedAt, &tb.UpdatedAt)
+	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, fmt.Errorf("token budget %s: %w", id, domain.ErrNotFound)
@@ -635,6 +752,11 @@ func (s *Store) GetTokenBudget(ctx context.Context, id uuid.UUID) (*TokenBudgetR
 
 // ListTokenBudgetsPaged returns paginated token budgets.
 func (s *Store) ListTokenBudgetsPaged(ctx context.Context, params ListParams) (*PagedResponse[TokenBudgetRow], error) {
+	orgID, err := config.OrgFromContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("listing token budgets: %w", err)
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
@@ -644,42 +766,46 @@ func (s *Store) ListTokenBudgetsPaged(ctx context.Context, params ListParams) (*
 		return nil, fmt.Errorf("invalid cursor: %w", err)
 	}
 
-	var rows pgx.Rows
-	if params.Cursor == "" {
-		rows, err = s.pool.Query(ctx,
-			`SELECT id, consumer_id, team, period, max_tokens, max_cost_usd, current_tokens, current_cost_usd, period_start, enforcement, created_at, updated_at
-			 FROM token_budgets
-			 ORDER BY created_at, id
-			 LIMIT $1`,
-			limit+1,
-		)
-	} else {
-		rows, err = s.pool.Query(ctx,
-			`SELECT id, consumer_id, team, period, max_tokens, max_cost_usd, current_tokens, current_cost_usd, period_start, enforcement, created_at, updated_at
-			 FROM token_budgets
-			 WHERE (created_at, id) > ($1, $2)
-			 ORDER BY created_at, id
-			 LIMIT $3`,
-			cursorTime, cursorID, limit+1,
-		)
-	}
+	var budgets []TokenBudgetRow
+	err = config.WithOrgTx(ctx, s.pool, orgID, func(tx pgx.Tx) error {
+		var rows pgx.Rows
+		var qErr error
+		if params.Cursor == "" {
+			rows, qErr = tx.Query(ctx,
+				`SELECT id, organization_id, consumer_id, team, period, max_tokens, max_cost_usd, current_tokens, current_cost_usd, period_start, enforcement, created_at, updated_at
+				 FROM token_budgets
+				 ORDER BY created_at, id
+				 LIMIT $1`,
+				limit+1,
+			)
+		} else {
+			rows, qErr = tx.Query(ctx,
+				`SELECT id, organization_id, consumer_id, team, period, max_tokens, max_cost_usd, current_tokens, current_cost_usd, period_start, enforcement, created_at, updated_at
+				 FROM token_budgets
+				 WHERE (created_at, id) > ($1, $2)
+				 ORDER BY created_at, id
+				 LIMIT $3`,
+				cursorTime, cursorID, limit+1,
+			)
+		}
+		if qErr != nil {
+			return fmt.Errorf("listing token budgets: %w", qErr)
+		}
+		defer rows.Close()
+
+		for rows.Next() {
+			var tb TokenBudgetRow
+			if scanErr := rows.Scan(&tb.ID, &tb.OrganizationID, &tb.ConsumerID, &tb.Team, &tb.Period, &tb.MaxTokens, &tb.MaxCostUSD,
+				&tb.CurrentTokens, &tb.CurrentCostUSD, &tb.PeriodStart, &tb.Enforcement,
+				&tb.CreatedAt, &tb.UpdatedAt); scanErr != nil {
+				return fmt.Errorf("scanning token budget: %w", scanErr)
+			}
+			budgets = append(budgets, tb)
+		}
+		return rows.Err()
+	})
 	if err != nil {
 		return nil, fmt.Errorf("listing token budgets: %w", err)
-	}
-	defer rows.Close()
-
-	var budgets []TokenBudgetRow
-	for rows.Next() {
-		var tb TokenBudgetRow
-		if err := rows.Scan(&tb.ID, &tb.ConsumerID, &tb.Team, &tb.Period, &tb.MaxTokens, &tb.MaxCostUSD,
-			&tb.CurrentTokens, &tb.CurrentCostUSD, &tb.PeriodStart, &tb.Enforcement,
-			&tb.CreatedAt, &tb.UpdatedAt); err != nil {
-			return nil, fmt.Errorf("scanning token budget: %w", err)
-		}
-		budgets = append(budgets, tb)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterating token budgets: %w", err)
 	}
 
 	return buildPagedResponse(budgets, limit, func(tb TokenBudgetRow) (time.Time, uuid.UUID) {
@@ -689,6 +815,11 @@ func (s *Store) ListTokenBudgetsPaged(ctx context.Context, params ListParams) (*
 
 // UpdateTokenBudget updates a token budget by ID.
 func (s *Store) UpdateTokenBudget(ctx context.Context, id uuid.UUID, req UpdateTokenBudgetRequest) (*TokenBudgetRow, error) {
+	orgID, err := config.OrgFromContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("updating token budget: %w", err)
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
@@ -698,16 +829,18 @@ func (s *Store) UpdateTokenBudget(ctx context.Context, id uuid.UUID, req UpdateT
 	}
 
 	var tb TokenBudgetRow
-	err := s.pool.QueryRow(ctx,
-		`UPDATE token_budgets
-		 SET consumer_id = $1, team = $2, period = $3, max_tokens = $4, max_cost_usd = $5,
-		     enforcement = $6, updated_at = NOW()
-		 WHERE id = $7
-		 RETURNING id, consumer_id, team, period, max_tokens, max_cost_usd, current_tokens, current_cost_usd, period_start, enforcement, created_at, updated_at`,
-		req.ConsumerID, nullIfEmpty(req.Team), req.Period, req.MaxTokens, req.MaxCostUSD, enforcement, id,
-	).Scan(&tb.ID, &tb.ConsumerID, &tb.Team, &tb.Period, &tb.MaxTokens, &tb.MaxCostUSD,
-		&tb.CurrentTokens, &tb.CurrentCostUSD, &tb.PeriodStart, &tb.Enforcement,
-		&tb.CreatedAt, &tb.UpdatedAt)
+	err = config.WithOrgTx(ctx, s.pool, orgID, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx,
+			`UPDATE token_budgets
+			 SET consumer_id = $1, team = $2, period = $3, max_tokens = $4, max_cost_usd = $5,
+			     enforcement = $6, updated_at = NOW()
+			 WHERE id = $7
+			 RETURNING id, organization_id, consumer_id, team, period, max_tokens, max_cost_usd, current_tokens, current_cost_usd, period_start, enforcement, created_at, updated_at`,
+			req.ConsumerID, nullIfEmpty(req.Team), req.Period, req.MaxTokens, req.MaxCostUSD, enforcement, id,
+		).Scan(&tb.ID, &tb.OrganizationID, &tb.ConsumerID, &tb.Team, &tb.Period, &tb.MaxTokens, &tb.MaxCostUSD,
+			&tb.CurrentTokens, &tb.CurrentCostUSD, &tb.PeriodStart, &tb.Enforcement,
+			&tb.CreatedAt, &tb.UpdatedAt)
+	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, fmt.Errorf("token budget %s: %w", id, domain.ErrNotFound)
@@ -720,17 +853,30 @@ func (s *Store) UpdateTokenBudget(ctx context.Context, id uuid.UUID, req UpdateT
 
 // DeleteTokenBudget hard-deletes a token budget by ID.
 func (s *Store) DeleteTokenBudget(ctx context.Context, id uuid.UUID) error {
+	orgID, err := config.OrgFromContext(ctx)
+	if err != nil {
+		return fmt.Errorf("deleting token budget: %w", err)
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
-	tag, err := s.pool.Exec(ctx,
-		`DELETE FROM token_budgets WHERE id = $1`,
-		id,
-	)
+	var rowsAffected int64
+	err = config.WithOrgTx(ctx, s.pool, orgID, func(tx pgx.Tx) error {
+		tag, execErr := tx.Exec(ctx,
+			`DELETE FROM token_budgets WHERE id = $1`,
+			id,
+		)
+		if execErr != nil {
+			return execErr
+		}
+		rowsAffected = tag.RowsAffected()
+		return nil
+	})
 	if err != nil {
 		return fmt.Errorf("deleting token budget %s: %w", id, err)
 	}
-	if tag.RowsAffected() == 0 {
+	if rowsAffected == 0 {
 		return fmt.Errorf("token budget %s: %w", id, domain.ErrNotFound)
 	}
 

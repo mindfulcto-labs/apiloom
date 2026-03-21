@@ -7,11 +7,18 @@ import (
 	"time"
 )
 
+const testOrgHeader = "00000000-0000-0000-0000-000000000001"
+
+func addOrgHeader(req *http.Request) *http.Request {
+	req.Header.Set("X-Organization-ID", testOrgHeader)
+	return req
+}
+
 func TestServerHandler_StatusEndpoint(t *testing.T) {
 	srv := NewServer(nil, "test-version", time.Now())
 	handler := srv.Handler()
 
-	req := httptest.NewRequest(http.MethodGet, "/api/v1/status", nil)
+	req := addOrgHeader(httptest.NewRequest(http.MethodGet, "/api/v1/status", nil))
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
 
@@ -25,7 +32,7 @@ func TestServerHandler_RoutesEndpointMounted(t *testing.T) {
 	handler := srv.Handler()
 
 	// GET /api/v1/routes should reach RouteHandler (405 would mean not mounted)
-	req := httptest.NewRequest(http.MethodGet, "/api/v1/routes", nil)
+	req := addOrgHeader(httptest.NewRequest(http.MethodGet, "/api/v1/routes", nil))
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
 
@@ -41,7 +48,7 @@ func TestServerHandler_BackendsEndpointMounted(t *testing.T) {
 	srv := NewServer(nil, "test-version", time.Now())
 	handler := srv.Handler()
 
-	req := httptest.NewRequest(http.MethodGet, "/api/v1/backends", nil)
+	req := addOrgHeader(httptest.NewRequest(http.MethodGet, "/api/v1/backends", nil))
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
 
@@ -54,7 +61,7 @@ func TestServerHandler_ConsumersEndpointMounted(t *testing.T) {
 	srv := NewServer(nil, "test-version", time.Now())
 	handler := srv.Handler()
 
-	req := httptest.NewRequest(http.MethodGet, "/api/v1/consumers", nil)
+	req := addOrgHeader(httptest.NewRequest(http.MethodGet, "/api/v1/consumers", nil))
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
 
@@ -67,7 +74,7 @@ func TestServerHandler_AIModelsEndpointMounted(t *testing.T) {
 	srv := NewServer(nil, "test-version", time.Now())
 	handler := srv.Handler()
 
-	req := httptest.NewRequest(http.MethodGet, "/api/v1/ai/models", nil)
+	req := addOrgHeader(httptest.NewRequest(http.MethodGet, "/api/v1/ai/models", nil))
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
 
@@ -80,7 +87,7 @@ func TestServerHandler_AIBudgetsEndpointMounted(t *testing.T) {
 	srv := NewServer(nil, "test-version", time.Now())
 	handler := srv.Handler()
 
-	req := httptest.NewRequest(http.MethodGet, "/api/v1/ai/budgets", nil)
+	req := addOrgHeader(httptest.NewRequest(http.MethodGet, "/api/v1/ai/budgets", nil))
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
 
@@ -93,11 +100,24 @@ func TestServerHandler_UnknownPathReturns404(t *testing.T) {
 	srv := NewServer(nil, "test-version", time.Now())
 	handler := srv.Handler()
 
-	req := httptest.NewRequest(http.MethodGet, "/api/v1/nonexistent", nil)
+	req := addOrgHeader(httptest.NewRequest(http.MethodGet, "/api/v1/nonexistent", nil))
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
 
 	if rec.Code != http.StatusNotFound && rec.Code != http.StatusMethodNotAllowed {
 		t.Fatalf("expected 404 or 405 for unknown path, got %d", rec.Code)
+	}
+}
+
+func TestServerHandler_MissingOrgHeaderReturns400(t *testing.T) {
+	srv := NewServer(nil, "test-version", time.Now())
+	handler := srv.Handler()
+
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/routes", nil)
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for missing org header, got %d", rec.Code)
 	}
 }

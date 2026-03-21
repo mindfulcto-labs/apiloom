@@ -8,6 +8,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/flexgateway/flexgateway/internal/config"
@@ -51,6 +52,10 @@ func (s *Server) Handler() http.Handler {
 	r.Use(middleware.Recoverer)
 	r.Use(middleware.Timeout(30 * time.Second))
 
+	// Organization context middleware: extracts X-Organization-ID header
+	// and injects into Go context. Phase 2 will replace with Zitadel token claims.
+	r.Use(OrgContextMiddleware)
+
 	r.Route("/api/v1", func(r chi.Router) {
 		// Status endpoint.
 		statusDB := s.newStatusDB()
@@ -78,6 +83,28 @@ func (s *Server) Handler() http.Handler {
 	})
 
 	return r
+}
+
+// OrgContextMiddleware extracts the organization ID from the X-Organization-ID header
+// and injects it into the request context. Returns 400 if the header is missing or invalid.
+// This is a transitional implementation -- Phase 2 replaces this with Zitadel token claims.
+func OrgContextMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		orgHeader := r.Header.Get("X-Organization-ID")
+		if orgHeader == "" {
+			http.Error(w, `{"error":"X-Organization-ID header is required"}`, http.StatusBadRequest)
+			return
+		}
+
+		orgID, err := uuid.Parse(orgHeader)
+		if err != nil || orgID == uuid.Nil {
+			http.Error(w, `{"error":"X-Organization-ID must be a valid non-nil UUID"}`, http.StatusBadRequest)
+			return
+		}
+
+		ctx := config.ContextWithOrg(r.Context(), orgID)
+		next.ServeHTTP(w, r.WithContext(ctx))
+	})
 }
 
 // newStatusDB returns a StatusDB backed by the pool, or a nop for testing.

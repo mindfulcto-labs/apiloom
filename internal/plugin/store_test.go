@@ -20,7 +20,7 @@ import (
 func TestPostgresStore_Create(t *testing.T) {
 	pool, _ := testutil.SetupTestDB(t, config.Migrations, "migrations")
 	store := NewPostgresStore(pool)
-	ctx := context.Background()
+	ctx := config.ContextWithOrg(context.Background(), uuid.MustParse("00000000-0000-0000-0000-000000000001"))
 
 	tests := []struct {
 		name    string
@@ -84,7 +84,7 @@ func TestPostgresStore_Create(t *testing.T) {
 func TestPostgresStore_Get(t *testing.T) {
 	pool, _ := testutil.SetupTestDB(t, config.Migrations, "migrations")
 	store := NewPostgresStore(pool)
-	ctx := context.Background()
+	ctx := config.ContextWithOrg(context.Background(), uuid.MustParse("00000000-0000-0000-0000-000000000001"))
 
 	created, err := store.Create(ctx, &PluginRecord{
 		Name:       "test-get",
@@ -113,7 +113,7 @@ func TestPostgresStore_Get(t *testing.T) {
 func TestPostgresStore_List(t *testing.T) {
 	pool, _ := testutil.SetupTestDB(t, config.Migrations, "migrations")
 	store := NewPostgresStore(pool)
-	ctx := context.Background()
+	ctx := config.ContextWithOrg(context.Background(), uuid.MustParse("00000000-0000-0000-0000-000000000001"))
 
 	// Create a few plugins with slight delays for ordering.
 	for i := 0; i < 3; i++ {
@@ -174,7 +174,7 @@ func TestPostgresStore_List(t *testing.T) {
 func TestPostgresStore_UpdateConfig(t *testing.T) {
 	pool, _ := testutil.SetupTestDB(t, config.Migrations, "migrations")
 	store := NewPostgresStore(pool)
-	ctx := context.Background()
+	ctx := config.ContextWithOrg(context.Background(), uuid.MustParse("00000000-0000-0000-0000-000000000001"))
 
 	created, err := store.Create(ctx, &PluginRecord{
 		Name:       "config-update",
@@ -193,7 +193,7 @@ func TestPostgresStore_UpdateConfig(t *testing.T) {
 func TestPostgresStore_UpdateEnabled(t *testing.T) {
 	pool, _ := testutil.SetupTestDB(t, config.Migrations, "migrations")
 	store := NewPostgresStore(pool)
-	ctx := context.Background()
+	ctx := config.ContextWithOrg(context.Background(), uuid.MustParse("00000000-0000-0000-0000-000000000001"))
 
 	created, err := store.Create(ctx, &PluginRecord{
 		Name:       "enable-test",
@@ -216,7 +216,7 @@ func TestPostgresStore_UpdateEnabled(t *testing.T) {
 func TestPostgresStore_UpdateOrdering(t *testing.T) {
 	pool, _ := testutil.SetupTestDB(t, config.Migrations, "migrations")
 	store := NewPostgresStore(pool)
-	ctx := context.Background()
+	ctx := config.ContextWithOrg(context.Background(), uuid.MustParse("00000000-0000-0000-0000-000000000001"))
 
 	created, err := store.Create(ctx, &PluginRecord{
 		Name:       "ordering-test",
@@ -235,7 +235,7 @@ func TestPostgresStore_UpdateOrdering(t *testing.T) {
 func TestPostgresStore_Delete(t *testing.T) {
 	pool, _ := testutil.SetupTestDB(t, config.Migrations, "migrations")
 	store := NewPostgresStore(pool)
-	ctx := context.Background()
+	ctx := config.ContextWithOrg(context.Background(), uuid.MustParse("00000000-0000-0000-0000-000000000001"))
 
 	created, err := store.Create(ctx, &PluginRecord{
 		Name:       "delete-test",

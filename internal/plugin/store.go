@@ -14,21 +14,23 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/flexgateway/flexgateway/internal/config"
 	"github.com/flexgateway/flexgateway/internal/domain"
 )
 
 // PluginRecord represents a plugin row from the database.
 type PluginRecord struct {
-	ID          uuid.UUID       `json:"id"`
-	Name        string          `json:"name"`
-	PluginType  string          `json:"plugin_type"`
-	Config      json.RawMessage `json:"config"`
-	Target      string          `json:"target"`
-	GRPCAddress *string         `json:"grpc_address,omitempty"`
-	Ordering    int             `json:"ordering"`
-	IsEnabled   bool            `json:"is_enabled"`
-	CreatedAt   time.Time       `json:"created_at"`
-	UpdatedAt   time.Time       `json:"updated_at"`
+	ID             uuid.UUID       `json:"id"`
+	OrganizationID uuid.UUID       `json:"organization_id"`
+	Name           string          `json:"name"`
+	PluginType     string          `json:"plugin_type"`
+	Config         json.RawMessage `json:"config"`
+	Target         string          `json:"target"`
+	GRPCAddress    *string         `json:"grpc_address,omitempty"`
+	Ordering       int             `json:"ordering"`
+	IsEnabled      bool            `json:"is_enabled"`
+	CreatedAt      time.Time       `json:"created_at"`
+	UpdatedAt      time.Time       `json:"updated_at"`
 }
 
 // ListPluginParams holds filter and pagination parameters for listing plugins.
@@ -81,16 +83,23 @@ func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore {
 
 // Create inserts a new plugin record and returns it with generated fields.
 func (s *PostgresStore) Create(ctx context.Context, rec *PluginRecord) (*PluginRecord, error) {
+	orgID, err := config.OrgFromContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("creating plugin: %w", err)
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
 	var p PluginRecord
-	err := s.pool.QueryRow(ctx,
-		`INSERT INTO plugins (name, plugin_type, config, target, grpc_address, ordering, is_enabled)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7)
-		 RETURNING id, name, plugin_type, config, target, grpc_address, ordering, is_enabled, created_at, updated_at`,
-		rec.Name, rec.PluginType, rec.Config, rec.Target, rec.GRPCAddress, rec.Ordering, rec.IsEnabled,
-	).Scan(&p.ID, &p.Name, &p.PluginType, &p.Config, &p.Target, &p.GRPCAddress, &p.Ordering, &p.IsEnabled, &p.CreatedAt, &p.UpdatedAt)
+	err = config.WithOrgTx(ctx, s.pool, orgID, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx,
+			`INSERT INTO plugins (organization_id, name, plugin_type, config, target, grpc_address, ordering, is_enabled)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+			 RETURNING id, organization_id, name, plugin_type, config, target, grpc_address, ordering, is_enabled, created_at, updated_at`,
+			orgID, rec.Name, rec.PluginType, rec.Config, rec.Target, rec.GRPCAddress, rec.Ordering, rec.IsEnabled,
+		).Scan(&p.ID, &p.OrganizationID, &p.Name, &p.PluginType, &p.Config, &p.Target, &p.GRPCAddress, &p.Ordering, &p.IsEnabled, &p.CreatedAt, &p.UpdatedAt)
+	})
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -104,15 +113,22 @@ func (s *PostgresStore) Create(ctx context.Context, rec *PluginRecord) (*PluginR
 
 // Get returns a single plugin by ID.
 func (s *PostgresStore) Get(ctx context.Context, id uuid.UUID) (*PluginRecord, error) {
+	orgID, err := config.OrgFromContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("getting plugin: %w", err)
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
 	var p PluginRecord
-	err := s.pool.QueryRow(ctx,
-		`SELECT id, name, plugin_type, config, target, grpc_address, ordering, is_enabled, created_at, updated_at
-		 FROM plugins WHERE id = $1`,
-		id,
-	).Scan(&p.ID, &p.Name, &p.PluginType, &p.Config, &p.Target, &p.GRPCAddress, &p.Ordering, &p.IsEnabled, &p.CreatedAt, &p.UpdatedAt)
+	err = config.WithOrgTx(ctx, s.pool, orgID, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx,
+			`SELECT id, organization_id, name, plugin_type, config, target, grpc_address, ordering, is_enabled, created_at, updated_at
+			 FROM plugins WHERE id = $1`,
+			id,
+		).Scan(&p.ID, &p.OrganizationID, &p.Name, &p.PluginType, &p.Config, &p.Target, &p.GRPCAddress, &p.Ordering, &p.IsEnabled, &p.CreatedAt, &p.UpdatedAt)
+	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, fmt.Errorf("plugin %s: %w", id, domain.ErrNotFound)
@@ -125,6 +141,11 @@ func (s *PostgresStore) Get(ctx context.Context, id uuid.UUID) (*PluginRecord, e
 
 // List returns paginated plugins with optional filters.
 func (s *PostgresStore) List(ctx context.Context, params ListPluginParams) (*PagedPlugins, error) {
+	orgID, err := config.OrgFromContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("listing plugins: %w", err)
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
@@ -134,46 +155,49 @@ func (s *PostgresStore) List(ctx context.Context, params ListPluginParams) (*Pag
 		return nil, fmt.Errorf("invalid cursor: %w", err)
 	}
 
-	// Build dynamic query with filters.
-	query := `SELECT id, name, plugin_type, config, target, grpc_address, ordering, is_enabled, created_at, updated_at FROM plugins WHERE 1=1`
-	args := []any{}
-	argIdx := 1
+	var plugins []PluginRecord
+	err = config.WithOrgTx(ctx, s.pool, orgID, func(tx pgx.Tx) error {
+		// Build dynamic query with filters.
+		query := `SELECT id, organization_id, name, plugin_type, config, target, grpc_address, ordering, is_enabled, created_at, updated_at FROM plugins WHERE 1=1`
+		args := []any{}
+		argIdx := 1
 
-	if params.IsEnabled != nil {
-		query += fmt.Sprintf(" AND is_enabled = $%d", argIdx)
-		args = append(args, *params.IsEnabled)
-		argIdx++
-	}
-	if params.PluginType != "" {
-		query += fmt.Sprintf(" AND plugin_type = $%d", argIdx)
-		args = append(args, params.PluginType)
-		argIdx++
-	}
-	if params.Cursor != "" {
-		query += fmt.Sprintf(" AND (created_at, id) > ($%d, $%d)", argIdx, argIdx+1)
-		args = append(args, cursorTime, cursorID)
-		argIdx += 2
-	}
+		if params.IsEnabled != nil {
+			query += fmt.Sprintf(" AND is_enabled = $%d", argIdx)
+			args = append(args, *params.IsEnabled)
+			argIdx++
+		}
+		if params.PluginType != "" {
+			query += fmt.Sprintf(" AND plugin_type = $%d", argIdx)
+			args = append(args, params.PluginType)
+			argIdx++
+		}
+		if params.Cursor != "" {
+			query += fmt.Sprintf(" AND (created_at, id) > ($%d, $%d)", argIdx, argIdx+1)
+			args = append(args, cursorTime, cursorID)
+			argIdx += 2
+		}
 
-	query += fmt.Sprintf(" ORDER BY created_at, id LIMIT $%d", argIdx)
-	args = append(args, limit+1)
+		query += fmt.Sprintf(" ORDER BY created_at, id LIMIT $%d", argIdx)
+		args = append(args, limit+1)
 
-	rows, err := s.pool.Query(ctx, query, args...)
+		rows, qErr := tx.Query(ctx, query, args...)
+		if qErr != nil {
+			return fmt.Errorf("listing plugins: %w", qErr)
+		}
+		defer rows.Close()
+
+		for rows.Next() {
+			var p PluginRecord
+			if scanErr := rows.Scan(&p.ID, &p.OrganizationID, &p.Name, &p.PluginType, &p.Config, &p.Target, &p.GRPCAddress, &p.Ordering, &p.IsEnabled, &p.CreatedAt, &p.UpdatedAt); scanErr != nil {
+				return fmt.Errorf("scanning plugin: %w", scanErr)
+			}
+			plugins = append(plugins, p)
+		}
+		return rows.Err()
+	})
 	if err != nil {
 		return nil, fmt.Errorf("listing plugins: %w", err)
-	}
-	defer rows.Close()
-
-	var plugins []PluginRecord
-	for rows.Next() {
-		var p PluginRecord
-		if err := rows.Scan(&p.ID, &p.Name, &p.PluginType, &p.Config, &p.Target, &p.GRPCAddress, &p.Ordering, &p.IsEnabled, &p.CreatedAt, &p.UpdatedAt); err != nil {
-			return nil, fmt.Errorf("scanning plugin: %w", err)
-		}
-		plugins = append(plugins, p)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterating plugins: %w", err)
 	}
 
 	hasMore := len(plugins) > limit
@@ -194,17 +218,24 @@ func (s *PostgresStore) List(ctx context.Context, params ListPluginParams) (*Pag
 }
 
 // UpdateConfig updates a plugin's config JSON.
-func (s *PostgresStore) UpdateConfig(ctx context.Context, id uuid.UUID, config json.RawMessage) (*PluginRecord, error) {
+func (s *PostgresStore) UpdateConfig(ctx context.Context, id uuid.UUID, cfg json.RawMessage) (*PluginRecord, error) {
+	orgID, err := config.OrgFromContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("updating plugin config: %w", err)
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
 	var p PluginRecord
-	err := s.pool.QueryRow(ctx,
-		`UPDATE plugins SET config = $1, updated_at = NOW()
-		 WHERE id = $2
-		 RETURNING id, name, plugin_type, config, target, grpc_address, ordering, is_enabled, created_at, updated_at`,
-		config, id,
-	).Scan(&p.ID, &p.Name, &p.PluginType, &p.Config, &p.Target, &p.GRPCAddress, &p.Ordering, &p.IsEnabled, &p.CreatedAt, &p.UpdatedAt)
+	err = config.WithOrgTx(ctx, s.pool, orgID, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx,
+			`UPDATE plugins SET config = $1, updated_at = NOW()
+			 WHERE id = $2
+			 RETURNING id, organization_id, name, plugin_type, config, target, grpc_address, ordering, is_enabled, created_at, updated_at`,
+			cfg, id,
+		).Scan(&p.ID, &p.OrganizationID, &p.Name, &p.PluginType, &p.Config, &p.Target, &p.GRPCAddress, &p.Ordering, &p.IsEnabled, &p.CreatedAt, &p.UpdatedAt)
+	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, fmt.Errorf("plugin %s: %w", id, domain.ErrNotFound)
@@ -217,16 +248,23 @@ func (s *PostgresStore) UpdateConfig(ctx context.Context, id uuid.UUID, config j
 
 // UpdateEnabled sets the is_enabled flag for a plugin.
 func (s *PostgresStore) UpdateEnabled(ctx context.Context, id uuid.UUID, enabled bool) (*PluginRecord, error) {
+	orgID, err := config.OrgFromContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("updating plugin enabled: %w", err)
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
 	var p PluginRecord
-	err := s.pool.QueryRow(ctx,
-		`UPDATE plugins SET is_enabled = $1, updated_at = NOW()
-		 WHERE id = $2
-		 RETURNING id, name, plugin_type, config, target, grpc_address, ordering, is_enabled, created_at, updated_at`,
-		enabled, id,
-	).Scan(&p.ID, &p.Name, &p.PluginType, &p.Config, &p.Target, &p.GRPCAddress, &p.Ordering, &p.IsEnabled, &p.CreatedAt, &p.UpdatedAt)
+	err = config.WithOrgTx(ctx, s.pool, orgID, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx,
+			`UPDATE plugins SET is_enabled = $1, updated_at = NOW()
+			 WHERE id = $2
+			 RETURNING id, organization_id, name, plugin_type, config, target, grpc_address, ordering, is_enabled, created_at, updated_at`,
+			enabled, id,
+		).Scan(&p.ID, &p.OrganizationID, &p.Name, &p.PluginType, &p.Config, &p.Target, &p.GRPCAddress, &p.Ordering, &p.IsEnabled, &p.CreatedAt, &p.UpdatedAt)
+	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, fmt.Errorf("plugin %s: %w", id, domain.ErrNotFound)
@@ -239,16 +277,23 @@ func (s *PostgresStore) UpdateEnabled(ctx context.Context, id uuid.UUID, enabled
 
 // UpdateOrdering sets the ordering integer for a plugin.
 func (s *PostgresStore) UpdateOrdering(ctx context.Context, id uuid.UUID, ordering int) (*PluginRecord, error) {
+	orgID, err := config.OrgFromContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("updating plugin ordering: %w", err)
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
 	var p PluginRecord
-	err := s.pool.QueryRow(ctx,
-		`UPDATE plugins SET ordering = $1, updated_at = NOW()
-		 WHERE id = $2
-		 RETURNING id, name, plugin_type, config, target, grpc_address, ordering, is_enabled, created_at, updated_at`,
-		ordering, id,
-	).Scan(&p.ID, &p.Name, &p.PluginType, &p.Config, &p.Target, &p.GRPCAddress, &p.Ordering, &p.IsEnabled, &p.CreatedAt, &p.UpdatedAt)
+	err = config.WithOrgTx(ctx, s.pool, orgID, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx,
+			`UPDATE plugins SET ordering = $1, updated_at = NOW()
+			 WHERE id = $2
+			 RETURNING id, organization_id, name, plugin_type, config, target, grpc_address, ordering, is_enabled, created_at, updated_at`,
+			ordering, id,
+		).Scan(&p.ID, &p.OrganizationID, &p.Name, &p.PluginType, &p.Config, &p.Target, &p.GRPCAddress, &p.Ordering, &p.IsEnabled, &p.CreatedAt, &p.UpdatedAt)
+	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, fmt.Errorf("plugin %s: %w", id, domain.ErrNotFound)
@@ -261,17 +306,30 @@ func (s *PostgresStore) UpdateOrdering(ctx context.Context, id uuid.UUID, orderi
 
 // Delete hard-deletes a plugin by ID.
 func (s *PostgresStore) Delete(ctx context.Context, id uuid.UUID) error {
+	orgID, err := config.OrgFromContext(ctx)
+	if err != nil {
+		return fmt.Errorf("deleting plugin: %w", err)
+	}
+
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
-	tag, err := s.pool.Exec(ctx,
-		`DELETE FROM plugins WHERE id = $1`,
-		id,
-	)
+	var rowsAffected int64
+	err = config.WithOrgTx(ctx, s.pool, orgID, func(tx pgx.Tx) error {
+		tag, execErr := tx.Exec(ctx,
+			`DELETE FROM plugins WHERE id = $1`,
+			id,
+		)
+		if execErr != nil {
+			return execErr
+		}
+		rowsAffected = tag.RowsAffected()
+		return nil
+	})
 	if err != nil {
 		return fmt.Errorf("deleting plugin %s: %w", id, err)
 	}
-	if tag.RowsAffected() == 0 {
+	if rowsAffected == 0 {
 		return fmt.Errorf("plugin %s: %w", id, domain.ErrNotFound)
 	}
 

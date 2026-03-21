@@ -9,9 +9,12 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/sync/errgroup"
+
+	"github.com/flexgateway/flexgateway/internal/config"
 )
 
 // localCounter holds per-key atomic counters for the distributed store.
@@ -57,6 +60,12 @@ func NewDistributedStore(pool *pgxpool.Pool, cfg Config) *DistributedStore {
 		s.shards[i].counters = make(map[string]*localCounter)
 	}
 	return s
+}
+
+// OrgScopedKey returns a rate limit key prefixed with the organization ID
+// to ensure per-org rate limiting isolation.
+func OrgScopedKey(orgID uuid.UUID, key string) string {
+	return orgID.String() + ":" + key
 }
 
 // Start launches the sync and cleanup loops tied to the given context.
@@ -114,6 +123,7 @@ func (s *DistributedStore) cleanupLoop(ctx context.Context) error {
 
 // Increment atomically adds one to the local pending counter for the given key.
 // This is the hot-path operation (no I/O, no locks on the atomic counter itself).
+// The key should be org-scoped using OrgScopedKey for multi-tenant isolation.
 func (s *DistributedStore) Increment(key string) {
 	c := s.getOrCreateCounter(key)
 	c.pending.Add(1)
@@ -122,6 +132,7 @@ func (s *DistributedStore) Increment(key string) {
 // Check queries Postgres for the sliding window count and adds local pending.
 // Returns an error if pool is nil (caller should handle fail-closed).
 // Per concurrency.md: 5-second context timeout on database queries.
+// The key should be org-scoped using OrgScopedKey for multi-tenant isolation.
 func (s *DistributedStore) Check(ctx context.Context, key string) (int64, error) {
 	if s.pool == nil {
 		return 0, errors.New("distributed rate limit check failed: postgres pool is nil")
@@ -130,14 +141,32 @@ func (s *DistributedStore) Check(ctx context.Context, key string) (int64, error)
 	queryCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
+	// Rate limit counters use org-scoped keys, so the key itself ensures isolation.
+	// We still set the org context for RLS compliance.
+	orgID, orgErr := config.OrgFromContext(ctx)
+
 	var total int64
-	err := s.pool.QueryRow(queryCtx,
-		`SELECT COALESCE(SUM(count), 0) FROM rate_limit_counters
-		 WHERE key = $1 AND window_start >= NOW() - $2::interval`,
-		key, s.config.WindowSize.String(),
-	).Scan(&total)
-	if err != nil {
-		return 0, fmt.Errorf("querying rate limit counter: %w", err)
+	if orgErr == nil {
+		err := config.WithOrgTx(queryCtx, s.pool, orgID, func(tx pgx.Tx) error {
+			return tx.QueryRow(queryCtx,
+				`SELECT COALESCE(SUM(count), 0) FROM rate_limit_counters
+				 WHERE key = $1 AND window_start >= NOW() - $2::interval`,
+				key, s.config.WindowSize.String(),
+			).Scan(&total)
+		})
+		if err != nil {
+			return 0, fmt.Errorf("querying rate limit counter: %w", err)
+		}
+	} else {
+		// Fallback for contexts without org (e.g., during startup checks).
+		err := s.pool.QueryRow(queryCtx,
+			`SELECT COALESCE(SUM(count), 0) FROM rate_limit_counters
+			 WHERE key = $1 AND window_start >= NOW() - $2::interval`,
+			key, s.config.WindowSize.String(),
+		).Scan(&total)
+		if err != nil {
+			return 0, fmt.Errorf("querying rate limit counter: %w", err)
+		}
 	}
 
 	// Add local pending count not yet flushed to Postgres.
@@ -155,14 +184,17 @@ func (s *DistributedStore) flushAll(ctx context.Context) {
 		return
 	}
 
+	// Extract org ID from key prefix for org-scoped inserts.
+	// Keys are formatted as "{org_id}:{consumer_id}:{route}" by OrgScopedKey.
 	batch := &pgx.Batch{}
 	for key, count := range pending {
+		orgID := extractOrgIDFromKey(key)
 		batch.Queue(
-			`INSERT INTO rate_limit_counters (key, window_start, count)
-			 VALUES ($1, date_trunc('minute', NOW()), $2)
+			`INSERT INTO rate_limit_counters (organization_id, key, window_start, count)
+			 VALUES ($1, $2, date_trunc('minute', NOW()), $3)
 			 ON CONFLICT (key, window_start)
 			 DO UPDATE SET count = rate_limit_counters.count + EXCLUDED.count`,
-			key, count,
+			orgID, key, count,
 		)
 	}
 
@@ -192,6 +224,19 @@ func (s *DistributedStore) flushAll(ctx context.Context) {
 			c.pending.Add(count)
 		}
 	}
+}
+
+// extractOrgIDFromKey extracts the organization UUID from an org-scoped key.
+// Returns the default org UUID if parsing fails.
+func extractOrgIDFromKey(key string) uuid.UUID {
+	// Keys are formatted as "{org_uuid}:rest"
+	if len(key) >= 36 {
+		if id, err := uuid.Parse(key[:36]); err == nil {
+			return id
+		}
+	}
+	// Default org for backward compatibility.
+	return uuid.MustParse("00000000-0000-0000-0000-000000000001")
 }
 
 // cleanupStale removes counter rows older than 1 hour from Postgres.
