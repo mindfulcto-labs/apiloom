@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/flexgateway/flexgateway/internal/config"
+	"github.com/flexgateway/flexgateway/internal/plugin"
 )
 
 // Server holds the control plane API dependencies and wires all handlers
@@ -71,6 +72,9 @@ func (s *Server) Handler() http.Handler {
 		// AI model and token budget CRUD.
 		aiHandler := s.newAIHandler()
 		aiHandler.Routes(r)
+
+		// Plugin CRUD.
+		RegisterPluginRoutes(r, s.newPluginStore())
 	})
 
 	return r
@@ -106,6 +110,14 @@ func (s *Server) newConsumerHandler() *ConsumerHandler {
 		return NewConsumerHandler(s.configStore, s.store)
 	}
 	return NewConsumerHandler(&nopConsumerConfigStore{}, &nopConsumerStore{})
+}
+
+// newPluginStore creates a PluginStoreInterface wired to the pool, or a nop for testing.
+func (s *Server) newPluginStore() PluginStoreInterface {
+	if s.pool != nil {
+		return plugin.NewPostgresStore(s.pool)
+	}
+	return &nopPluginStore{}
 }
 
 // newAIHandler creates an AIHandler wired to the store.

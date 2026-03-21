@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/flexgateway/flexgateway/internal/domain"
+	"github.com/flexgateway/flexgateway/internal/plugin"
 )
 
 // poolStatusDB implements StatusDB using a pgxpool.Pool.
@@ -164,5 +165,30 @@ func (s *nopAIStore) UpdateTokenBudget(_ context.Context, _ uuid.UUID, _ UpdateT
 	return nil, fmt.Errorf("no database connection")
 }
 func (s *nopAIStore) DeleteTokenBudget(_ context.Context, _ uuid.UUID) error {
+	return fmt.Errorf("no database connection")
+}
+
+// nopPluginStore is a no-op implementation for testing.
+type nopPluginStore struct{}
+
+func (s *nopPluginStore) Create(_ context.Context, _ *plugin.PluginRecord) (*plugin.PluginRecord, error) {
+	return nil, fmt.Errorf("no database connection")
+}
+func (s *nopPluginStore) Get(_ context.Context, _ uuid.UUID) (*plugin.PluginRecord, error) {
+	return nil, fmt.Errorf("no database connection")
+}
+func (s *nopPluginStore) List(_ context.Context, _ plugin.ListPluginParams) (*plugin.PagedPlugins, error) {
+	return &plugin.PagedPlugins{Data: []plugin.PluginRecord{}}, nil
+}
+func (s *nopPluginStore) UpdateConfig(_ context.Context, _ uuid.UUID, _ json.RawMessage) (*plugin.PluginRecord, error) {
+	return nil, fmt.Errorf("no database connection")
+}
+func (s *nopPluginStore) UpdateEnabled(_ context.Context, _ uuid.UUID, _ bool) (*plugin.PluginRecord, error) {
+	return nil, fmt.Errorf("no database connection")
+}
+func (s *nopPluginStore) UpdateOrdering(_ context.Context, _ uuid.UUID, _ int) (*plugin.PluginRecord, error) {
+	return nil, fmt.Errorf("no database connection")
+}
+func (s *nopPluginStore) Delete(_ context.Context, _ uuid.UUID) error {
 	return fmt.Errorf("no database connection")
 }
