@@ -78,6 +78,13 @@ Plans:
 **Goal:** Go plugin SDK with BlockInterface, gRPC external plugin interface, lifecycle management, example plugins, testing framework, and documentation.
 **Requirements:** REQ-7.1, REQ-7.2, REQ-7.3, REQ-7.4, REQ-7.5, REQ-7.6
 **Weeks:** 9-10
+**Plans:** 4 plans
+
+Plans:
+- [ ] 07-01-PLAN.md — Public SDK (pkg/flex/): Block interface, BaseBlock, Config types, TestContext
+- [ ] 07-02-PLAN.md — gRPC external plugin interface: protobuf definitions, GRPCBlock adapter
+- [ ] 07-03-PLAN.md — Plugin lifecycle: Postgres store, registry, control plane API handlers
+- [ ] 07-04-PLAN.md — Example plugins (custom auth, response transform, webhook) and tutorial
 
 ### Phase 8: Documentation & Launch
 **Goal:** Comprehensive docs site, quickstart tutorial, published benchmarks, governance docs, CI/CD setup, and launch blog post.
