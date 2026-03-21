@@ -1,0 +1,31 @@
+# Debug image with shell, curl, and debugging tools
+FROM golang:1.24-alpine AS builder
+
+RUN apk add --no-cache git ca-certificates
+
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+
+# Build gateway (debug, with symbols)
+FROM builder AS build-gateway
+RUN CGO_ENABLED=0 go build -trimpath -o /bin/flexgateway ./cmd/gateway
+
+# Build control plane (debug, with symbols)
+FROM builder AS build-controlplane
+RUN CGO_ENABLED=0 go build -trimpath -o /bin/flexcontrolplane ./cmd/controlplane
+
+# Runtime: Gateway debug
+FROM alpine:3.20 AS gateway
+RUN apk add --no-cache ca-certificates curl wget busybox-extras
+COPY --from=build-gateway /bin/flexgateway /flexgateway
+EXPOSE 8080 8443
+ENTRYPOINT ["/flexgateway"]
+
+# Runtime: Control Plane debug
+FROM alpine:3.20 AS controlplane
+RUN apk add --no-cache ca-certificates curl wget busybox-extras
+COPY --from=build-controlplane /bin/flexcontrolplane /flexcontrolplane
+EXPOSE 8081
+ENTRYPOINT ["/flexcontrolplane"]
