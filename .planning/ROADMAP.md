@@ -1,0 +1,57 @@
+# Roadmap — FlexGateway v0.1.0 MVP
+
+## Milestone: v0.1.0 (90-Day MVP)
+
+### Phase 1: Gateway Core
+**Goal:** Working HTTP reverse proxy with Postgres config store, hot-reload, health checks, and deployable via Helm and Docker Compose.
+**Requirements:** REQ-1.1, REQ-1.2, REQ-1.3, REQ-1.4, REQ-1.5
+**Weeks:** 1-2
+**Plans:** 4 plans
+
+Plans:
+- [x] 01-01-PLAN.md — Domain types, Postgres config store with migrations and validation
+- [x] 01-02-PLAN.md — Hot-reload via LISTEN/NOTIFY with atomic pointer swap
+- [x] 01-03-PLAN.md — Gateway server with Lura routing and health check endpoints
+- [x] 01-04-PLAN.md — Main binary wiring, Dockerfile, and Helm chart deployment
+
+### Phase 2: Authentication & Security
+**Goal:** JWT validation, API key auth with lifecycle management, mTLS, CORS, and request size limits.
+**Requirements:** REQ-2.1, REQ-2.2, REQ-2.3, REQ-2.4, REQ-2.5, REQ-2.6
+**Weeks:** 3-4
+**Plans:** 4 plans
+
+Plans:
+- [ ] 02-01-PLAN.md — Foundation: domain types, migrations, ProblemError, ConsumerStore
+- [ ] 02-02-PLAN.md — JWT validation block with JWKS cache and claim extraction
+- [ ] 02-03-PLAN.md — API key auth block with bcrypt, TTL cache, and lifecycle management
+- [ ] 02-04-PLAN.md — CORS, request size limit, and mTLS blocks
+
+### Phase 3: Rate Limiting & Traffic Management
+**Goal:** Local and distributed rate limiting, circuit breaker, retry with backoff, and per-route timeouts.
+**Requirements:** REQ-3.1, REQ-3.2, REQ-3.3, REQ-3.4, REQ-3.5, REQ-3.6
+**Weeks:** 3-4
+
+### Phase 4: AI Gateway
+**Goal:** LLM proxy with OpenAI-compatible API, multi-provider routing, fallback chains, SSE streaming, token counting, and budget enforcement.
+**Requirements:** REQ-4.1, REQ-4.2, REQ-4.3, REQ-4.4, REQ-4.5, REQ-4.6, REQ-4.7, REQ-4.8, REQ-4.9
+**Weeks:** 5-6
+
+### Phase 5: Observability
+**Goal:** OpenTelemetry tracing, Prometheus metrics, structured logging, Grafana dashboards, and AI-specific metrics.
+**Requirements:** REQ-5.1, REQ-5.2, REQ-5.3, REQ-5.4, REQ-5.6
+**Weeks:** 7-8
+
+### Phase 6: Control Plane API
+**Goal:** REST API for managing all gateway resources with OpenAPI spec, input validation, and cursor-based pagination.
+**Requirements:** REQ-6.1
+**Weeks:** 7-8
+
+### Phase 7: Plugin System
+**Goal:** Go plugin SDK with BlockInterface, gRPC external plugin interface, lifecycle management, example plugins, testing framework, and documentation.
+**Requirements:** REQ-7.1, REQ-7.2, REQ-7.3, REQ-7.4, REQ-7.5, REQ-7.6
+**Weeks:** 9-10
+
+### Phase 8: Documentation & Launch
+**Goal:** Comprehensive docs site, quickstart tutorial, published benchmarks, governance docs, CI/CD setup, and launch blog post.
+**Requirements:** REQ-8.1, REQ-8.2, REQ-8.3, REQ-8.4, REQ-8.5, REQ-8.6
+**Weeks:** 11-12
