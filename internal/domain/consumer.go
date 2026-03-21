@@ -10,8 +10,9 @@ import (
 // Consumer represents an API consumer with identity and metadata.
 // Consumers own API keys and are attached to request context during authentication.
 type Consumer struct {
-	ID        uuid.UUID       `json:"id"`
-	Name      string          `json:"name"`
+	ID             uuid.UUID       `json:"id"`
+	OrganizationID uuid.UUID       `json:"organization_id"`
+	Name           string          `json:"name"`
 	Metadata  json.RawMessage `json:"metadata,omitempty"`
 	IsActive  bool            `json:"is_active"`
 	CreatedAt time.Time       `json:"created_at"`
@@ -22,6 +23,7 @@ type Consumer struct {
 // The raw key is returned only once at creation time and never stored.
 type APIKey struct {
 	ID                uuid.UUID       `json:"id"`
+	OrganizationID    uuid.UUID       `json:"organization_id"`
 	ConsumerID        uuid.UUID       `json:"consumer_id"`
 	KeyHash           string          `json:"-"`
 	KeyPrefix         string          `json:"key_prefix"`
