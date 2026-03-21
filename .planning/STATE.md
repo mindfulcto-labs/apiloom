@@ -3,22 +3,22 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 status: unknown
-stopped_at: Completed 03-02-PLAN.md
-last_updated: "2026-03-21T13:04:55.515Z"
+stopped_at: Completed 03-03-PLAN.md
+last_updated: "2026-03-21T13:11:41Z"
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 12
-  completed_plans: 10
+  completed_plans: 11
 ---
 
 # Project State — FlexGateway
 
 ## Current Phase
-Phase 3: Rate Limiting & Traffic (1/4 plans complete)
+Phase 3: Rate Limiting & Traffic (2/4 plans complete)
 
 ## Current Plan
-Plan 2 of 4 | 03-02-PLAN.md
+Plan 3 of 4 | 03-03-PLAN.md
 
 ## Completed Phases
 - Phase 1: Gateway Core (4/4 plans)
@@ -71,6 +71,10 @@ Plan 2 of 4 | 03-02-PLAN.md
 - Retry budget uses prospective check (retrying+1)/total <= budget with atomic counters
 - POST/PATCH not retried by default; controlled by RetryNonIdempotent config flag
 - cryptoJitter uses crypto/rand.Int with big.NewInt; falls back to max/2 on error
+- 256 shards with FNV-1a hash for rate limiter store distribution
+- GetWithOverride updates existing limiters in place (SetLimit/SetBurst) preserving token state
+- Added SetAPIKey/GetAPIKey to auth context for downstream rate limit override resolution
+- Tier lookup uses "plan" field from consumer.Metadata JSON
 
 ## Blockers
 None
@@ -89,10 +93,11 @@ None
 | 02-04     | 16min    | 3     | 9     |
 | 03-01     | 3min     | 2     | 6     |
 | Phase 03 P02 | 4min | 2 tasks | 6 files |
+| 03-03     | 4min     | 2     | 7     |
 
 ## Last Session
-- **Stopped at:** Completed 03-02-PLAN.md
-- **Timestamp:** 2026-03-21T13:01:41Z
+- **Stopped at:** Completed 03-03-PLAN.md
+- **Timestamp:** 2026-03-21T13:11:41Z
 
 ## Notes
 - Project initialized 2026-03-21
