@@ -1,6 +1,7 @@
 package config
 
 import (
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -49,8 +50,8 @@ func TestBackoff_JitterVaries(t *testing.T) {
 func TestDebounce_CoalescesMultipleCalls(t *testing.T) {
 	t.Parallel()
 
-	callCount := 0
-	fn := func() { callCount++ }
+	var callCount atomic.Int32
+	fn := func() { callCount.Add(1) }
 
 	d := newDebouncer(50*time.Millisecond, fn)
 
@@ -61,31 +62,31 @@ func TestDebounce_CoalescesMultipleCalls(t *testing.T) {
 
 	// Wait for debounce to fire.
 	require.Eventually(t, func() bool {
-		return callCount == 1
+		return callCount.Load() == 1
 	}, 500*time.Millisecond, 10*time.Millisecond, "debounced function should fire exactly once")
 
 	// Verify it was exactly 1 call (not more after settling).
 	time.Sleep(100 * time.Millisecond)
-	assert.Equal(t, 1, callCount, "expected exactly 1 debounced call")
+	assert.Equal(t, int32(1), callCount.Load(), "expected exactly 1 debounced call")
 }
 
 func TestDebounce_FiresAgainAfterInterval(t *testing.T) {
 	t.Parallel()
 
-	callCount := 0
-	fn := func() { callCount++ }
+	var callCount atomic.Int32
+	fn := func() { callCount.Add(1) }
 
 	d := newDebouncer(50*time.Millisecond, fn)
 
 	d.trigger()
 	require.Eventually(t, func() bool {
-		return callCount == 1
+		return callCount.Load() == 1
 	}, 500*time.Millisecond, 10*time.Millisecond)
 
 	// Wait past debounce window, trigger again.
 	time.Sleep(100 * time.Millisecond)
 	d.trigger()
 	require.Eventually(t, func() bool {
-		return callCount == 2
+		return callCount.Load() == 2
 	}, 500*time.Millisecond, 10*time.Millisecond, "debouncer should fire again after interval")
 }
