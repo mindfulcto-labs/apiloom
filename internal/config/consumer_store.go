@@ -98,6 +98,48 @@ func (s *ConfigStore) ListConsumers(ctx context.Context) ([]domain.Consumer, err
 	return consumers, nil
 }
 
+// DeleteConsumer soft-deletes a consumer by setting is_active to false.
+func (s *ConfigStore) DeleteConsumer(ctx context.Context, id uuid.UUID) error {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+
+	tag, err := s.pool.Exec(ctx,
+		`UPDATE consumers SET is_active = false, updated_at = NOW() WHERE id = $1 AND is_active = true`,
+		id,
+	)
+	if err != nil {
+		return fmt.Errorf("deleting consumer %s: %w", id, err)
+	}
+
+	if tag.RowsAffected() == 0 {
+		return fmt.Errorf("consumer %s: %w", id, domain.ErrNotFound)
+	}
+
+	return nil
+}
+
+// GetAPIKey returns a single API key by ID. Returns domain.ErrNotFound if not found.
+func (s *ConfigStore) GetAPIKey(ctx context.Context, id uuid.UUID) (*domain.APIKey, error) {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+
+	var ak domain.APIKey
+	err := s.pool.QueryRow(ctx,
+		`SELECT id, consumer_id, key_hash, key_prefix, is_active, deprecated_at, expires_at, last_used_at, rate_limit_override, created_at
+		 FROM api_keys WHERE id = $1`,
+		id,
+	).Scan(&ak.ID, &ak.ConsumerID, &ak.KeyHash, &ak.KeyPrefix, &ak.IsActive,
+		&ak.DeprecatedAt, &ak.ExpiresAt, &ak.LastUsedAt, &ak.RateLimitOverride, &ak.CreatedAt)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, fmt.Errorf("API key %s: %w", id, domain.ErrNotFound)
+		}
+		return nil, fmt.Errorf("loading API key %s: %w", id, err)
+	}
+
+	return &ak, nil
+}
+
 // CreateAPIKey generates a new API key for the given consumer using crypto/rand.
 // Returns the raw key (hex-encoded, 64 chars) exactly once and the saved APIKey entity.
 // The raw key is never stored -- only its bcrypt hash is persisted.
