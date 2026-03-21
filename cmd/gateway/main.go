@@ -11,15 +11,18 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/prometheus/client_golang/prometheus"
 	"golang.org/x/sync/errgroup"
 
 	"github.com/flexgateway/flexgateway/internal/config"
 	"github.com/flexgateway/flexgateway/internal/gateway"
+	"github.com/flexgateway/flexgateway/internal/observability"
 )
 
 var (
@@ -97,6 +100,28 @@ func run() error {
 		slog.Warn("initial config load failed, continuing with empty config", "error", err)
 	}
 
+	// Initialize OTel tracing.
+	tracingShutdown, err := observability.InitTracer(ctx, observability.TracingConfig{
+		ServiceName:    "flexgateway",
+		OTLPEndpoint:   cfg.otlpEndpoint,
+		SampleRate:     cfg.otelSampleRate,
+		ServiceVersion: version,
+	})
+	if err != nil {
+		return fmt.Errorf("initializing tracer: %w", err)
+	}
+
+	// Create Prometheus registry and metrics.
+	promReg := prometheus.NewRegistry()
+	gwMetrics := observability.NewMetrics(promReg)
+	aiMetrics := observability.NewAIMetrics(promReg)
+
+	slog.Info("observability initialized",
+		"otlp_endpoint", cfg.otlpEndpoint,
+		"sample_rate", cfg.otelSampleRate,
+		"metrics_path", cfg.metricsPath,
+	)
+
 	// Create block chain (empty for now, blocks added in future phases).
 	chain := gateway.NewBlockChain()
 
@@ -109,8 +134,20 @@ func run() error {
 		return fmt.Errorf("building gateway handler: %w", err)
 	}
 
-	// Combine health endpoints with gateway handler on a single mux.
-	combined := buildCombinedHandler(healthHandler, gatewayHandler)
+	// Wrap gateway handler with observability middleware.
+	// Order: LoggingMiddleware(TracingMiddleware(MetricsMiddleware(handler)))
+	// so trace_id is available to logging middleware.
+	var wrappedHandler http.Handler = gatewayHandler
+	wrappedHandler = gwMetrics.Middleware(wrappedHandler)
+	wrappedHandler = observability.TracingMiddleware(wrappedHandler)
+	wrappedHandler = observability.LoggingMiddleware(slog.Default(), observability.LoggingConfig{
+		Level: slog.LevelDebug,
+	})(wrappedHandler)
+
+	// Combine health endpoints, metrics, and gateway handler on a single mux.
+	combined := buildCombinedHandler(healthHandler, wrappedHandler, cfg.metricsPath, observability.MetricsHandler(promReg))
+
+	_ = aiMetrics // AI metrics passed to handler via WithAIMetrics option when AI handler is wired.
 
 	// Create the HTTP server.
 	httpServer := &http.Server{
@@ -175,6 +212,13 @@ func run() error {
 			slog.Error("http server shutdown error", "error", err)
 		}
 
+		// Flush OTel spans and metrics (concurrency.md step 7).
+		otelCtx, otelCancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer otelCancel()
+		if err := tracingShutdown(otelCtx); err != nil {
+			slog.Error("otel tracing shutdown error", "error", err)
+		}
+
 		slog.Info("shutdown complete")
 		return nil
 	})
@@ -187,8 +231,8 @@ func run() error {
 }
 
 // buildCombinedHandler returns an http.Handler that routes health endpoints
-// to the health handler and everything else to the gateway handler.
-func buildCombinedHandler(health *gateway.HealthHandler, gw http.Handler) http.Handler {
+// and the metrics endpoint, with everything else going to the gateway handler.
+func buildCombinedHandler(health *gateway.HealthHandler, gw http.Handler, metricsPath string, metricsHandler http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.URL.Path == "/healthz":
@@ -197,6 +241,8 @@ func buildCombinedHandler(health *gateway.HealthHandler, gw http.Handler) http.H
 			health.HandleReadiness(w, r)
 		case strings.HasPrefix(r.URL.Path, "/healthz/"):
 			health.HandleDeep(w, r)
+		case r.URL.Path == metricsPath:
+			metricsHandler.ServeHTTP(w, r)
 		default:
 			gw.ServeHTTP(w, r)
 		}
@@ -212,6 +258,9 @@ type envConfig struct {
 	readTimeout     time.Duration
 	writeTimeout    time.Duration
 	idleTimeout     time.Duration
+	otlpEndpoint    string
+	otelSampleRate  float64
+	metricsPath     string
 }
 
 // parseEnvConfig reads configuration from environment variables with defaults.
@@ -224,6 +273,9 @@ func parseEnvConfig() envConfig {
 		readTimeout:     parseDurationOrDefault("FLEXGW_READ_TIMEOUT", 30*time.Second),
 		writeTimeout:    parseDurationOrDefault("FLEXGW_WRITE_TIMEOUT", 60*time.Second),
 		idleTimeout:     parseDurationOrDefault("FLEXGW_IDLE_TIMEOUT", 120*time.Second),
+		otlpEndpoint:    os.Getenv("FLEXGW_OTLP_ENDPOINT"),
+		otelSampleRate:  parseFloatOrDefault("FLEXGW_OTEL_SAMPLE_RATE", 1.0),
+		metricsPath:     envOrDefault("FLEXGW_METRICS_PATH", "/metrics"),
 	}
 
 	if cfg.databaseURL == "" {
@@ -260,6 +312,20 @@ func envOrDefault(key, defaultVal string) string {
 		return v
 	}
 	return defaultVal
+}
+
+// parseFloatOrDefault parses a float64 from env var or returns the default.
+func parseFloatOrDefault(key string, defaultVal float64) float64 {
+	v := os.Getenv(key)
+	if v == "" {
+		return defaultVal
+	}
+	f, err := strconv.ParseFloat(v, 64)
+	if err != nil {
+		slog.Warn("invalid float, using default", "key", key, "value", v, "default", defaultVal)
+		return defaultVal
+	}
+	return f
 }
 
 // parseDurationOrDefault parses a duration from env var or returns the default.

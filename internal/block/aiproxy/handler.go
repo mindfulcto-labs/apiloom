@@ -20,6 +20,7 @@ import (
 	"github.com/flexgateway/flexgateway/internal/ai/token"
 	"github.com/flexgateway/flexgateway/internal/block/auth"
 	"github.com/flexgateway/flexgateway/internal/domain"
+	"github.com/flexgateway/flexgateway/internal/observability"
 )
 
 // Handler is the AI proxy HTTP handler that processes /v1/chat/completions requests.
@@ -34,6 +35,7 @@ type Handler struct {
 	usageLogger ailog.UsageLogger
 	aiLogger    *ailog.AILogger
 	logLevel    ailog.LogLevel
+	aiMetrics   *observability.AIMetrics
 }
 
 // HandlerOption configures optional Handler features.
@@ -51,6 +53,14 @@ func WithAILogger(al *ailog.AILogger, level ailog.LogLevel) HandlerOption {
 	return func(h *Handler) {
 		h.aiLogger = al
 		h.logLevel = level
+	}
+}
+
+// WithAIMetrics sets the AI-specific Prometheus metrics recorder.
+// When nil, no AI metrics are recorded.
+func WithAIMetrics(m *observability.AIMetrics) HandlerOption {
+	return func(h *Handler) {
+		h.aiMetrics = m
 	}
 }
 
@@ -72,13 +82,14 @@ func NewHandler(
 		router:    rt,
 		budget:    bs,
 		counter:   counter,
-		fallback:  NewFallbackChain(providers, logger),
 		logger:    logger,
 		config:    config,
 	}
 	for _, opt := range opts {
 		opt(h)
 	}
+	h.fallback = NewFallbackChain(providers, logger)
+	h.fallback.aiMetrics = h.aiMetrics
 	return h
 }
 
@@ -309,6 +320,9 @@ func (h *Handler) callSingleProvider(ctx context.Context, req *ai.ChatRequest, m
 
 	result, err := p.Call(ctx, providerReq, req.Stream)
 	if err != nil {
+		if h.aiMetrics != nil {
+			h.aiMetrics.RecordProviderError(model.Provider, "call_error")
+		}
 		return nil, model, domain.NewProblemError(
 			http.StatusBadGateway,
 			"provider_error",
@@ -367,6 +381,20 @@ func (h *Handler) logRequest(
 		if err := h.usageLogger.LogUsage(logCtx, entry); err != nil {
 			h.logger.Error("failed to log usage", "error", err)
 		}
+	}
+
+	// Record AI-specific Prometheus metrics (nil-safe).
+	if h.aiMetrics != nil {
+		var consumerLabel string
+		if consumer != nil {
+			consumerLabel = consumer.ID.String()
+		}
+		h.aiMetrics.ObserveRequest(
+			model.Provider, model.ModelName, consumerLabel,
+			usage.PromptTokens, usage.CompletionTokens,
+			0, // Cost calculated upstream; pass 0 for now.
+			latency,
+		)
 	}
 
 	// AI request/response logging with PII redaction.
