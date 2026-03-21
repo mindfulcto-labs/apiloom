@@ -3,28 +3,28 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 status: unknown
-stopped_at: Completed 04-04-PLAN.md
-last_updated: "2026-03-21T16:06:27Z"
+stopped_at: Completed 04-05-PLAN.md
+last_updated: "2026-03-21T16:14:41Z"
 progress:
   total_phases: 8
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 17
-  completed_plans: 16
+  completed_plans: 17
 ---
 
 # Project State — FlexGateway
 
 ## Current Phase
-Phase 4: AI Gateway (4/5 plans complete)
+Phase 4: AI Gateway (5/5 plans complete)
 
 ## Current Plan
-Plan 5 of 5 | 04-05-PLAN.md
+Plan 5 of 5 | 04-05-PLAN.md (COMPLETE)
 
 ## Completed Phases
 - Phase 1: Gateway Core (4/4 plans)
 - Phase 2: Authentication & Security (4/4 plans)
 - Phase 3: Rate Limiting & Traffic (4/4 plans)
-- Phase 4: AI Gateway (4/5 plans -- in progress)
+- Phase 4: AI Gateway (5/5 plans)
 
 ## Key Decisions
 - ProblemError uses URN format urn:flexgateway:error:{type} for error type field
@@ -97,6 +97,10 @@ Plan 5 of 5 | 04-05-PLAN.md
 - Budget refund uses detached context.Background with 5s timeout to survive client disconnects
 - StreamSSE sets headers and WriteHeader(200) before first write to prevent response buffering
 - Anthropic/Gemini event translation happens inline during streaming, not buffered
+- DBExecer interface abstracts pgxpool.Pool.Exec for unit testing without real database
+- BuildHandler uses variadic BuildHandlerOption for backward-compatible AI handler registration
+- logRequest uses detached context.Background with 5s timeout for usage DB writes
+- PII redaction via compiled regex patterns (email, phone, SSN, CC) applied before any log output
 
 ## Blockers
 None
@@ -121,10 +125,11 @@ None
 | Phase 04 P03 | 5min | 2 tasks | 9 files |
 | Phase 04 P02 | 8min | 2 tasks | 6 files |
 | 04-04     | 7min     | 2     | 7     |
+| 04-05     | 4min     | 2     | 6     |
 
 ## Last Session
-- **Stopped at:** Completed 04-04-PLAN.md
-- **Timestamp:** 2026-03-21T16:06:27Z
+- **Stopped at:** Completed 04-05-PLAN.md
+- **Timestamp:** 2026-03-21T16:14:41Z
 
 ## Notes
 - Project initialized 2026-03-21
