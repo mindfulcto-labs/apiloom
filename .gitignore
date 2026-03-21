@@ -29,6 +29,7 @@ Thumbs.db
 # Claude Code (development tooling — not shipped)
 .claude/
 .planning/
+research/
 
 # Secrets
 secrets/
