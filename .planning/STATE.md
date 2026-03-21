@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 status: unknown
-stopped_at: Completed 03-01-PLAN.md
-last_updated: "2026-03-21T13:01:41Z"
+stopped_at: Completed 03-02-PLAN.md
+last_updated: "2026-03-21T13:04:55.515Z"
 progress:
   total_phases: 8
   completed_phases: 2
-  total_plans: 9
-  completed_plans: 9
+  total_plans: 12
+  completed_plans: 10
 ---
 
 # Project State — FlexGateway
@@ -67,6 +67,10 @@ Plan 2 of 4 | 03-02-PLAN.md
 - Per-route timeout override via typed context key (WithTimeoutOverride); server.go injection deferred to wiring
 - Rate limit config defaults: 10 rps, burst 20, 1m window, 250ms sync, fail-closed=true
 - UNLOGGED table for rate_limit_counters -- acceptable data loss on crash since counters are ephemeral
+- gobreaker.Execute wraps proxy call; 5xx responses returned as errors so gobreaker counts them as failures
+- Retry budget uses prospective check (retrying+1)/total <= budget with atomic counters
+- POST/PATCH not retried by default; controlled by RetryNonIdempotent config flag
+- cryptoJitter uses crypto/rand.Int with big.NewInt; falls back to max/2 on error
 
 ## Blockers
 None
@@ -84,9 +88,10 @@ None
 | 02-02     | 6min     | 2     | 3     |
 | 02-04     | 16min    | 3     | 9     |
 | 03-01     | 3min     | 2     | 6     |
+| Phase 03 P02 | 4min | 2 tasks | 6 files |
 
 ## Last Session
-- **Stopped at:** Completed 03-01-PLAN.md
+- **Stopped at:** Completed 03-02-PLAN.md
 - **Timestamp:** 2026-03-21T13:01:41Z
 
 ## Notes
