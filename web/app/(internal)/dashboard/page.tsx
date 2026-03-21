@@ -1,7 +1,7 @@
 "use client"
 
 import { type ColumnDef } from "@tanstack/react-table"
-import { Activity, Users, Zap, AlertTriangle } from "lucide-react"
+import { Users, Zap, AlertTriangle } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -44,6 +44,19 @@ import {
 } from "@/components/ui/data-table"
 import { MetricCard } from "@/components/ui/metric-card"
 import { StatusIndicator } from "@/components/ui/status-indicator"
+import { LineChart, BarChart } from "@/components/ui/charts"
+
+// -- Mock data for Charts -----------------------------------------------------
+
+const mockTrafficData = [
+  { day: "Mon", requests: 12400, errors: 45 },
+  { day: "Tue", requests: 14200, errors: 62 },
+  { day: "Wed", requests: 13800, errors: 38 },
+  { day: "Thu", requests: 15600, errors: 71 },
+  { day: "Fri", requests: 16200, errors: 55 },
+  { day: "Sat", requests: 9800, errors: 22 },
+  { day: "Sun", requests: 8400, errors: 18 },
+]
 
 // -- Mock data for DataTable --------------------------------------------------
 
@@ -318,6 +331,42 @@ export default function DashboardPage() {
               searchKey="name"
               searchPlaceholder="Filter routes..."
             />
+          </CardContent>
+        </Card>
+
+        {/* Charts */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Charts</CardTitle>
+            <CardDescription>Line and bar chart variants with dark theme</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-6 lg:grid-cols-2">
+              <div>
+                <p className="mb-2 text-sm font-medium text-muted-foreground">
+                  Traffic (Line Chart)
+                </p>
+                <LineChart
+                  data={mockTrafficData}
+                  dataKeys={["requests", "errors"]}
+                  xAxisKey="day"
+                  height={250}
+                  labels={{ requests: "Requests", errors: "Errors" }}
+                />
+              </div>
+              <div>
+                <p className="mb-2 text-sm font-medium text-muted-foreground">
+                  Traffic (Bar Chart)
+                </p>
+                <BarChart
+                  data={mockTrafficData}
+                  dataKeys={["requests"]}
+                  xAxisKey="day"
+                  height={250}
+                  labels={{ requests: "Requests" }}
+                />
+              </div>
+            </div>
           </CardContent>
         </Card>
       </div>
