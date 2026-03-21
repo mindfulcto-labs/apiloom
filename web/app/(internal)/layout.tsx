@@ -1,7 +1,11 @@
+"use client"
+
+import { PortalLayout } from "@/components/portal/portal-layout"
+
 export default function InternalLayout({
   children,
 }: {
-  children: React.ReactNode;
+  children: React.ReactNode
 }) {
-  return <>{children}</>;
+  return <PortalLayout>{children}</PortalLayout>
 }
