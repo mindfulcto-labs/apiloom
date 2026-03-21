@@ -57,6 +57,12 @@ paths:
   /users/{id}:
     get:
       operationId: getUser
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -88,6 +94,12 @@ servers:
   - url: http://api.example.com
 paths:
   /users/{id}/orders:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
     get:
       responses:
         "200":
