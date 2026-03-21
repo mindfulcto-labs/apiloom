@@ -19,9 +19,15 @@ Plans:
 - [ ] v02-01-04-PLAN.md — fgctl apply/export/diff declarative config commands
 
 ### Phase 2: Design System & Portal Shell
-**Goal:** shadcn/ui design system (15 components), portal shell with Zitadel auth, OpenFGA RBAC, Cmd+K.
+**Goal:** Next.js 15 app with shadcn/ui design system (15 components), dark-first theme, portal shell with mock Zitadel auth, role-based sidebar, Cmd+K command palette.
 **Requirements:** DS-2.1, DS-2.2, DS-2.3
+**Plans:** 3 plans
 **Weeks:** 3-5
+
+Plans:
+- [ ] v02-02-01-PLAN.md — Next.js 15 scaffold, design tokens, 9 base shadcn/ui components
+- [ ] v02-02-02-PLAN.md — DataTable, Chart, MetricCard, StatusIndicator components
+- [ ] v02-02-03-PLAN.md — Portal shell with auth stub, role-based sidebar, Cmd+K
 
 ### Phase 3: Internal Developer Portal
 **Goal:** Route/consumer CRUD, traffic dashboard, AI dashboard, request log viewer, audit log, plugin management.
