@@ -13,8 +13,8 @@ All 8 phases complete. Shipped.
 **Weeks:** 1-3
 
 Plans:
-- [ ] v02-01-01-PLAN.md — Organizations schema, org_id migration, RLS policies, domain types
-- [ ] v02-01-02-PLAN.md — Org-scope all stores (~30+ methods), LISTEN/NOTIFY, RLS isolation test
+- [x] v02-01-01-PLAN.md — Organizations schema, org_id migration, RLS policies, domain types
+- [x] v02-01-02-PLAN.md — Org-scope all stores (43 methods), LISTEN/NOTIFY, RLS isolation test (15 subtests)
 - [ ] v02-01-03-PLAN.md — fgctl cobra CLI + OpenAPI import command
 - [ ] v02-01-04-PLAN.md — fgctl apply/export/diff declarative config commands
 
