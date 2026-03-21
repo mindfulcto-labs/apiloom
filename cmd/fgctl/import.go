@@ -1,0 +1,184 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"time"
+
+	"github.com/flexgateway/flexgateway/internal/importer"
+	"github.com/spf13/cobra"
+)
+
+var (
+	dryRun bool
+	prefix string
+)
+
+var importCmd = &cobra.Command{
+	Use:   "import",
+	Short: "Import API configurations from external formats",
+}
+
+var importOpenapiCmd = &cobra.Command{
+	Use:   "openapi <spec-file>",
+	Short: "Import routes and backends from an OpenAPI 3.x specification",
+	Long: `Parse an OpenAPI 3.x spec file (YAML or JSON) and generate FlexGateway
+routes and backends. Each path+method becomes a route, each server URL
+becomes a backend.
+
+Use --dry-run to preview what would be created without calling the API.`,
+	Args: cobra.ExactArgs(1),
+	RunE: runImportOpenAPI,
+}
+
+func init() {
+	importOpenapiCmd.Flags().BoolVar(&dryRun, "dry-run", false, "Show what would be imported without making API calls")
+	importOpenapiCmd.Flags().StringVar(&prefix, "prefix", "", "Prefix for generated route names (e.g., \"payments-\")")
+	importCmd.AddCommand(importOpenapiCmd)
+	rootCmd.AddCommand(importCmd)
+}
+
+func runImportOpenAPI(_ *cobra.Command, args []string) error {
+	specFile := args[0]
+
+	if orgID == "" {
+		return fmt.Errorf("--org flag is required for import")
+	}
+
+	result, err := importer.ParseOpenAPI(specFile)
+	if err != nil {
+		return fmt.Errorf("parsing spec: %w", err)
+	}
+
+	// Apply prefix if set.
+	if prefix != "" {
+		for i := range result.Routes {
+			result.Routes[i].Name = prefix + result.Routes[i].Name
+		}
+	}
+
+	// Print warnings.
+	for _, w := range result.Warnings {
+		fmt.Printf("WARNING: %s\n", w)
+	}
+
+	if dryRun {
+		printDryRun(result)
+		return nil
+	}
+
+	return postToControlPlane(result)
+}
+
+func printDryRun(result *importer.ImportResult) {
+	fmt.Println("=== DRY RUN ===")
+	fmt.Println()
+	fmt.Printf("Backends (%d):\n", len(result.Backends))
+	for _, b := range result.Backends {
+		fmt.Printf("  - %s\n", b.Name)
+	}
+	fmt.Println()
+	fmt.Printf("Routes (%d):\n", len(result.Routes))
+	for _, r := range result.Routes {
+		var cfg map[string]interface{}
+		if err := json.Unmarshal(r.Config, &cfg); err == nil {
+			fmt.Printf("  - %s  %s %s\n", r.Name, cfg["method"], cfg["endpoint"])
+		} else {
+			fmt.Printf("  - %s\n", r.Name)
+		}
+	}
+	fmt.Println()
+	fmt.Printf("Total: %d routes, %d backends\n", len(result.Routes), len(result.Backends))
+}
+
+// apiPayload is the JSON body sent to the control plane for route/backend creation.
+type apiPayload struct {
+	Name     string          `json:"name"`
+	Config   json.RawMessage `json:"config"`
+	Metadata json.RawMessage `json:"metadata,omitempty"`
+}
+
+func postToControlPlane(result *importer.ImportResult) error {
+	client := &http.Client{Timeout: 30 * time.Second}
+	var created, skipped int
+
+	// Create backends first.
+	for _, b := range result.Backends {
+		status, err := postResource(client, apiURL+"/api/v1/backends", b.Name, b.Config, b.Metadata)
+		if err != nil {
+			return fmt.Errorf("creating backend %q: %w", b.Name, err)
+		}
+		if status == http.StatusConflict {
+			fmt.Printf("Backend %q already exists, skipping\n", b.Name)
+			skipped++
+		} else {
+			created++
+		}
+	}
+
+	// Create routes.
+	for _, r := range result.Routes {
+		status, err := postResource(client, apiURL+"/api/v1/routes", r.Name, r.Config, r.Metadata)
+		if err != nil {
+			return fmt.Errorf("creating route %q: %w", r.Name, err)
+		}
+		if status == http.StatusConflict {
+			fmt.Printf("Route %q already exists, skipping\n", r.Name)
+			skipped++
+		} else {
+			created++
+		}
+	}
+
+	fmt.Printf("Created %d resources for org %s", created, orgID)
+	if skipped > 0 {
+		fmt.Printf(" (%d already existed)", skipped)
+	}
+	fmt.Println()
+
+	return nil
+}
+
+func postResource(client *http.Client, url, name string, config, metadata json.RawMessage) (int, error) {
+	payload := apiPayload{
+		Name:     name,
+		Config:   config,
+		Metadata: metadata,
+	}
+
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return 0, fmt.Errorf("marshaling payload: %w", err)
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
+	if err != nil {
+		return 0, fmt.Errorf("creating request: %w", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Organization-ID", orgID)
+
+	resp, err := client.Do(req)
+	if err != nil {
+		return 0, fmt.Errorf("sending request: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode == http.StatusConflict {
+		return http.StatusConflict, nil
+	}
+
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		respBody, _ := io.ReadAll(io.LimitReader(resp.Body, 1024))
+		return resp.StatusCode, fmt.Errorf("unexpected status %d: %s", resp.StatusCode, string(respBody))
+	}
+
+	return resp.StatusCode, nil
+}
