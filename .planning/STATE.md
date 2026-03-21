@@ -2,29 +2,30 @@
 gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
-status: unknown
-stopped_at: Completed 05-03-PLAN.md
-last_updated: "2026-03-21T16:39:38.335Z"
+status: in-progress
+stopped_at: Completed 06-01-PLAN.md
+last_updated: "2026-03-21T16:52:30Z"
 progress:
   total_phases: 8
   completed_phases: 5
-  total_plans: 20
-  completed_plans: 20
+  total_plans: 24
+  completed_plans: 21
 ---
 
 # Project State — FlexGateway
 
 ## Current Phase
-Phase 5: Observability (3/3 plans complete)
+Phase 6: Control Plane API (1/4 plans complete)
 
 ## Current Plan
-Plan 3 of 3 | 05-03-PLAN.md (COMPLETE)
+Plan 2 of 4 | 06-02-PLAN.md
 
 ## Completed Phases
 - Phase 1: Gateway Core (4/4 plans)
 - Phase 2: Authentication & Security (4/4 plans)
 - Phase 3: Rate Limiting & Traffic (4/4 plans)
 - Phase 4: AI Gateway (5/5 plans)
+- Phase 5: Observability (3/3 plans)
 
 ## Key Decisions
 - ProblemError uses URN format urn:flexgateway:error:{type} for error type field
@@ -109,6 +110,11 @@ Plan 3 of 3 | 05-03-PLAN.md (COMPLETE)
 - Middleware wrapping order: Logging outermost so trace_id available in logs
 - AIMetrics passed from Handler to FallbackChain via struct field, not constructor param
 - Cost passed as 0 in ObserveRequest; actual cost deferred to budget reconciliation
+- Store wraps pgxpool.Pool directly, not ConfigStore -- control plane has its own query patterns
+- Cursor = base64(RFC3339Nano|UUID) with (created_at, id) composite ordering
+- Fetch limit+1 rows to determine has_more without separate COUNT query
+- AI model deletion is soft delete (is_active=false); token budget deletion is hard delete
+- Generic buildPagedResponse[T] helper with cursorFn callback for type-safe pagination
 
 ## Blockers
 None
@@ -137,10 +143,11 @@ None
 | 05-01     | 5min     | 2     | 8     |
 | Phase 05 P03 | 4min | 2 tasks | 3 files |
 | Phase 05 P02 | 5min | 2 tasks | 5 files |
+| 06-01     | 5min     | 2     | 5     |
 
 ## Last Session
-- **Stopped at:** Completed 05-03-PLAN.md
-- **Timestamp:** 2026-03-21T16:29:31Z
+- **Stopped at:** Completed 06-01-PLAN.md
+- **Timestamp:** 2026-03-21T16:52:30Z
 
 ## Notes
 - Project initialized 2026-03-21
