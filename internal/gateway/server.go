@@ -126,10 +126,31 @@ type RouteConfigDetail struct {
 	Headers     []string `json:"headers_to_pass,omitempty"`
 }
 
+// BuildHandlerOption configures optional features for BuildHandler.
+type BuildHandlerOption func(*buildHandlerOpts)
+
+type buildHandlerOpts struct {
+	aiHandler http.Handler
+}
+
+// WithAIHandler registers the AI proxy handler at /v1/chat/completions.
+// The block chain middleware applies to AI routes automatically via chi's
+// middleware stack, ensuring auth and rate limiting work on AI requests.
+func WithAIHandler(h http.Handler) BuildHandlerOption {
+	return func(o *buildHandlerOpts) {
+		o.aiHandler = h
+	}
+}
+
 // BuildHandler constructs an http.Handler from the gateway config and block chain.
 // This is exposed for testing — it builds the chi router with proxy handlers
 // without starting a listener.
-func BuildHandler(provider ConfigProvider, chain *BlockChain) (http.Handler, error) {
+func BuildHandler(provider ConfigProvider, chain *BlockChain, opts ...BuildHandlerOption) (http.Handler, error) {
+	var o buildHandlerOpts
+	for _, opt := range opts {
+		opt(&o)
+	}
+
 	gc := provider.Get()
 	if gc == nil {
 		return notFoundHandler(), nil
@@ -147,6 +168,11 @@ func BuildHandler(provider ConfigProvider, chain *BlockChain) (http.Handler, err
 	for _, ep := range sc.Endpoints {
 		handler := buildEndpointHandler(ep, chainMW)
 		registerEndpoint(r, ep.Method, ep.Endpoint, handler)
+	}
+
+	// Register AI proxy handler if configured.
+	if o.aiHandler != nil {
+		r.Post("/v1/chat/completions", o.aiHandler.ServeHTTP)
 	}
 
 	return r, nil

@@ -9,10 +9,12 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/flexgateway/flexgateway/internal/ai"
 	"github.com/flexgateway/flexgateway/internal/ai/budget"
+	ailog "github.com/flexgateway/flexgateway/internal/ai/log"
 	"github.com/flexgateway/flexgateway/internal/ai/provider"
 	"github.com/flexgateway/flexgateway/internal/ai/router"
 	"github.com/flexgateway/flexgateway/internal/ai/token"
@@ -22,13 +24,34 @@ import (
 
 // Handler is the AI proxy HTTP handler that processes /v1/chat/completions requests.
 type Handler struct {
-	providers map[string]provider.Provider
-	router    router.Router
-	budget    budget.BudgetStore
-	counter   *token.Counter
-	fallback  *FallbackChain
-	logger    *slog.Logger
-	config    AIProxyConfig
+	providers   map[string]provider.Provider
+	router      router.Router
+	budget      budget.BudgetStore
+	counter     *token.Counter
+	fallback    *FallbackChain
+	logger      *slog.Logger
+	config      AIProxyConfig
+	usageLogger ailog.UsageLogger
+	aiLogger    *ailog.AILogger
+	logLevel    ailog.LogLevel
+}
+
+// HandlerOption configures optional Handler features.
+type HandlerOption func(*Handler)
+
+// WithUsageLogger sets the usage logger for recording AI usage to the database.
+func WithUsageLogger(ul ailog.UsageLogger) HandlerOption {
+	return func(h *Handler) {
+		h.usageLogger = ul
+	}
+}
+
+// WithAILogger sets the AI request/response logger with PII redaction.
+func WithAILogger(al *ailog.AILogger, level ailog.LogLevel) HandlerOption {
+	return func(h *Handler) {
+		h.aiLogger = al
+		h.logLevel = level
+	}
 }
 
 // NewHandler creates a new AI proxy handler.
@@ -39,11 +62,12 @@ func NewHandler(
 	bs budget.BudgetStore,
 	counter *token.Counter,
 	logger *slog.Logger,
+	opts ...HandlerOption,
 ) *Handler {
 	if config.MaxRequestBodyBytes == 0 {
 		config.MaxRequestBodyBytes = DefaultMaxRequestBodyBytes
 	}
-	return &Handler{
+	h := &Handler{
 		providers: providers,
 		router:    rt,
 		budget:    bs,
@@ -52,6 +76,10 @@ func NewHandler(
 		logger:    logger,
 		config:    config,
 	}
+	for _, opt := range opts {
+		opt(h)
+	}
+	return h
 }
 
 // ServeHTTP handles POST /v1/chat/completions requests.
@@ -154,6 +182,8 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	modelHeader := modelUsed.Provider + "/" + modelUsed.ModelName
 
+	startTime := time.Now()
+
 	// 7. Handle streaming vs non-streaming response.
 	if chatReq.Stream && result.Streaming {
 		accum := &TokenAccumulator{}
@@ -164,6 +194,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		// Reconcile with accumulated usage after stream completes.
 		usage := accum.Total()
 		h.reconcileAndRefund(budgetKey, estimatedTokens, usage)
+		h.logRequest(ctx, consumer, modelUsed, usage, time.Since(startTime), true, chatReq, "")
 		return
 	}
 
@@ -200,6 +231,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	// Reconcile tokens.
 	h.reconcileAndRefund(budgetKey, estimatedTokens, chatResp.Usage)
+	h.logRequest(ctx, consumer, modelUsed, chatResp.Usage, time.Since(startTime), false, chatReq, responseContent(chatResp))
 
 	tokensUsed := chatResp.Usage.TotalTokens
 
@@ -298,6 +330,91 @@ func (h *Handler) reconcileAndRefund(budgetKey *budget.BudgetKey, estimated int6
 	defer cancel()
 
 	_ = h.budget.Refund(refundCtx, *budgetKey, estimated, actual.TotalTokens, actualCost)
+}
+
+// logRequest records usage and AI logs after a request completes.
+// Both usageLogger and aiLogger are optional (nil-safe).
+func (h *Handler) logRequest(
+	ctx context.Context,
+	consumer *domain.Consumer,
+	model ai.Model,
+	usage ai.Usage,
+	latency time.Duration,
+	streaming bool,
+	chatReq *ai.ChatRequest,
+	responseText string,
+) {
+	latencyMs := latency.Milliseconds()
+
+	// Usage logging with detached context to survive client disconnects.
+	if h.usageLogger != nil {
+		logCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+
+		entry := ailog.UsageEntry{
+			Provider:         model.Provider,
+			Model:            model.ModelName,
+			PromptTokens:     usage.PromptTokens,
+			CompletionTokens: usage.CompletionTokens,
+			TotalTokens:      usage.TotalTokens,
+			LatencyMs:        latencyMs,
+			IsStreaming:       streaming,
+		}
+		if consumer != nil {
+			entry.ConsumerID = &consumer.ID
+		}
+
+		if err := h.usageLogger.LogUsage(logCtx, entry); err != nil {
+			h.logger.Error("failed to log usage", "error", err)
+		}
+	}
+
+	// AI request/response logging with PII redaction.
+	if h.aiLogger != nil {
+		var consumerID string
+		if consumer != nil {
+			consumerID = consumer.ID.String()
+		}
+
+		logEntry := ailog.LogEntry{
+			Timestamp:        time.Now(),
+			ConsumerID:       consumerID,
+			Provider:         model.Provider,
+			Model:            model.ModelName,
+			PromptTokens:     usage.PromptTokens,
+			CompletionTokens: usage.CompletionTokens,
+			LatencyMs:        latencyMs,
+			IsStreaming:       streaming,
+			Prompt:           promptContent(chatReq),
+			Response:         responseText,
+		}
+		h.aiLogger.Log(ctx, h.logLevel, logEntry)
+	}
+}
+
+// promptContent extracts a string representation of the prompt messages.
+func promptContent(req *ai.ChatRequest) string {
+	if req == nil || len(req.Messages) == 0 {
+		return ""
+	}
+	var parts []string
+	for _, m := range req.Messages {
+		if s, ok := m.Content.(string); ok {
+			parts = append(parts, m.Role+": "+s)
+		}
+	}
+	return strings.Join(parts, "\n")
+}
+
+// responseContent extracts a string representation of the response choices.
+func responseContent(resp *ai.ChatResponse) string {
+	if resp == nil || len(resp.Choices) == 0 {
+		return ""
+	}
+	if s, ok := resp.Choices[0].Message.Content.(string); ok {
+		return s
+	}
+	return ""
 }
 
 // writeProblem writes a ProblemError or generic error as an HTTP response.
