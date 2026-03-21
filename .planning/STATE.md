@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 status: unknown
-stopped_at: Completed 04-03-PLAN.md
-last_updated: "2026-03-21T13:56:43.636Z"
+stopped_at: Completed 04-02-PLAN.md
+last_updated: "2026-03-21T13:59:11.273Z"
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 17
-  completed_plans: 14
+  completed_plans: 15
 ---
 
 # Project State — FlexGateway
@@ -90,6 +90,9 @@ Plan 4 of 5 | 04-04-PLAN.md
 - MemoryBudgetStore for unit testing, PostgresBudgetStore for production
 - RequiredCapabilities on ChatRequest with json:"-" tag (gateway-only, never sent to providers)
 - Refund clamps current_tokens to 0 to prevent negative counts from over-refunding
+- newAdapter helper (unexported) for test-only construction bypassing SSRF validation of httptest loopback URLs
+- Gemini uses geminiCallPayload struct to carry model name and streaming flag through Translate->Call boundary
+- Gemini auth_mode configured via Models map key to avoid expanding ProviderConfig struct
 
 ## Blockers
 None
@@ -112,9 +115,10 @@ None
 | 03-04     | 5min     | 2     | 5     |
 | 04-01     | 4min     | 2     | 16    |
 | Phase 04 P03 | 5min | 2 tasks | 9 files |
+| Phase 04 P02 | 8min | 2 tasks | 6 files |
 
 ## Last Session
-- **Stopped at:** Completed 04-03-PLAN.md
+- **Stopped at:** Completed 04-02-PLAN.md
 - **Timestamp:** 2026-03-21T13:44:27Z
 
 ## Notes
