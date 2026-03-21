@@ -15,7 +15,7 @@ import (
 const (
 	defaultDebounceInterval = 100 * time.Millisecond
 	maxBackoff              = 30 * time.Second
-	listenChannel           = "config_changed"
+	listenChannel           = "config_changes"
 )
 
 // WatcherOption configures optional Watcher behavior.
