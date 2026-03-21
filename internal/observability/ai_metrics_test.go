@@ -16,7 +16,12 @@ func TestAIMetrics_NewAIMetrics(t *testing.T) {
 	m := NewAIMetrics(reg)
 	require.NotNil(t, m)
 
-	// Verify all metrics are registered by gathering.
+	// Touch each metric so Gather() returns them.
+	m.ObserveRequest("test", "test", "test", 1, 1, 0.001, time.Second)
+	m.RecordFallback("a", "b")
+	m.RecordProviderError("test", "err")
+	m.UpdateBudgetUtilization("test", "daily", 0.5)
+
 	families, err := reg.Gather()
 	require.NoError(t, err)
 
