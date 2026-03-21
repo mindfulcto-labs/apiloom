@@ -1,99 +1,44 @@
-# Roadmap — FlexGateway v0.1.0 MVP
+# Roadmap — FlexGateway
 
-## Milestone: v0.1.0 (90-Day MVP)
+## Milestone: v0.1.0 — Gateway Core (COMPLETE)
 
-### Phase 1: Gateway Core
-**Goal:** Working HTTP reverse proxy with Postgres config store, hot-reload, health checks, and deployable via Helm and Docker Compose.
-**Requirements:** REQ-1.1, REQ-1.2, REQ-1.3, REQ-1.4, REQ-1.5
-**Weeks:** 1-2
+All 8 phases complete. Shipped.
+
+## Milestone: v0.2.0 — Unified Control Plane (CURRENT)
+
+### Phase 1: Multi-Tenancy Foundation
+**Goal:** Add organization_id to all tables, Postgres RLS, teams/roles, bulk import, fgctl apply/export/diff.
+**Requirements:** MT-1.1, MT-1.2, MT-1.3, MT-1.4, MT-1.5
 **Plans:** 4 plans
+**Weeks:** 1-3
 
 Plans:
-- [x] 01-01-PLAN.md — Domain types, Postgres config store with migrations and validation
-- [x] 01-02-PLAN.md — Hot-reload via LISTEN/NOTIFY with atomic pointer swap
-- [x] 01-03-PLAN.md — Gateway server with Lura routing and health check endpoints
-- [x] 01-04-PLAN.md — Main binary wiring, Dockerfile, and Helm chart deployment
+- [ ] v02-01-01-PLAN.md — Organizations schema, org_id migration, RLS policies, domain types
+- [ ] v02-01-02-PLAN.md — Org-scope all stores (~30+ methods), LISTEN/NOTIFY, RLS isolation test
+- [ ] v02-01-03-PLAN.md — fgctl cobra CLI + OpenAPI import command
+- [ ] v02-01-04-PLAN.md — fgctl apply/export/diff declarative config commands
 
-### Phase 2: Authentication & Security
-**Goal:** JWT validation, API key auth with lifecycle management, mTLS, CORS, and request size limits.
-**Requirements:** REQ-2.1, REQ-2.2, REQ-2.3, REQ-2.4, REQ-2.5, REQ-2.6
-**Weeks:** 3-4
-**Plans:** 4 plans
+### Phase 2: Design System & Portal Shell
+**Goal:** shadcn/ui design system (15 components), portal shell with Zitadel auth, OpenFGA RBAC, Cmd+K.
+**Requirements:** DS-2.1, DS-2.2, DS-2.3
+**Weeks:** 3-5
 
-Plans:
-- [ ] 02-01-PLAN.md — Foundation: domain types, migrations, ProblemError, ConsumerStore
-- [ ] 02-02-PLAN.md — JWT validation block with JWKS cache and claim extraction
-- [ ] 02-03-PLAN.md — API key auth block with bcrypt, TTL cache, and lifecycle management
-- [ ] 02-04-PLAN.md — CORS, request size limit, and mTLS blocks
+### Phase 3: Internal Developer Portal
+**Goal:** Route/consumer CRUD, traffic dashboard, AI dashboard, request log viewer, audit log, plugin management.
+**Requirements:** IDP-3.1, IDP-3.2, IDP-3.3, IDP-3.4, IDP-3.5, IDP-3.6, IDP-3.7
+**Weeks:** 5-8
 
-### Phase 3: Rate Limiting & Traffic Management
-**Goal:** Local and distributed rate limiting, circuit breaker, retry with backoff, and per-route timeouts.
-**Requirements:** REQ-3.1, REQ-3.2, REQ-3.3, REQ-3.4, REQ-3.5, REQ-3.6
-**Weeks:** 3-4
-**Plans:** 3/4 plans executed
+### Phase 4: MCP Server & Platform API
+**Goal:** FlexGateway MCP server (15 tools), webhook events, config versioning.
+**Requirements:** MCP-4.1, MCP-4.2, MCP-4.3
+**Weeks:** 6-9
 
-Plans:
-- [x] 03-01-PLAN.md — Timeout block and rate limit foundation (config types, migration)
-- [ ] 03-02-PLAN.md — Circuit breaker and retry blocks (upstream resilience)
-- [ ] 03-03-PLAN.md — Local rate limiter with token bucket, consumer keying, and tiers
-- [ ] 03-04-PLAN.md — Distributed rate limiting with Postgres sliding window sync
+### Phase 5: Minimal Client Experience
+**Goal:** Scalar API docs embed, minimal client portal (sign up, catalog, subscribe, key, usage).
+**Requirements:** CLI-5.1, CLI-5.2
+**Weeks:** 8-11
 
-### Phase 4: AI Gateway
-**Goal:** LLM proxy with OpenAI-compatible API, multi-provider routing, fallback chains, SSE streaming, token counting, and budget enforcement.
-**Requirements:** REQ-4.1, REQ-4.2, REQ-4.3, REQ-4.4, REQ-4.5, REQ-4.6, REQ-4.7, REQ-4.8, REQ-4.9
-**Weeks:** 5-6
-**Plans:** 4/5 plans executed
-
-Plans:
-- [ ] 04-01-PLAN.md — AI domain types, Provider interface, token counter, DB migrations (005-007)
-- [ ] 04-02-PLAN.md — Provider adapters: OpenAI, Anthropic, Gemini format translation
-- [ ] 04-03-PLAN.md — Model routing strategies and token budget enforcement
-- [ ] 04-04-PLAN.md — AI proxy handler with SSE streaming and fallback chains
-- [ ] 04-05-PLAN.md — Prompt/response logging, usage tracking, server.go wiring
-
-### Phase 5: Observability
-**Goal:** OpenTelemetry tracing, Prometheus metrics, structured logging, Grafana dashboards, and AI-specific metrics.
-**Requirements:** REQ-5.1, REQ-5.2, REQ-5.3, REQ-5.4, REQ-5.6
-**Weeks:** 7-8
-**Plans:** 2/3 plans executed
-
-Plans:
-- [ ] 05-01-PLAN.md — OTel tracing, Prometheus metrics registry, structured logging middleware
-- [ ] 05-02-PLAN.md — AI-specific metrics and full observability wiring into main.go
-- [ ] 05-03-PLAN.md — Grafana dashboard templates (Gateway Overview, AI Gateway, Upstream Health)
-
-### Phase 6: Control Plane API
-**Goal:** REST API for managing all gateway resources with OpenAPI spec, input validation, and cursor-based pagination.
-**Requirements:** REQ-6.1
-**Weeks:** 7-8
-**Plans:** 3/4 plans executed
-
-Plans:
-- [ ] 06-01-PLAN.md — Control plane foundation: store extensions, DTOs, error helpers
-- [ ] 06-02-PLAN.md — Route, backend, consumer, and API key HTTP handlers
-- [ ] 06-03-PLAN.md — AI model, token budget, and status HTTP handlers
-- [ ] 06-04-PLAN.md — Control plane binary wiring and OpenAPI 3.0 spec
-
-### Phase 7: Plugin System
-**Goal:** Go plugin SDK with BlockInterface, gRPC external plugin interface, lifecycle management, example plugins, testing framework, and documentation.
-**Requirements:** REQ-7.1, REQ-7.2, REQ-7.3, REQ-7.4, REQ-7.5, REQ-7.6
-**Weeks:** 9-10
-**Plans:** 3/4 plans executed
-
-Plans:
-- [ ] 07-01-PLAN.md — Public SDK (pkg/flex/): Block interface, BaseBlock, Config types, TestContext
-- [ ] 07-02-PLAN.md — gRPC external plugin interface: protobuf definitions, GRPCBlock adapter
-- [ ] 07-03-PLAN.md — Plugin lifecycle: Postgres store, registry, control plane API handlers
-- [ ] 07-04-PLAN.md — Example plugins (custom auth, response transform, webhook) and tutorial
-
-### Phase 8: Documentation & Launch
-**Goal:** Comprehensive docs site, quickstart tutorial, published benchmarks, governance docs, CI/CD setup, and launch blog post.
-**Requirements:** REQ-8.1, REQ-8.2, REQ-8.3, REQ-8.4, REQ-8.5, REQ-8.6
-**Weeks:** 11-12
-**Plans:** 3/4 plans executed
-
-Plans:
-- [ ] 08-01-PLAN.md — Docusaurus site scaffold with homepage and quickstart tutorial
-- [ ] 08-02-PLAN.md — Governance documents and GitHub repository setup
-- [ ] 08-03-PLAN.md — Benchmark harness and published results
-- [ ] 08-04-PLAN.md — Documentation content pages and launch blog post
+### Phase 6: Documentation & Polish
+**Goal:** Fumadocs site, onboarding flows, error design, E2E testing.
+**Requirements:** DOC-6.1, DOC-6.2, DOC-6.3, DOC-6.4
+**Weeks:** 10-13
