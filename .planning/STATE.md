@@ -9,14 +9,14 @@ milestone: v0.2
 v0.2.0 — Unified Control Plane
 
 ## Current Phase
-Phase 1: Multi-Tenancy Foundation (Executing)
+Phase 1: Multi-Tenancy Foundation (Complete)
 
 ## Progress
-Plan 3 of 4 complete | [===============      ] 75%
+Plan 4 of 4 complete | [====================] 100%
 
 ## Last Session
-- **Timestamp:** 2026-03-21T23:12:46Z
-- **Stopped At:** Completed v02-01-03-PLAN.md (fgctl CLI & OpenAPI Import)
+- **Timestamp:** 2026-03-21T23:20:43Z
+- **Stopped At:** Completed v02-01-04-PLAN.md (Declarative Config CLI)
 
 ## Completed Milestones
 - v0.1.0 — Gateway Core (8 phases, 32 plans, all complete)
@@ -38,6 +38,9 @@ Plan 3 of 4 complete | [===============      ] 75%
 - kin-openapi library for OpenAPI parsing (supports 3.0 and 3.1, well-maintained)
 - Route config uses Lura-compatible JSON structure (endpoint, method, backend host array)
 - Importer package kept pure (no HTTP) -- CLI handles API interaction
+- APIClient interface uses name-based operations for declarative config (not UUID)
+- JSON normalization for config comparison handles cross-parser type differences
+- Apply executes in ordered phases: create backends, update backends, create/update routes, delete routes, delete backends
 
 ## Blockers
 None
