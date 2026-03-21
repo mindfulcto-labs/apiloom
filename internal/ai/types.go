@@ -20,6 +20,10 @@ type ChatRequest struct {
 	Stop             []string        `json:"stop,omitempty"`
 	User             string          `json:"user,omitempty"`
 	StreamOptions    *StreamOptions  `json:"stream_options,omitempty"`
+
+	// RequiredCapabilities is a gateway-only field (not sent to providers)
+	// specifying model capabilities needed for this request.
+	RequiredCapabilities []string `json:"-"`
 }
 
 // ChatResponse represents an OpenAI-compatible chat completion response.
