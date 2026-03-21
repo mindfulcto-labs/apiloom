@@ -3,26 +3,27 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 status: unknown
-stopped_at: Completed 03-03-PLAN.md
-last_updated: "2026-03-21T13:11:41Z"
+stopped_at: Completed 03-04-PLAN.md
+last_updated: "2026-03-21T13:18:53Z"
 progress:
   total_phases: 8
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 12
-  completed_plans: 11
+  completed_plans: 12
 ---
 
 # Project State — FlexGateway
 
 ## Current Phase
-Phase 3: Rate Limiting & Traffic (2/4 plans complete)
+Phase 3: Rate Limiting & Traffic (4/4 plans complete)
 
 ## Current Plan
-Plan 3 of 4 | 03-03-PLAN.md
+Plan 4 of 4 | 03-04-PLAN.md (COMPLETE)
 
 ## Completed Phases
 - Phase 1: Gateway Core (4/4 plans)
 - Phase 2: Authentication & Security (4/4 plans)
+- Phase 3: Rate Limiting & Traffic (4/4 plans)
 
 ## Key Decisions
 - ProblemError uses URN format urn:flexgateway:error:{type} for error type field
@@ -75,6 +76,11 @@ Plan 3 of 4 | 03-03-PLAN.md
 - GetWithOverride updates existing limiters in place (SetLimit/SetBurst) preserving token state
 - Added SetAPIKey/GetAPIKey to auth context for downstream rate limit override resolution
 - Tier lookup uses "plan" field from consumer.Metadata JSON
+- Sharded counter map (not sync.Map) for distributed rate limit cache per concurrency.md
+- pgx.Batch for multi-key upsert flush in single Postgres round-trip
+- Pending counts restored on flush failure to prevent silent count loss
+- Variadic pool parameter on NewRateLimitBlock for backward compatibility
+- Dual-layer rate limiting: local token bucket for burst + distributed sliding window for aggregate
 
 ## Blockers
 None
@@ -94,10 +100,11 @@ None
 | 03-01     | 3min     | 2     | 6     |
 | Phase 03 P02 | 4min | 2 tasks | 6 files |
 | 03-03     | 4min     | 2     | 7     |
+| 03-04     | 5min     | 2     | 5     |
 
 ## Last Session
-- **Stopped at:** Completed 03-03-PLAN.md
-- **Timestamp:** 2026-03-21T13:11:41Z
+- **Stopped at:** Completed 03-04-PLAN.md
+- **Timestamp:** 2026-03-21T13:18:53Z
 
 ## Notes
 - Project initialized 2026-03-21
