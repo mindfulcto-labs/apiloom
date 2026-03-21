@@ -29,8 +29,13 @@ func OrgFromContext(ctx context.Context) (uuid.UUID, error) {
 
 // SetOrgContext sets the app.current_org session variable on a pgx transaction.
 // MUST be called within a transaction (SET LOCAL is tx-scoped).
+// Note: SET LOCAL does not support parameterized placeholders ($1), so the UUID
+// is formatted into the query string. This is safe because uuid.UUID.String()
+// produces a fixed-format string (8-4-4-4-12 hex digits with dashes).
 func SetOrgContext(ctx context.Context, tx pgx.Tx, orgID uuid.UUID) error {
-	_, err := tx.Exec(ctx, "SET LOCAL app.current_org = $1", orgID.String())
+	// Use fmt.Sprintf with single-quoted value. UUID format is injection-safe.
+	query := fmt.Sprintf("SET LOCAL app.current_org = '%s'", orgID.String())
+	_, err := tx.Exec(ctx, query)
 	if err != nil {
 		return fmt.Errorf("setting org context: %w", err)
 	}
