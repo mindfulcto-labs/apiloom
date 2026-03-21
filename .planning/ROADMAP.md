@@ -66,6 +66,13 @@ Plans:
 **Goal:** REST API for managing all gateway resources with OpenAPI spec, input validation, and cursor-based pagination.
 **Requirements:** REQ-6.1
 **Weeks:** 7-8
+**Plans:** 4 plans
+
+Plans:
+- [ ] 06-01-PLAN.md — Control plane foundation: store extensions, DTOs, error helpers
+- [ ] 06-02-PLAN.md — Route, backend, consumer, and API key HTTP handlers
+- [ ] 06-03-PLAN.md — AI model, token budget, and status HTTP handlers
+- [ ] 06-04-PLAN.md — Control plane binary wiring and OpenAPI 3.0 spec
 
 ### Phase 7: Plugin System
 **Goal:** Go plugin SDK with BlockInterface, gRPC external plugin interface, lifecycle management, example plugins, testing framework, and documentation.
