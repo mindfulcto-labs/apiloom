@@ -54,6 +54,9 @@ Plan 02-04 pending | API key auth block complete, ready for CORS block
 - distroless base-debian12:nonroot (not static) for CA certs needed by HTTPS upstreams
 - Helm init container uses pg_isready loop for Postgres readiness
 - FLEXGW_ env var prefix for all gateway configuration
+- JWT alg filtering via keyset filtering -- prevents alg:none by only matching keys with allowed alg
+- Single JWKS refresh retry on parse failure handles unknown kid without separate kid detection
+- Server lifecycle context for JWKS cache, not per-request context
 
 ## Blockers
 None
@@ -68,7 +71,7 @@ None
 | 01-04     | 15min    | 3     | 16    |
 | 02-01     | 7min     | 2     | 17    |
 | 02-03     | 13min    | 2     | 6     |
-| Phase 02 P02 | 6min | 2 tasks | 3 files |
+| 02-02     | 6min     | 2     | 3     |
 
 ## Last Session
 - **Stopped at:** Completed 02-02-PLAN.md
