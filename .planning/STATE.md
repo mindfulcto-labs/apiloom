@@ -3,28 +3,28 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 status: unknown
-stopped_at: Completed 04-02-PLAN.md
-last_updated: "2026-03-21T13:59:11.273Z"
+stopped_at: Completed 04-04-PLAN.md
+last_updated: "2026-03-21T16:06:27Z"
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 17
-  completed_plans: 15
+  completed_plans: 16
 ---
 
 # Project State — FlexGateway
 
 ## Current Phase
-Phase 4: AI Gateway (3/5 plans complete)
+Phase 4: AI Gateway (4/5 plans complete)
 
 ## Current Plan
-Plan 4 of 5 | 04-04-PLAN.md
+Plan 5 of 5 | 04-05-PLAN.md
 
 ## Completed Phases
 - Phase 1: Gateway Core (4/4 plans)
 - Phase 2: Authentication & Security (4/4 plans)
 - Phase 3: Rate Limiting & Traffic (4/4 plans)
-- Phase 4: AI Gateway (1/5 plans -- in progress)
+- Phase 4: AI Gateway (4/5 plans -- in progress)
 
 ## Key Decisions
 - ProblemError uses URN format urn:flexgateway:error:{type} for error type field
@@ -93,6 +93,10 @@ Plan 4 of 5 | 04-04-PLAN.md
 - newAdapter helper (unexported) for test-only construction bypassing SSRF validation of httptest loopback URLs
 - Gemini uses geminiCallPayload struct to carry model name and streaming flag through Translate->Call boundary
 - Gemini auth_mode configured via Models map key to avoid expanding ProviderConfig struct
+- FallbackChain uses sequential retry without gobreaker at handler layer; circuit breaker wired at server/block level
+- Budget refund uses detached context.Background with 5s timeout to survive client disconnects
+- StreamSSE sets headers and WriteHeader(200) before first write to prevent response buffering
+- Anthropic/Gemini event translation happens inline during streaming, not buffered
 
 ## Blockers
 None
@@ -116,10 +120,11 @@ None
 | 04-01     | 4min     | 2     | 16    |
 | Phase 04 P03 | 5min | 2 tasks | 9 files |
 | Phase 04 P02 | 8min | 2 tasks | 6 files |
+| 04-04     | 7min     | 2     | 7     |
 
 ## Last Session
-- **Stopped at:** Completed 04-02-PLAN.md
-- **Timestamp:** 2026-03-21T13:44:27Z
+- **Stopped at:** Completed 04-04-PLAN.md
+- **Timestamp:** 2026-03-21T16:06:27Z
 
 ## Notes
 - Project initialized 2026-03-21
