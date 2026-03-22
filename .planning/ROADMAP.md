@@ -25,18 +25,18 @@ Plans:
 ### Phase 3: NL Chat Interface
 **Goal:** Apiloom Brain chat panel.
 **Requirements:** [CH-01, CH-02, CH-03]
-**Plans:** 1 plan
+**Plans:** 1/1 plans complete
 
 Plans:
-- [ ] v06-03-01-PLAN.md — Sliding chat panel with graph/query integration
+- [x] v06-03-01-PLAN.md — Sliding chat panel with graph/query integration
 
 ### Phase 4: Notifications
 **Goal:** Notification center, announcements.
 **Requirements:** [NT-01, NT-02, NT-03, NT-04]
-**Plans:** 1 plan
+**Plans:** 1/1 plans complete
 
 Plans:
-- [ ] v06-04-01-PLAN.md — Bell icon, notification dropdown, announcement banner
+- [x] v06-04-01-PLAN.md — Bell icon, notification dropdown, announcement banner
 
 ### Phase 5: Settings UI
 **Goal:** JSON + form dual view.

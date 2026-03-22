@@ -9,7 +9,7 @@ milestone: v0.6
 v0.6.0 — Production-Ready Platform (Apiloom rebrand)
 
 ## Current Phase
-Phase 1: Frontend Foundation
+Phase 5: Settings UI
 
 ## Completed Milestones
 - v0.1.0 — Gateway Core (8 phases, 32 plans)
@@ -21,6 +21,9 @@ Phase 1: Frontend Foundation
 ## Plan Progress
 - v06-01-01: Wire Pages to Real API -- COMPLETE (2026-03-22)
 - v06-01-02: Demo Data Seeding & SPA Navigation -- COMPLETE (2026-03-22)
+- v06-03-01: Sliding Chat Panel with Graph/Query Integration -- COMPLETE (2026-03-22)
+- v06-04-01: Notification Center with Bell, Dropdown, Announcements -- COMPLETE (2026-03-22)
+- v06-05-01: Settings Page with JSON/Form Toggle -- COMPLETE (2026-03-22)
 
 ## Key Decisions
 - Rebrand: FlexGateway → Apiloom
@@ -33,16 +36,28 @@ Phase 1: Frontend Foundation
 - window.location.href for Stripe checkout/portal URLs is correct (external redirect, not internal navigation)
 - Kept mock-catalog.ts and mock-org.ts (client portal pages depend on them, outside plan scope)
 - Shared RequestLog type from types.ts, generalized buildUrl to accept any params
+- Used React context (not Zustand) for chat state -- scoped to portal, no persistence needed
+- Cmd+. keyboard shortcut for chat toggle to avoid Cmd+K conflict with command palette
+- Custom sliding panel instead of Sheet component for finer layout control
+- Custom dropdown for notifications instead of shadcn Popover (not available in project)
+- 404 graceful fallback in notification hooks for backend-not-ready scenario
+- localStorage for announcement dismissals under apiloom:dismissed-announcements key
+- Zustand store for settings state (consistent with auth-store and org-store patterns)
+- Per-section JSON editing rather than full-settings JSON blob
+- Form/JSON toggle in page header (global to all tabs)
 
 ## Performance Metrics
 | Phase | Plan | Duration | Tasks | Files |
 |-------|------|----------|-------|-------|
 | v06-01 | 01 | 11min | 3 | 16 |
 | v06-01 | 02 | 2min | 2 | 2 |
+| v06-03 | 01 | 3min | 2 | 6 |
+| v06-04 | 01 | 4min | 2 | 9 |
+| v06-05 | 01 | 5min | 3 | 7 |
 
 ## Last Session
-- **Stopped at:** Completed v06-01-01-PLAN.md
-- **Timestamp:** 2026-03-22T16:51:00Z
+- **Stopped at:** Completed v06-05-01-PLAN.md
+- **Timestamp:** 2026-03-22T16:59:37Z
 
 ## Blockers
 None — executing now
