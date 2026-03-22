@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import dynamic from "next/dynamic"
 import {
   Zap,
   Timer,
@@ -13,7 +14,6 @@ import {
 import { useTrafficStream } from "@/lib/api/sse"
 import type { TrafficPoint } from "@/lib/api/sse"
 import { MetricCard } from "@/components/ui/metric-card"
-import { LineChart, BarChart } from "@/components/ui/charts"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -22,6 +22,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+
+// Lazy-load chart section to keep Recharts out of the initial page bundle
+const TrafficCharts = dynamic(() => import("./traffic-charts"), {
+  loading: () => <div className="animate-pulse rounded-lg bg-muted h-[350px]" />,
+})
 import {
   Select,
   SelectContent,
@@ -191,71 +196,8 @@ export default function TrafficPage() {
         />
       </div>
 
-      {/* Main chart — RPS + error rate over time */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Requests per Second</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {chartData.length === 0 ? (
-            <div className="flex h-[350px] items-center justify-center text-muted-foreground">
-              Waiting for data...
-            </div>
-          ) : (
-            <LineChart
-              data={chartData}
-              dataKeys={["rps", "errors"]}
-              xAxisKey="time"
-              height={350}
-              labels={{ rps: "RPS", errors: "Errors" }}
-            />
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Secondary charts row */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>P99 Latency (ms)</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {chartData.length === 0 ? (
-              <div className="flex h-[250px] items-center justify-center text-muted-foreground">
-                Waiting for data...
-              </div>
-            ) : (
-              <LineChart
-                data={chartData}
-                dataKeys={["latency_p99"]}
-                xAxisKey="time"
-                height={250}
-                labels={{ latency_p99: "P99 Latency" }}
-              />
-            )}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Errors over Time</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {chartData.length === 0 ? (
-              <div className="flex h-[250px] items-center justify-center text-muted-foreground">
-                Waiting for data...
-              </div>
-            ) : (
-              <BarChart
-                data={chartData}
-                dataKeys={["errors"]}
-                xAxisKey="time"
-                height={250}
-                labels={{ errors: "Errors" }}
-              />
-            )}
-          </CardContent>
-        </Card>
-      </div>
+      {/* Charts (lazy-loaded with Recharts) */}
+      <TrafficCharts chartData={chartData} />
 
       {/* Top Routes table */}
       <Card>

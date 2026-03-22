@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import dynamic from "next/dynamic"
 import {
   Brain,
   DollarSign,
@@ -15,7 +16,6 @@ import { useAuthStore } from "@/lib/stores/auth-store"
 import { hasPermission } from "@/lib/auth/types"
 import type { AIModel, TokenBudget } from "@/lib/api/types"
 import { MetricCard } from "@/components/ui/metric-card"
-import { LineChart, BarChart } from "@/components/ui/charts"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { DataTable } from "@/components/ui/data-table"
@@ -27,6 +27,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+
+// Lazy-load chart-heavy sections to keep Recharts out of the initial page bundle
+const CostBreakdownSection = dynamic(() => import("./cost-breakdown"), {
+  loading: () => <SectionSkeleton height="h-64" />,
+})
+const TokenTrendSection = dynamic(() => import("./token-trend"), {
+  loading: () => <SectionSkeleton height="h-80" />,
+})
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -58,44 +66,6 @@ function utilizationColor(percent: number): string {
   if (percent < 50) return "bg-[#22C55E]"
   if (percent < 80) return "bg-[#F59E0B]"
   return "bg-[#EF4444]"
-}
-
-// ---------------------------------------------------------------------------
-// Mock cost data (TODO: connect to real aggregation)
-// ---------------------------------------------------------------------------
-
-const MOCK_COST_BY_MODEL = [
-  { name: "GPT-4o", cost: 142.50 },
-  { name: "Claude 3.5", cost: 98.20 },
-  { name: "GPT-4o-mini", cost: 45.80 },
-  { name: "Gemini Pro", cost: 32.10 },
-  { name: "Llama 3.1", cost: 12.40 },
-]
-
-const MOCK_COST_BY_CONSUMER = [
-  { name: "Team Alpha", cost: 89.50 },
-  { name: "Team Beta", cost: 72.30 },
-  { name: "Bot Service", cost: 65.80 },
-  { name: "Team Gamma", cost: 54.20 },
-  { name: "Internal Tools", cost: 49.20 },
-]
-
-function generateMockTokenTrend(): Record<string, unknown>[] {
-  const data: Record<string, unknown>[] = []
-  const now = new Date()
-  for (let i = 29; i >= 0; i--) {
-    const d = new Date(now)
-    d.setDate(d.getDate() - i)
-    const label = d.toLocaleDateString([], { month: "short", day: "numeric" })
-    const inputBase = 850000 + Math.random() * 400000
-    const outputBase = 320000 + Math.random() * 200000
-    data.push({
-      day: label,
-      input_tokens: Math.round(inputBase),
-      output_tokens: Math.round(outputBase),
-    })
-  }
-  return data
 }
 
 // ---------------------------------------------------------------------------
@@ -299,9 +269,6 @@ export default function AIGatewayPage() {
   const activeModels = models.filter((m) => m.is_active).length
   const activeBudgets = budgets.length
 
-  // Mock data (memoized)
-  const tokenTrend = React.useMemo(() => generateMockTokenTrend(), [])
-
   // Model table columns
   const columns = React.useMemo(
     () =>
@@ -443,56 +410,14 @@ export default function AIGatewayPage() {
         )}
       </div>
 
-      {/* Cost Breakdown */}
+      {/* Cost Breakdown (lazy-loaded with Recharts) */}
       <div>
         <h2 className="mb-4 text-lg font-semibold">Cost Breakdown</h2>
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <CardTitle>Cost by Model</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <BarChart
-                data={MOCK_COST_BY_MODEL}
-                dataKeys={["cost"]}
-                xAxisKey="name"
-                height={250}
-                labels={{ cost: "Cost ($)" }}
-              />
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>Cost by Consumer</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <BarChart
-                data={MOCK_COST_BY_CONSUMER}
-                dataKeys={["cost"]}
-                xAxisKey="name"
-                height={250}
-                labels={{ cost: "Cost ($)" }}
-              />
-            </CardContent>
-          </Card>
-        </div>
+        <CostBreakdownSection />
       </div>
 
-      {/* Token Usage Trend */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Token Usage Trend (30 days)</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <LineChart
-            data={tokenTrend}
-            dataKeys={["input_tokens", "output_tokens"]}
-            xAxisKey="day"
-            height={300}
-            labels={{ input_tokens: "Input Tokens", output_tokens: "Output Tokens" }}
-          />
-        </CardContent>
-      </Card>
+      {/* Token Usage Trend (lazy-loaded with Recharts) */}
+      <TokenTrendSection />
 
       {/* Delete Confirmation Dialog */}
       {deleteModel && (
