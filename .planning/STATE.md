@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 status: unknown
-stopped_at: Completed v06-07-01-PLAN.md
-last_updated: "2026-03-22T17:15:45.611Z"
+stopped_at: Completed v06-07-02-PLAN.md
+last_updated: "2026-03-22T17:16:00Z"
 progress:
   total_phases: 10
   completed_phases: 7
   total_plans: 32
-  completed_plans: 31
+  completed_plans: 32
 ---
 
 # Project State — Apiloom (formerly FlexGateway)
@@ -63,6 +63,9 @@ Phase 5: Settings UI
 - Active link style: bg-accent (not bg-primary/10) for shadcn consistency
 - Persona groups (internal/client/partner) as routing abstraction over individual roles
 - Settings page pre-existed from v06-05-01; v06-06-01 Task 2 added layout wrapper only
+- Canvas-based pulsing via throttled animation loop (~30fps) for live topology
+- Segmented control for Live/Graph view toggle (compact, no Tabs overhead)
+- Mock metrics use deterministic hash + random jitter for realistic traffic simulation
 
 ## Performance Metrics
 | Phase | Plan | Duration | Tasks | Files |
