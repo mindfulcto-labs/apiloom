@@ -27,25 +27,30 @@ const (
 
 // ServerOptions configures an MCP server instance.
 type ServerOptions struct {
-	Transport  *StdioTransport
-	APIBaseURL string
-	OrgID      string
-	APIKey     string
-	MaxBudget  int
-	HTTPClient *http.Client
+	Transport    *StdioTransport
+	APIBaseURL   string
+	OrgID        string
+	APIKey       string
+	MaxBudget    int
+	HTTPClient   *http.Client
+	AgentAuth    *AgentAuthenticator // optional: enables agent-aware authentication
+	ScopeChecker *ToolScopeChecker   // optional: enforces tool-level access control
 }
 
 // Server implements the MCP JSON-RPC protocol over stdio.
 type Server struct {
-	transport  *StdioTransport
-	registry   *Registry
-	auth       *Authenticator
-	apiBaseURL string
-	orgID      string
-	httpClient *http.Client
-	budget     atomic.Int64
-	maxBudget  int64
-	authed     bool
+	transport    *StdioTransport
+	registry     *Registry
+	auth         *Authenticator
+	agentAuth    *AgentAuthenticator
+	agentSession *AgentSession      // set after agent-aware auth succeeds
+	scopeChecker *ToolScopeChecker  // nil = no tool scoping
+	apiBaseURL   string
+	orgID        string
+	httpClient   *http.Client
+	budget       atomic.Int64
+	maxBudget    int64
+	authed       bool
 }
 
 // NewServer creates an MCP server with the given options and registers tools.
@@ -61,13 +66,15 @@ func NewServer(opts ServerOptions) *Server {
 	}
 
 	s := &Server{
-		transport:  opts.Transport,
-		registry:   NewRegistry(),
-		auth:       NewAuthenticator(opts.APIKey),
-		apiBaseURL: opts.APIBaseURL,
-		orgID:      opts.OrgID,
-		httpClient: client,
-		maxBudget:  maxBudget,
+		transport:    opts.Transport,
+		registry:     NewRegistry(),
+		auth:         NewAuthenticator(opts.APIKey),
+		agentAuth:    opts.AgentAuth,
+		scopeChecker: opts.ScopeChecker,
+		apiBaseURL:   opts.APIBaseURL,
+		orgID:        opts.OrgID,
+		httpClient:   client,
+		maxBudget:    maxBudget,
 	}
 
 	return s
@@ -76,6 +83,11 @@ func NewServer(opts ServerOptions) *Server {
 // Registry returns the server's tool registry for external tool registration.
 func (s *Server) Registry() *Registry {
 	return s.registry
+}
+
+// AgentSession returns the authenticated agent session, or nil for non-agent sessions.
+func (s *Server) AgentSession() *AgentSession {
+	return s.agentSession
 }
 
 // Serve runs the MCP server message loop until context cancellation or EOF.
@@ -164,19 +176,41 @@ func (s *Server) handleInitialize(msg *Message) *Message {
 		}
 	}
 
-	// Validate API key.
-	if err := s.auth.Validate(params.APIKey); err != nil {
-		return &Message{
-			JSONRPC: "2.0",
-			ID:      msg.ID,
-			Error: &RPCError{
-				Code:    codeInternalError,
-				Message: err.Error(),
-			},
+	// Try agent-aware authentication first if configured.
+	if s.agentAuth != nil && params.APIKey != "" {
+		agent, agentErr := s.agentAuth.Authenticate(context.Background(), params.APIKey)
+		if agentErr == nil {
+			s.agentSession = NewAgentSession(agent)
+			s.authed = true
+		} else if errors.Is(agentErr, ErrAgentSuspended) || errors.Is(agentErr, ErrAgentRevoked) {
+			// Suspended/revoked agents get a clear rejection.
+			return &Message{
+				JSONRPC: "2.0",
+				ID:      msg.ID,
+				Error: &RPCError{
+					Code:    codeInternalError,
+					Message: agentErr.Error(),
+				},
+			}
+		} else {
+			// Agent auth failed (invalid key) -- fall through to simple auth.
 		}
 	}
 
-	s.authed = true
+	// Fallback to simple API key auth for non-agent consumers.
+	if !s.authed {
+		if err := s.auth.Validate(params.APIKey); err != nil {
+			return &Message{
+				JSONRPC: "2.0",
+				ID:      msg.ID,
+				Error: &RPCError{
+					Code:    codeInternalError,
+					Message: err.Error(),
+				},
+			}
+		}
+		s.authed = true
+	}
 
 	// Override budget if client requested.
 	if params.MaxBudget > 0 {
@@ -276,6 +310,24 @@ func (s *Server) handleToolsCall(msg *Message) *Message {
 			JSONRPC: "2.0",
 			ID:      msg.ID,
 			Result:  result,
+		}
+	}
+
+	// Tool access scoping: check if the agent is authorized to call this tool.
+	if s.scopeChecker != nil && s.agentSession != nil {
+		allowed, reason := s.scopeChecker.CheckToolAccess(context.Background(), s.agentSession.Agent, params.Name)
+		if !allowed {
+			result, _ := json.Marshal(map[string]any{
+				"content": []map[string]string{
+					{"type": "text", "text": fmt.Sprintf("Tool access denied: %s", reason)},
+				},
+				"isError": true,
+			})
+			return &Message{
+				JSONRPC: "2.0",
+				ID:      msg.ID,
+				Result:  result,
+			}
 		}
 	}
 
