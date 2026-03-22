@@ -19,6 +19,7 @@ Phase 1: Frontend Foundation
 - v0.5.0 — Ecosystem & Compliance (5 phases, 14 plans)
 
 ## Plan Progress
+- v06-01-01: Wire Pages to Real API -- COMPLETE (2026-03-22)
 - v06-01-02: Demo Data Seeding & SPA Navigation -- COMPLETE (2026-03-22)
 
 ## Key Decisions
@@ -30,15 +31,18 @@ Phase 1: Frontend Foundation
 - Playwright E2E for all flows
 - Seed script calls control plane API directly (not Next.js proxy) since it runs outside the browser
 - window.location.href for Stripe checkout/portal URLs is correct (external redirect, not internal navigation)
+- Kept mock-catalog.ts and mock-org.ts (client portal pages depend on them, outside plan scope)
+- Shared RequestLog type from types.ts, generalized buildUrl to accept any params
 
 ## Performance Metrics
 | Phase | Plan | Duration | Tasks | Files |
 |-------|------|----------|-------|-------|
+| v06-01 | 01 | 11min | 3 | 16 |
 | v06-01 | 02 | 2min | 2 | 2 |
 
 ## Last Session
-- **Stopped at:** Completed v06-01-02-PLAN.md
-- **Timestamp:** 2026-03-22T16:42:09Z
+- **Stopped at:** Completed v06-01-01-PLAN.md
+- **Timestamp:** 2026-03-22T16:51:00Z
 
 ## Blockers
 None — executing now
