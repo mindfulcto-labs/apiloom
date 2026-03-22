@@ -15,7 +15,11 @@ type StubAuthorizer struct {
 }
 
 // NewStubAuthorizer creates a StubAuthorizer backed by the given logger.
+// If logger is nil, slog.Default() is used.
 func NewStubAuthorizer(logger *slog.Logger) *StubAuthorizer {
+	if logger == nil {
+		logger = slog.Default()
+	}
 	return &StubAuthorizer{logger: logger}
 }
 

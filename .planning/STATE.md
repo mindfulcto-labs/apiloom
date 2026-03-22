@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 status: planning
-stopped_at: Completed v07-02-01-PLAN.md (DB + Domain Types)
-last_updated: "2026-03-22T22:22:09.529Z"
+stopped_at: Completed v07-02-02-PLAN.md (TraceCollector block + TraceWriter)
+last_updated: "2026-03-22T22:27:36.578Z"
 last_activity: 2026-03-22 — v0.7.0 roadmap created (Phases 11–23)
 progress:
   total_phases: 23
@@ -75,6 +75,7 @@ Progress: [░░░░░░░░░░] 0% (0/13 v0.7.0 phases complete)
 - [Phase v07-02-01]: Migration numbered 027 (not 026 as planned) — 026 was already taken by materialized_views migration
 - [Phase v07-02-01]: relationships table column named organization_id (not org_id) to match existing populator.go query
 - [Phase v07-02-01]: ConsumerProfile.HourlyBuckets uses fixed-size [24]int Go array — avoids nil checks, maps to Postgres INT[]
+- [Phase v07-02-02]: TraceWriter WithFlushFunc option added for unit testability without Postgres
 
 ### Pending Todos
 
@@ -88,6 +89,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-22T22:22:09.526Z
-Stopped at: Completed v07-02-01-PLAN.md (DB + Domain Types)
+Last session: 2026-03-22T22:27:36.575Z
+Stopped at: Completed v07-02-02-PLAN.md (TraceCollector block + TraceWriter)
 Resume file: None

@@ -98,6 +98,20 @@ func TestStubAuthorizer(t *testing.T) {
 	}
 }
 
+func TestStubAuthorizer_NilLogger(t *testing.T) {
+	t.Parallel()
+	// NewStubAuthorizer with nil logger should not panic (uses slog.Default()).
+	stub := authz.NewStubAuthorizer(nil)
+	result, err := stub.Check(context.Background(), authz.AuthzRequest{
+		UserID:   "user-123",
+		OrgID:    uuid.New(),
+		Resource: "route",
+		Action:   "write",
+	})
+	require.NoError(t, err)
+	assert.True(t, result.Allowed)
+}
+
 func TestContextWithGrant(t *testing.T) {
 	t.Parallel()
 

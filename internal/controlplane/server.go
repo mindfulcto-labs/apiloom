@@ -4,6 +4,7 @@ package controlplane
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/flexgateway/flexgateway/internal/audit"
+	"github.com/flexgateway/flexgateway/internal/authz"
 	"github.com/flexgateway/flexgateway/internal/billing"
 	"github.com/flexgateway/flexgateway/internal/compliance"
 	"github.com/flexgateway/flexgateway/internal/config"
@@ -25,13 +27,14 @@ import (
 // Server holds the control plane API dependencies and wires all handlers
 // into a single HTTP handler.
 type Server struct {
-	pool              *pgxpool.Pool
-	configStore       *config.ConfigStore
-	store             *Store
-	version           string
-	startTime         time.Time
-	billingHandler    *BillingHandler
+	pool               *pgxpool.Pool
+	configStore        *config.ConfigStore
+	store              *Store
+	version            string
+	startTime          time.Time
+	billingHandler     *BillingHandler
 	mutationMiddleware func(http.Handler) http.Handler
+	authorizer         authz.Authorizer
 }
 
 // NewServer creates a control plane Server. The pool may be nil for testing
@@ -41,6 +44,8 @@ func NewServer(pool *pgxpool.Pool, version string, startTime time.Time) *Server 
 		pool:      pool,
 		version:   version,
 		startTime: startTime,
+		// Default to StubAuthorizer (fail-closed for unauthenticated, allow for authenticated org members).
+		authorizer: authz.NewStubAuthorizer(slog.Default()),
 	}
 	if pool != nil {
 		s.configStore = config.NewConfigStore(pool)
@@ -91,6 +96,10 @@ func (s *Server) Handler() http.Handler {
 		// All other endpoints require org context.
 		r.Group(func(r chi.Router) {
 			r.Use(OrgContextMiddleware)
+
+			// Per-request authorization: enforces Authorizer.Check on all mutations.
+			// Applied before mutation interceptor so unauthorized requests are never audited.
+			r.Use(PerRequestAuthzMiddleware(s.authorizer))
 
 			// Mutation interceptor: audits all successful POST/PUT/PATCH/DELETE.
 			if s.mutationMiddleware != nil {
