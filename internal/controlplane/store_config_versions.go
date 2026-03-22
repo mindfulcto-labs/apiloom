@@ -12,6 +12,7 @@ import (
 
 	"github.com/flexgateway/flexgateway/internal/config"
 	"github.com/flexgateway/flexgateway/internal/domain"
+	"github.com/flexgateway/flexgateway/internal/intelligence"
 )
 
 // ConfigVersion represents a point-in-time snapshot of the gateway configuration.
@@ -180,6 +181,40 @@ func (s *Store) GetLatestVersion(ctx context.Context) (*ConfigVersion, error) {
 	}
 
 	return &cv, nil
+}
+
+// ListChangesSince returns config versions created at or after `since` for the given org,
+// ordered by creation time descending, up to `limit` records.
+// Used by the intelligence correlation engine to find config changes near an anomaly.
+func (s *Store) ListChangesSince(ctx context.Context, orgID uuid.UUID, since time.Time, limit int) ([]intelligence.ConfigChange, error) {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+
+	rows, err := s.pool.Query(ctx,
+		`SELECT id, version, author, description, created_at
+		 FROM config_versions
+		 WHERE organization_id = $1 AND created_at >= $2
+		 ORDER BY created_at DESC
+		 LIMIT $3`,
+		orgID, since, limit,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("listing config changes since %s: %w", since, err)
+	}
+	defer rows.Close()
+
+	var changes []intelligence.ConfigChange
+	for rows.Next() {
+		var c intelligence.ConfigChange
+		if scanErr := rows.Scan(&c.ID, &c.Version, &c.Author, &c.Description, &c.ChangedAt); scanErr != nil {
+			return nil, fmt.Errorf("scanning config change: %w", scanErr)
+		}
+		changes = append(changes, c)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterating config changes: %w", err)
+	}
+	return changes, nil
 }
 
 // RollbackToVersion reads the snapshot from the target version and creates a new version
