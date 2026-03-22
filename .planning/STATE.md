@@ -61,14 +61,18 @@ Current Plan: 3 of 3
 - [v04-03-01] Audit log append-only enforced via Postgres triggers (BEFORE UPDATE/DELETE raise exception)
 - [v04-03-01] Revoked status is terminal - no transitions allowed from revoked state
 - [v04-03-01] API key returned once on agent creation, only bcrypt hash stored (cost 12)
+- [v04-03-02] AgentAuthenticator iterates all agents with bcrypt compare (no lookup-hash column needed for small agent counts)
+- [v04-03-02] BudgetStore as consumer-defined interface in mcp package for Postgres-backed persistence
+- [v04-03-02] Budget period auto-reset on expiration rather than cron-based cleanup
+- [v04-03-02] Simple atomic counter retained as fallback for non-agent MCP sessions (backward compatible)
 - [v04-03-03] FGAClient as consumer-defined interface with nil = disabled pattern
 - [v04-03-03] FGA check first, then capability-list fallback; FGA error degrades gracefully
 - [v04-03-03] Call chain tracked via _callChain field in MCP params (stdio, not HTTP)
 - [v04-03-03] Recursion detection placed between budget and scope checks in handleToolsCall
 
 ## Last Session
-- **Stopped at:** Completed v04-03-03-PLAN.md
-- **Timestamp:** 2026-03-22T11:10:50Z
+- **Stopped at:** Completed v04-03-02-PLAN.md (all phase plans done)
+- **Timestamp:** 2026-03-22T11:11:30Z
 
 ## Blockers
 None
