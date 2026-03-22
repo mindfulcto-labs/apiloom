@@ -3,8 +3,7 @@
 import { use } from "react"
 import Link from "next/link"
 import { formatDistanceToNow } from "date-fns"
-import { ArrowLeft, Send, Inbox } from "lucide-react"
-import { toast } from "sonner"
+import { ArrowLeft, Inbox, Loader2, AlertCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -16,7 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { useWebhookStore } from "@/lib/api/mock-webhooks"
+import { useWebhookEndpoint, useWebhookDeliveries } from "@/lib/api/hooks"
 
 // ---------------------------------------------------------------------------
 // Status badge helper
@@ -46,12 +45,49 @@ export default function WebhookDetailPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = use(params)
-  const getEndpoint = useWebhookStore((s) => s.getEndpoint)
-  const getDeliveries = useWebhookStore((s) => s.getDeliveries)
-  const sendTestEvent = useWebhookStore((s) => s.sendTestEvent)
+  const {
+    data: endpoint,
+    isLoading: endpointLoading,
+    error: endpointError,
+  } = useWebhookEndpoint(id)
+  const { data: deliveriesData, isLoading: deliveriesLoading } =
+    useWebhookDeliveries(id)
 
-  const endpoint = getEndpoint(id)
-  const deliveries = getDeliveries(id)
+  const deliveries = deliveriesData?.data ?? []
+
+  if (endpointLoading) {
+    return (
+      <div className="flex items-center justify-center py-24">
+        <Loader2 className="size-6 animate-spin text-muted-foreground" />
+      </div>
+    )
+  }
+
+  if (endpointError) {
+    return (
+      <div className="space-y-6">
+        <Link
+          href="/webhooks"
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="size-4" />
+          Back to Webhooks
+        </Link>
+        <div className="flex flex-col items-center justify-center gap-3 py-24">
+          <AlertCircle className="size-8 text-destructive" />
+          <p className="text-sm text-muted-foreground">
+            Failed to load webhook endpoint.
+          </p>
+          <p className="text-xs text-muted-foreground font-mono">
+            {endpointError.message}
+          </p>
+          <Link href="/webhooks">
+            <Button variant="outline">Go Back</Button>
+          </Link>
+        </div>
+      </div>
+    )
+  }
 
   if (!endpoint) {
     return (
@@ -75,15 +111,6 @@ export default function WebhookDetailPage({
         </Card>
       </div>
     )
-  }
-
-  function handleSendTest() {
-    const delivery = sendTestEvent(id)
-    if (delivery.status === "success") {
-      toast.success("Test event delivered successfully")
-    } else {
-      toast.error("Test event delivery failed (simulated)")
-    }
   }
 
   return (
@@ -123,8 +150,8 @@ export default function WebhookDetailPage({
             ))}
           </div>
         </div>
-        <Button onClick={handleSendTest} className="shrink-0">
-          <Send className="size-4 mr-1.5" />
+        {/* TODO: Enable when backend supports test event delivery */}
+        <Button disabled className="shrink-0" title="Coming soon when backend supports test events">
           Send Test Event
         </Button>
       </div>
@@ -135,11 +162,15 @@ export default function WebhookDetailPage({
           <CardTitle className="text-base">Delivery Log</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
-          {deliveries.length === 0 ? (
+          {deliveriesLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="size-5 animate-spin text-muted-foreground" />
+            </div>
+          ) : deliveries.length === 0 ? (
             <div className="flex flex-col items-center gap-3 py-12">
               <Inbox className="size-8 text-muted-foreground" />
               <p className="text-sm text-muted-foreground">
-                No deliveries yet. Send a test event to get started.
+                No deliveries yet.
               </p>
             </div>
           ) : (

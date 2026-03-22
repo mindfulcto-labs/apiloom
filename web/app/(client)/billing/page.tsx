@@ -1,69 +1,68 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { CreditCard, ExternalLink, Loader2 } from "lucide-react"
+import { CreditCard, ExternalLink, Loader2, AlertCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import {
-  fetchPlans,
-  fetchSubscription,
-  fetchUsage,
-  fetchAlerts,
-  getPortalURL,
-} from "@/lib/api/billing"
-import type {
-  BillingPlan,
-  BillingSubscription,
-  BillingUsage,
-  BudgetAlert,
-} from "@/lib/api/types"
+  useBillingPlans,
+  useBillingSubscription,
+  useBillingUsage,
+  useBillingAlerts,
+  useGetPortalURL,
+} from "@/lib/api/hooks"
 import { PlansSection } from "./plans-section"
 import { UsageSection } from "./usage-section"
 
 export default function BillingPage() {
-  const [plans, setPlans] = useState<BillingPlan[]>([])
-  const [subscription, setSubscription] =
-    useState<BillingSubscription | null>(null)
-  const [usage, setUsage] = useState<BillingUsage | null>(null)
-  const [alerts, setAlerts] = useState<BudgetAlert[]>([])
-  const [loading, setLoading] = useState(true)
-  const [portalLoading, setPortalLoading] = useState(false)
+  const {
+    data: plans,
+    isLoading: plansLoading,
+    error: plansError,
+  } = useBillingPlans()
+  const {
+    data: subscription,
+    isLoading: subLoading,
+    error: subError,
+  } = useBillingSubscription()
+  const {
+    data: usage,
+    isLoading: usageLoading,
+    error: usageError,
+  } = useBillingUsage()
+  const { data: alerts, isLoading: alertsLoading } = useBillingAlerts()
 
-  useEffect(() => {
-    async function load() {
-      try {
-        const [p, s, u, a] = await Promise.all([
-          fetchPlans(),
-          fetchSubscription(),
-          fetchUsage(),
-          fetchAlerts(),
-        ])
-        setPlans(p)
-        setSubscription(s)
-        setUsage(u)
-        setAlerts(a)
-      } finally {
-        setLoading(false)
-      }
-    }
-    load()
-  }, [])
+  const portalMutation = useGetPortalURL()
 
-  async function handleManageBilling() {
-    setPortalLoading(true)
-    try {
-      const { portal_url } = await getPortalURL()
-      window.location.href = portal_url
-    } finally {
-      setPortalLoading(false)
-    }
+  const loading = plansLoading || subLoading || usageLoading || alertsLoading
+  const error = plansError || subError || usageError
+
+  function handleManageBilling() {
+    portalMutation.mutate(undefined, {
+      onSuccess: ({ portal_url }) => {
+        window.location.href = portal_url
+      },
+    })
   }
 
   if (loading) {
     return (
       <div className="flex items-center justify-center py-24">
         <Loader2 className="size-6 animate-spin text-muted-foreground" />
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="flex flex-col items-center justify-center gap-3 py-24">
+        <AlertCircle className="size-8 text-destructive" />
+        <p className="text-sm text-muted-foreground">
+          Failed to load billing data. Please try again later.
+        </p>
+        <p className="text-xs text-muted-foreground font-mono">
+          {error.message}
+        </p>
       </div>
     )
   }
@@ -112,9 +111,9 @@ export default function BillingPage() {
                 variant="outline"
                 size="sm"
                 onClick={handleManageBilling}
-                disabled={portalLoading}
+                disabled={portalMutation.isPending}
               >
-                {portalLoading ? (
+                {portalMutation.isPending ? (
                   <Loader2 className="size-4 animate-spin" />
                 ) : (
                   <>
@@ -147,12 +146,12 @@ export default function BillingPage() {
         <UsageSection
           usage={usage}
           subscription={subscription}
-          alerts={alerts}
+          alerts={alerts ?? []}
         />
       )}
 
       {/* Plans section */}
-      <PlansSection plans={plans} subscription={subscription} />
+      <PlansSection plans={plans ?? []} subscription={subscription ?? null} />
     </div>
   )
 }

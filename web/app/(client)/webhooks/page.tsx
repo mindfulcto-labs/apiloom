@@ -3,13 +3,16 @@
 import { useState, useCallback } from "react"
 import { useRouter } from "next/navigation"
 import { formatDistanceToNow } from "date-fns"
+import { toast } from "sonner"
 import {
   Plus,
   Trash2,
   Copy,
   Check,
   AlertTriangle,
+  AlertCircle,
   Webhook,
+  Loader2,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -25,9 +28,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import {
-  useWebhookStore,
-  WEBHOOK_EVENT_TYPES,
-} from "@/lib/api/mock-webhooks"
+  useWebhookEndpoints,
+  useCreateWebhookEndpoint,
+  useDeleteWebhookEndpoint,
+} from "@/lib/api/hooks"
+import { WEBHOOK_EVENT_TYPES } from "@/lib/api/types"
 import type { ClientWebhookEndpoint } from "@/lib/api/types"
 
 // ---------------------------------------------------------------------------
@@ -98,10 +103,12 @@ function DeleteConfirmDialog({
   open,
   onConfirm,
   onCancel,
+  isPending,
 }: {
   open: boolean
   onConfirm: () => void
   onCancel: () => void
+  isPending?: boolean
 }) {
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onCancel()}>
@@ -117,8 +124,16 @@ function DeleteConfirmDialog({
           <Button variant="outline" onClick={onCancel}>
             Cancel
           </Button>
-          <Button variant="destructive" onClick={onConfirm}>
-            Delete
+          <Button
+            variant="destructive"
+            onClick={onConfirm}
+            disabled={isPending}
+          >
+            {isPending ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              "Delete"
+            )}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -134,10 +149,12 @@ function CreateEndpointDialog({
   open,
   onOpenChange,
   onCreate,
+  isPending,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   onCreate: (url: string, events: string[], description: string) => void
+  isPending?: boolean
 }) {
   const [url, setUrl] = useState("")
   const [description, setDescription] = useState("")
@@ -167,10 +184,6 @@ function CreateEndpointDialog({
     e.preventDefault()
     if (!url.trim() || selectedEvents.size === 0) return
     onCreate(url.trim(), Array.from(selectedEvents), description.trim())
-    setUrl("")
-    setDescription("")
-    setSelectedEvents(new Set())
-    onOpenChange(false)
   }
 
   return (
@@ -248,9 +261,15 @@ function CreateEndpointDialog({
             </Button>
             <Button
               type="submit"
-              disabled={!url.trim() || selectedEvents.size === 0}
+              disabled={
+                !url.trim() || selectedEvents.size === 0 || isPending
+              }
             >
-              Create Endpoint
+              {isPending ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                "Create Endpoint"
+              )}
             </Button>
           </DialogFooter>
         </form>
@@ -326,9 +345,11 @@ function EndpointCard({
 
 export default function WebhooksPage() {
   const router = useRouter()
-  const endpoints = useWebhookStore((s) => s.endpoints)
-  const createEndpoint = useWebhookStore((s) => s.createEndpoint)
-  const deleteEndpoint = useWebhookStore((s) => s.deleteEndpoint)
+  const { data, isLoading, error } = useWebhookEndpoints()
+  const createMutation = useCreateWebhookEndpoint()
+  const deleteMutation = useDeleteWebhookEndpoint()
+
+  const endpoints = data?.data ?? []
 
   const [showCreate, setShowCreate] = useState(false)
   const [newEndpoint, setNewEndpoint] = useState<ClientWebhookEndpoint | null>(
@@ -341,14 +362,54 @@ export default function WebhooksPage() {
     events: string[],
     description: string
   ) {
-    const ep = createEndpoint(url, events, description)
-    setNewEndpoint(ep)
+    createMutation.mutate(
+      { url, events, description },
+      {
+        onSuccess: (ep) => {
+          setShowCreate(false)
+          setNewEndpoint(ep)
+          toast.success("Webhook endpoint created")
+        },
+        onError: (err) => {
+          toast.error(`Failed to create endpoint: ${err.message}`)
+        },
+      }
+    )
   }
 
   function handleDelete() {
     if (!deleteId) return
-    deleteEndpoint(deleteId)
-    setDeleteId(null)
+    deleteMutation.mutate(deleteId, {
+      onSuccess: () => {
+        setDeleteId(null)
+        toast.success("Webhook endpoint deleted")
+      },
+      onError: (err) => {
+        toast.error(`Failed to delete endpoint: ${err.message}`)
+      },
+    })
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-24">
+        <Loader2 className="size-6 animate-spin text-muted-foreground" />
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="flex flex-col items-center justify-center gap-3 py-24">
+        <AlertCircle className="size-8 text-destructive" />
+        <p className="text-sm text-muted-foreground">
+          Failed to load webhook endpoints. Please try again later.
+        </p>
+        <p className="text-xs text-muted-foreground font-mono">
+          {error.message}
+        </p>
+      </div>
+    )
   }
 
   return (
@@ -405,6 +466,7 @@ export default function WebhooksPage() {
         open={showCreate}
         onOpenChange={setShowCreate}
         onCreate={handleCreate}
+        isPending={createMutation.isPending}
       />
 
       {/* Secret display (one-time) */}
@@ -418,6 +480,7 @@ export default function WebhooksPage() {
         open={!!deleteId}
         onConfirm={handleDelete}
         onCancel={() => setDeleteId(null)}
+        isPending={deleteMutation.isPending}
       />
     </div>
   )

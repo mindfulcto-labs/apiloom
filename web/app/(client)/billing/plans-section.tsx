@@ -1,11 +1,11 @@
 "use client"
 
 import { Crown, Check, Loader2 } from "lucide-react"
-import { useState } from "react"
+import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { createCheckout } from "@/lib/api/billing"
+import { useCreateCheckout } from "@/lib/api/hooks"
 import type { BillingPlan, BillingSubscription } from "@/lib/api/types"
 
 interface PlansSectionProps {
@@ -27,17 +27,18 @@ function formatLimit(limit: number): string {
 }
 
 export function PlansSection({ plans, subscription }: PlansSectionProps) {
-  const [loadingSlug, setLoadingSlug] = useState<string | null>(null)
+  const checkoutMutation = useCreateCheckout()
   const currentSlug = subscription?.plan.slug
 
-  async function handleSubscribe(slug: string) {
-    setLoadingSlug(slug)
-    try {
-      const { checkout_url } = await createCheckout(slug)
-      window.location.href = checkout_url
-    } finally {
-      setLoadingSlug(null)
-    }
+  function handleSubscribe(slug: string) {
+    checkoutMutation.mutate(slug, {
+      onSuccess: ({ checkout_url }) => {
+        window.location.href = checkout_url
+      },
+      onError: (err) => {
+        toast.error(`Failed to create checkout: ${err.message}`)
+      },
+    })
   }
 
   return (
@@ -118,10 +119,11 @@ export function PlansSection({ plans, subscription }: PlansSectionProps) {
                   <Button
                     className="w-full"
                     variant={isPro ? "default" : "outline"}
-                    disabled={loadingSlug !== null}
+                    disabled={checkoutMutation.isPending}
                     onClick={() => handleSubscribe(plan.slug)}
                   >
-                    {loadingSlug === plan.slug ? (
+                    {checkoutMutation.isPending &&
+                    checkoutMutation.variables === plan.slug ? (
                       <Loader2 className="size-4 animate-spin" />
                     ) : currentSlug ? (
                       plan.price_monthly >

@@ -267,6 +267,20 @@ export interface ClientAPIKey {
 
 // --- Webhook ---
 
+/** Known webhook event types — mirrors internal/webhook/types.go KnownEvents */
+export const WEBHOOK_EVENT_TYPES = [
+  "route.created",
+  "route.updated",
+  "route.deleted",
+  "consumer.created",
+  "consumer.key.rotated",
+  "consumer.key.revoked",
+  "plugin.enabled",
+  "plugin.disabled",
+  "plugin.config.changed",
+  "config.version.changed",
+] as const
+
 export interface ClientWebhookEndpoint {
   id: string
   url: string
