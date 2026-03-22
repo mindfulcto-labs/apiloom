@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
-current_plan: 1 of 3
-status: in-progress
-stopped_at: Completed v04-03-01-PLAN.md
-last_updated: "2026-03-22T10:57:00Z"
+current_plan: 3 of 3
+status: phase-complete
+stopped_at: Completed v04-03-03-PLAN.md
+last_updated: "2026-03-22T11:10:50Z"
 progress:
   total_phases: 6
-  completed_phases: 5
+  completed_phases: 6
   total_plans: 24
-  completed_plans: 22
+  completed_plans: 24
 ---
 
 # Project State — FlexGateway
@@ -20,10 +20,10 @@ v0.4.0 — Intelligence & Agents
 
 ## Current Phase
 Phase 3: Agent Governance
-Current Plan: 1 of 3
+Current Plan: 3 of 3
 
 ## Progress
-[==========                    ] Plan 1/3 complete
+[==============================] Plan 3/3 complete
 
 ## Completed Milestones
 - v0.1.0 — Gateway Core (8 phases, 32 plans)
@@ -61,10 +61,14 @@ Current Plan: 1 of 3
 - [v04-03-01] Audit log append-only enforced via Postgres triggers (BEFORE UPDATE/DELETE raise exception)
 - [v04-03-01] Revoked status is terminal - no transitions allowed from revoked state
 - [v04-03-01] API key returned once on agent creation, only bcrypt hash stored (cost 12)
+- [v04-03-03] FGAClient as consumer-defined interface with nil = disabled pattern
+- [v04-03-03] FGA check first, then capability-list fallback; FGA error degrades gracefully
+- [v04-03-03] Call chain tracked via _callChain field in MCP params (stdio, not HTTP)
+- [v04-03-03] Recursion detection placed between budget and scope checks in handleToolsCall
 
 ## Last Session
-- **Stopped at:** Completed v04-03-01-PLAN.md
-- **Timestamp:** 2026-03-22T10:57:00Z
+- **Stopped at:** Completed v04-03-03-PLAN.md
+- **Timestamp:** 2026-03-22T11:10:50Z
 
 ## Blockers
 None

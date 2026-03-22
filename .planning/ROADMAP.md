@@ -30,7 +30,7 @@ Plans:
 ### Phase 3: AI Agent Governance
 **Goal:** Agent identity model with audit trail, MCP gateway governance with behavioral budgets, tool access scoping via OpenFGA, and recursive call detection.
 **Requirements:** AGT-3.1 through AGT-3.6
-**Plans:** 3 plans
+**Plans:** 4/4 plans complete
 
 Plans:
 - [ ] v04-03-01-PLAN.md — Agent identity model, Postgres store, REST API, audit trail
