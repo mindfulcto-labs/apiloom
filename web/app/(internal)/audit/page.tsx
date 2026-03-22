@@ -1,10 +1,11 @@
 "use client"
 
 import * as React from "react"
-import { AlertCircle, RefreshCw } from "lucide-react"
+import { AlertCircle, RefreshCw, Search, X } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import {
   Select,
   SelectContent,
@@ -92,6 +93,33 @@ function formatRelativeTime(dateStr: string) {
 }
 
 // ---------------------------------------------------------------------------
+// Constants
+// ---------------------------------------------------------------------------
+
+const ACTION_OPTIONS = [
+  { value: "ALL", label: "All Actions" },
+  { value: "created", label: "Created" },
+  { value: "updated", label: "Updated" },
+  { value: "deleted", label: "Deleted" },
+  { value: "enabled", label: "Enabled" },
+  { value: "disabled", label: "Disabled" },
+  { value: "rotated", label: "Rotated" },
+  { value: "revoked", label: "Revoked" },
+] as const
+
+const RESOURCE_TYPE_OPTIONS = [
+  { value: "ALL", label: "All Resources" },
+  { value: "route", label: "Route" },
+  { value: "backend", label: "Backend" },
+  { value: "consumer", label: "Consumer" },
+  { value: "api_key", label: "API Key" },
+  { value: "ai_model", label: "AI Model" },
+  { value: "token_budget", label: "Token Budget" },
+  { value: "webhook", label: "Webhook" },
+  { value: "environment", label: "Environment" },
+] as const
+
+// ---------------------------------------------------------------------------
 // Group entries by date
 // ---------------------------------------------------------------------------
 
@@ -133,8 +161,24 @@ function TimelineSkeleton() {
 type TimeFilter = "24h" | "7d" | "30d"
 
 export default function AuditPage() {
+  // Filters
   const [timeFilter, setTimeFilter] = React.useState<TimeFilter>("7d")
+  const [searchQuery, setSearchQuery] = React.useState("")
+  const [actionFilter, setActionFilter] = React.useState("ALL")
+  const [resourceTypeFilter, setResourceTypeFilter] = React.useState("ALL")
   const [visibleCount, setVisibleCount] = React.useState(15)
+
+  // Debounced search to avoid hammering API on every keystroke
+  const [debouncedSearch, setDebouncedSearch] = React.useState("")
+  React.useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(searchQuery), 300)
+    return () => clearTimeout(timer)
+  }, [searchQuery])
+
+  // Reset visible count when filters change
+  React.useEffect(() => {
+    setVisibleCount(15)
+  }, [debouncedSearch, actionFilter, resourceTypeFilter, timeFilter])
 
   const startDate = React.useMemo(() => {
     const rangeMs: Record<TimeFilter, number> = {
@@ -145,15 +189,32 @@ export default function AuditPage() {
     return new Date(Date.now() - rangeMs[timeFilter]).toISOString()
   }, [timeFilter])
 
-  const { data, isLoading, error, refetch } = useAuditLog({
-    limit: 50,
-    start_date: startDate,
-  })
+  const queryParams = React.useMemo(() => {
+    const params: Record<string, string | number | undefined> = {
+      limit: 50,
+      start_date: startDate,
+    }
+    if (debouncedSearch) params.search = debouncedSearch
+    if (actionFilter !== "ALL") params.action = actionFilter
+    if (resourceTypeFilter !== "ALL") params.resource_type = resourceTypeFilter
+    return params
+  }, [startDate, debouncedSearch, actionFilter, resourceTypeFilter])
+
+  const { data, isLoading, error, refetch } = useAuditLog(queryParams)
 
   const entries = data?.data ?? []
   const visibleEntries = entries.slice(0, visibleCount)
   const hasMore = visibleCount < entries.length
   const grouped = groupByDate(visibleEntries)
+
+  const hasActiveFilters =
+    searchQuery !== "" || actionFilter !== "ALL" || resourceTypeFilter !== "ALL"
+
+  function clearFilters() {
+    setSearchQuery("")
+    setActionFilter("ALL")
+    setResourceTypeFilter("ALL")
+  }
 
   return (
     <div className="space-y-6">
@@ -165,8 +226,62 @@ export default function AuditPage() {
             Track who changed what and when
           </p>
         </div>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => refetch()}
+          >
+            <RefreshCw className="mr-2 h-3.5 w-3.5" />
+            Refresh
+          </Button>
+        </div>
+      </div>
+
+      {/* Search and filter bar */}
+      <div className="flex flex-wrap items-center gap-2">
+        {/* Search input */}
+        <div className="relative flex-1 min-w-[200px] max-w-sm">
+          <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            placeholder="Search by actor, resource, details..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-8 h-8"
+          />
+        </div>
+
+        {/* Action filter */}
+        <Select value={actionFilter} onValueChange={(v) => setActionFilter(v ?? "ALL")}>
+          <SelectTrigger size="sm" className="w-[140px]">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {ACTION_OPTIONS.map((opt) => (
+              <SelectItem key={opt.value} value={opt.value}>
+                {opt.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        {/* Resource type filter */}
+        <Select value={resourceTypeFilter} onValueChange={(v) => setResourceTypeFilter(v ?? "ALL")}>
+          <SelectTrigger size="sm" className="w-[150px]">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {RESOURCE_TYPE_OPTIONS.map((opt) => (
+              <SelectItem key={opt.value} value={opt.value}>
+                {opt.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        {/* Time filter */}
         <Select value={timeFilter} onValueChange={(v) => setTimeFilter(v as TimeFilter)}>
-          <SelectTrigger size="sm">
+          <SelectTrigger size="sm" className="w-[120px]">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -175,6 +290,19 @@ export default function AuditPage() {
             <SelectItem value="30d">Last 30 days</SelectItem>
           </SelectContent>
         </Select>
+
+        {/* Clear filters */}
+        {hasActiveFilters && (
+          <Button variant="ghost" size="sm" onClick={clearFilters}>
+            <X className="mr-1 h-3 w-3" />
+            Clear
+          </Button>
+        )}
+
+        {/* Entry count */}
+        <span className="ml-auto text-xs text-muted-foreground">
+          {entries.length} {entries.length === 1 ? "event" : "events"}
+        </span>
       </div>
 
       {/* Timeline */}
@@ -196,12 +324,29 @@ export default function AuditPage() {
         </div>
       ) : entries.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-lg border border-border py-16">
-          <p className="text-lg font-medium text-muted-foreground">
-            No audit events yet
-          </p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Events appear as changes are made to your gateway configuration.
-          </p>
+          {hasActiveFilters ? (
+            <>
+              <Search className="mb-2 h-8 w-8 text-muted-foreground" />
+              <p className="text-lg font-medium text-muted-foreground">
+                No matching events
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Try adjusting your search or filters.
+              </p>
+              <Button variant="outline" size="sm" className="mt-4" onClick={clearFilters}>
+                Clear Filters
+              </Button>
+            </>
+          ) : (
+            <>
+              <p className="text-lg font-medium text-muted-foreground">
+                No audit events yet
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Events appear as changes are made to your gateway configuration.
+              </p>
+            </>
+          )}
         </div>
       ) : (
         <div className="space-y-6">
