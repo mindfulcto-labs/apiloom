@@ -11,6 +11,7 @@ import (
 
 	"github.com/flexgateway/flexgateway/internal/audit"
 	"github.com/flexgateway/flexgateway/internal/domain"
+	"github.com/flexgateway/flexgateway/internal/marketplace"
 	"github.com/flexgateway/flexgateway/internal/plugin"
 	"github.com/flexgateway/flexgateway/internal/webhook"
 )
@@ -263,4 +264,38 @@ func (l *nopAuditLogger) RecordAgentAction(_ context.Context, _ audit.AgentAudit
 }
 func (l *nopAuditLogger) ListAuditTrail(_ context.Context, _ audit.AuditListParams) (*audit.AuditPage, error) {
 	return &audit.AuditPage{Data: []audit.AgentAuditEntry{}}, nil
+}
+
+// nopMarketplaceStore is a no-op marketplace store for testing.
+type nopMarketplaceStore struct{}
+
+func (n *nopMarketplaceStore) CreatePartner(_ context.Context, _ *marketplace.Partner) error {
+	return nil
+}
+func (n *nopMarketplaceStore) GetPartner(_ context.Context, _ uuid.UUID) (*marketplace.Partner, error) {
+	return nil, marketplace.ErrNotFound
+}
+func (n *nopMarketplaceStore) ListPartners(_ context.Context, _ marketplace.PartnerFilter) ([]marketplace.Partner, error) {
+	return nil, nil
+}
+func (n *nopMarketplaceStore) UpdatePartnerStatus(_ context.Context, _ uuid.UUID, _ marketplace.PartnerStatus) (*marketplace.Partner, error) {
+	return nil, marketplace.ErrNotFound
+}
+func (n *nopMarketplaceStore) CreateListing(_ context.Context, _ *marketplace.Listing) error {
+	return nil
+}
+func (n *nopMarketplaceStore) GetListing(_ context.Context, _ uuid.UUID) (*marketplace.Listing, error) {
+	return nil, marketplace.ErrNotFound
+}
+func (n *nopMarketplaceStore) ListListings(_ context.Context, _ marketplace.ListingFilter) ([]marketplace.Listing, error) {
+	return nil, nil
+}
+func (n *nopMarketplaceStore) UpdateListing(_ context.Context, _ uuid.UUID, _, _, _, _ string, _ marketplace.PricingModel, _ int64) (*marketplace.Listing, error) {
+	return nil, marketplace.ErrNotFound
+}
+func (n *nopMarketplaceStore) UpdateListingStatus(_ context.Context, _ uuid.UUID, _ marketplace.ListingStatus) (*marketplace.Listing, error) {
+	return nil, marketplace.ErrNotFound
+}
+func (n *nopMarketplaceStore) SearchListings(_ context.Context, _, _ string, _, _ int) ([]marketplace.Listing, error) {
+	return nil, nil
 }

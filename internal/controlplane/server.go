@@ -146,6 +146,11 @@ func (s *Server) Handler() http.Handler {
 			if s.billingHandler != nil {
 				r.Route("/billing", s.billingHandler.Routes)
 			}
+
+			// Partner and marketplace listing management.
+			partnerHandler := s.newPartnerHandler()
+			r.Route("/partners", partnerHandler.PartnerRoutes)
+			r.Route("/marketplace", partnerHandler.MarketplaceRoutes)
 		})
 	})
 
@@ -348,4 +353,12 @@ func (s *Server) newBillingHandler() *BillingHandler {
 	// Production wiring will pass real keys from config.
 	stripeClient := billing.NewStripeClient("", "", nil)
 	return NewBillingHandler(planStore, stripeClient)
+}
+
+// newPartnerHandler creates a PartnerHandler wired to the marketplace store.
+func (s *Server) newPartnerHandler() *PartnerHandler {
+	if s.pool != nil {
+		return NewPartnerHandler(marketplace.NewStore(s.pool))
+	}
+	return NewPartnerHandler(&nopMarketplaceStore{})
 }
