@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
   Table,
   TableBody,
@@ -18,14 +19,22 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { MetricCard } from "@/components/ui/metric-card"
 import {
   DollarSign,
   TrendingUp,
-  Percent,
-  Target,
+  Users,
+  Building2,
+  ArrowUpRight,
+  ArrowDownRight,
+  CreditCard,
+  ShoppingBag,
+  Download,
 } from "lucide-react"
 import {
   ResponsiveContainer,
+  AreaChart,
+  Area,
   BarChart,
   Bar,
   XAxis,
@@ -34,315 +43,313 @@ import {
   CartesianGrid,
 } from "recharts"
 
-type RevenueSummary = {
-  lifetime_earnings: number
-  current_period: number
-  share_rate: number
-  tier_status: string
-  threshold_remaining: number
-}
+// ---------------------------------------------------------------------------
+// Platform Revenue Dashboard — Platform Owner's view
+// ---------------------------------------------------------------------------
 
-type Transaction = {
-  id: string
-  gross_amount: number
-  partner_share: number
-  platform_share: number
-  tier_applied: string
-  description: string
-  created_at: string
-}
-
-type PayoutRecord = {
-  id: string
-  amount: number
-  stripe_transfer_id: string
-  status: string
-  created_at: string
-}
-
-// Placeholder monthly data -- production will derive from API
-const monthlyData = [
-  { month: "Oct", earnings: 0 },
-  { month: "Nov", earnings: 0 },
-  { month: "Dec", earnings: 0 },
-  { month: "Jan", earnings: 0 },
-  { month: "Feb", earnings: 0 },
-  { month: "Mar", earnings: 0 },
+const mrrHistory = [
+  { month: "Oct", mrr: 18200, tenants: 12 },
+  { month: "Nov", mrr: 21400, tenants: 14 },
+  { month: "Dec", mrr: 23800, tenants: 15 },
+  { month: "Jan", mrr: 28500, tenants: 18 },
+  { month: "Feb", mrr: 32100, tenants: 21 },
+  { month: "Mar", mrr: 36800, tenants: 24 },
 ]
 
-function formatCents(cents: number): string {
-  return `$${(cents / 100).toFixed(2)}`
+const revenueBySource = [
+  { source: "Subscriptions", amount: 31200, pct: 84.8 },
+  { source: "Usage Overages", amount: 3400, pct: 9.2 },
+  { source: "Marketplace Commission", amount: 1850, pct: 5.0 },
+  { source: "Support Plans", amount: 350, pct: 1.0 },
+]
+
+type Tenant = {
+  id: string
+  name: string
+  plan: string
+  mrr: number
+  routes: number
+  requests_30d: number
+  status: "active" | "trial" | "churned"
+  since: string
 }
 
-function ThresholdProgress({
-  lifetime,
-  threshold,
-}: {
-  lifetime: number
-  threshold: number
-}) {
-  const total = 10_000_000 // $100K in cents
-  const pct = Math.min(100, (lifetime / total) * 100)
-  const remaining = Math.max(0, total - lifetime)
-  return (
-    <div className="space-y-2">
-      <div className="flex justify-between text-sm">
-        <span className="text-muted-foreground">Progress to $100K</span>
-        <span className="font-medium">{pct.toFixed(1)}%</span>
-      </div>
-      <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
-        <div
-          className="h-full rounded-full bg-primary transition-all"
-          style={{ width: `${pct}%` }}
-        />
-      </div>
-      <p className="text-xs text-muted-foreground">
-        {formatCents(remaining)} remaining until standard tier (85/15)
-      </p>
-    </div>
-  )
+const tenants: Tenant[] = [
+  { id: "t1", name: "Acme Corp", plan: "Enterprise", mrr: 4990, routes: 24, requests_30d: 12400000, status: "active", since: "2025-08-15" },
+  { id: "t2", name: "TechStart Inc", plan: "Business", mrr: 4990, routes: 18, requests_30d: 3200000, status: "active", since: "2025-10-01" },
+  { id: "t3", name: "DataFlow Labs", plan: "Enterprise", mrr: 4990, routes: 42, requests_30d: 28500000, status: "active", since: "2025-06-20" },
+  { id: "t4", name: "CloudNine SaaS", plan: "Business", mrr: 4990, routes: 15, requests_30d: 1800000, status: "active", since: "2025-11-12" },
+  { id: "t5", name: "Nexus AI", plan: "Enterprise", mrr: 4990, routes: 31, requests_30d: 18900000, status: "active", since: "2025-09-05" },
+  { id: "t6", name: "FinServ Global", plan: "Enterprise", mrr: 4990, routes: 28, requests_30d: 9200000, status: "active", since: "2025-07-18" },
+  { id: "t7", name: "RetailHub", plan: "Pro", mrr: 990, routes: 8, requests_30d: 420000, status: "active", since: "2026-01-10" },
+  { id: "t8", name: "HealthBridge", plan: "Enterprise", mrr: 4990, routes: 35, requests_30d: 7600000, status: "active", since: "2025-12-01" },
+  { id: "t9", name: "EduPlatform", plan: "Pro", mrr: 990, routes: 6, requests_30d: 180000, status: "trial", since: "2026-03-10" },
+  { id: "t10", name: "GreenLogistics", plan: "Business", mrr: 4990, routes: 12, requests_30d: 2100000, status: "active", since: "2026-02-14" },
+]
+
+type PartnerRevenue = {
+  partner: string
+  product: string
+  gross: number
+  commission: number
+  commission_rate: number
+  transactions: number
+}
+
+const partnerRevenue: PartnerRevenue[] = [
+  { partner: "SecureGate Labs", product: "JWT Validator Pro", gross: 12400, commission: 1860, commission_rate: 15, transactions: 340 },
+  { partner: "GraphTools Inc", product: "GraphQL Rate Limiter", gross: 8200, commission: 1230, commission_rate: 15, transactions: 180 },
+  { partner: "LogStream", product: "Request Logger Pro", gross: 5600, commission: 840, commission_rate: 15, transactions: 120 },
+  { partner: "GeoAPI", product: "IP Geolocation", gross: 3200, commission: 480, commission_rate: 15, transactions: 95 },
+]
+
+function formatCurrency(amount: number): string {
+  return `$${amount.toLocaleString()}`
+}
+
+function formatRequests(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
+  if (n >= 1_000) return `${(n / 1_000).toFixed(0)}K`
+  return String(n)
+}
+
+const planColors: Record<string, string> = {
+  Enterprise: "bg-violet-500/10 text-violet-400 border-violet-500/20",
+  Business: "bg-blue-500/10 text-blue-400 border-blue-500/20",
+  Pro: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
+  Community: "bg-gray-500/10 text-gray-400 border-gray-500/20",
 }
 
 export default function RevenuePage() {
-  const [_requestingPayout, setRequestingPayout] = useState(false)
-
-  // Placeholder data — production will fetch from API
-  const summary: RevenueSummary = {
-    lifetime_earnings: 0,
-    current_period: 0,
-    share_rate: 100,
-    tier_status: "introductory",
-    threshold_remaining: 10_000_000,
-  }
-
-  const transactions: Transaction[] = []
-  const payouts: PayoutRecord[] = []
+  const [tab, setTab] = useState("overview")
+  const totalMRR = tenants.reduce((s, t) => s + t.mrr, 0)
+  const arr = totalMRR * 12
+  const activeTenants = tenants.filter((t) => t.status === "active").length
+  const trialTenants = tenants.filter((t) => t.status === "trial").length
+  const marketplaceCommission = partnerRevenue.reduce((s, p) => s + p.commission, 0)
 
   return (
-    <div className="space-y-6 p-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Revenue</h1>
-        <p className="text-muted-foreground">
-          Track your earnings and manage payouts
-        </p>
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Platform Revenue</h1>
+          <p className="text-muted-foreground">
+            Revenue across tenant subscriptions, usage billing, and marketplace
+          </p>
+        </div>
+        <Button variant="outline" size="sm">
+          <Download className="mr-2 h-4 w-4" />
+          Export Report
+        </Button>
       </div>
 
-      {/* Stats cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">
-              Lifetime Earnings
-            </CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold">
-              {formatCents(summary.lifetime_earnings)}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">
-              Current Period
-            </CardTitle>
-            <TrendingUp className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold">
-              {formatCents(summary.current_period)}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">
-              Revenue Share
-            </CardTitle>
-            <Percent className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold">{summary.share_rate}%</p>
-            <Badge
-              variant={
-                summary.tier_status === "introductory" ? "success" : "secondary"
-              }
-              className="mt-1"
-            >
-              {summary.tier_status}
-            </Badge>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Tier Progress</CardTitle>
-            <Target className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <ThresholdProgress
-              lifetime={summary.lifetime_earnings}
-              threshold={summary.threshold_remaining}
-            />
-          </CardContent>
-        </Card>
+      {/* Summary cards */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <MetricCard
+          title="Monthly Recurring Revenue"
+          value={formatCurrency(totalMRR)}
+          icon={DollarSign}
+          description="+14.6% vs last month"
+          trend={{ value: 14.6, direction: "up" }}
+        />
+        <MetricCard
+          title="Annual Run Rate"
+          value={formatCurrency(arr)}
+          icon={TrendingUp}
+          description="Projected ARR"
+        />
+        <MetricCard
+          title="Active Tenants"
+          value={activeTenants}
+          icon={Building2}
+          description={`${trialTenants} in trial`}
+        />
+        <MetricCard
+          title="Marketplace Revenue"
+          value={formatCurrency(marketplaceCommission)}
+          icon={ShoppingBag}
+          description="15% commission this month"
+        />
       </div>
 
-      {/* Monthly earnings chart */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Monthly Earnings</CardTitle>
-          <CardDescription>Revenue trend over the last 6 months</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={monthlyData}>
-                <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-                <XAxis
-                  dataKey="month"
-                  className="text-xs text-muted-foreground"
-                />
-                <YAxis
-                  className="text-xs text-muted-foreground"
-                  tickFormatter={(v: number) => `$${v / 100}`}
-                />
-                <Tooltip
-                  formatter={(value: number) => formatCents(value)}
-                  labelStyle={{ color: "var(--foreground)" }}
-                  contentStyle={{
-                    backgroundColor: "var(--card)",
-                    border: "1px solid var(--border)",
-                    borderRadius: "0.5rem",
-                  }}
-                />
-                <Bar
-                  dataKey="earnings"
-                  fill="var(--primary)"
-                  radius={[4, 4, 0, 0]}
-                />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </CardContent>
-      </Card>
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList>
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="tenants">Tenants</TabsTrigger>
+          <TabsTrigger value="marketplace">Marketplace</TabsTrigger>
+        </TabsList>
 
-      {/* Recent transactions */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <div>
-            <CardTitle>Recent Transactions</CardTitle>
-            <CardDescription>Revenue from API and plugin usage</CardDescription>
-          </div>
-        </CardHeader>
-        <CardContent>
-          {transactions.length === 0 ? (
-            <p className="py-8 text-center text-muted-foreground">
-              No transactions yet
-            </p>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Description</TableHead>
-                  <TableHead>Gross</TableHead>
-                  <TableHead>Your Share</TableHead>
-                  <TableHead>Platform</TableHead>
-                  <TableHead>Tier</TableHead>
-                  <TableHead>Date</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {transactions.map((txn) => (
-                  <TableRow key={txn.id}>
-                    <TableCell>{txn.description}</TableCell>
-                    <TableCell>{formatCents(txn.gross_amount)}</TableCell>
-                    <TableCell className="font-medium text-green-600">
-                      {formatCents(txn.partner_share)}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {formatCents(txn.platform_share)}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline">{txn.tier_applied}</Badge>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {new Date(txn.created_at).toLocaleDateString()}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+        {/* --- Overview Tab --- */}
+        <TabsContent value="overview" className="space-y-4 mt-4">
+          <div className="grid gap-4 lg:grid-cols-2">
+            {/* MRR Trend */}
+            <Card>
+              <CardHeader>
+                <CardTitle>MRR Growth</CardTitle>
+                <CardDescription>Monthly recurring revenue over 6 months</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="h-64">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={mrrHistory}>
+                      <defs>
+                        <linearGradient id="mrrGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="var(--primary)" stopOpacity={0.3} />
+                          <stop offset="95%" stopColor="var(--primary)" stopOpacity={0} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
+                      <XAxis dataKey="month" className="text-xs text-muted-foreground" />
+                      <YAxis className="text-xs text-muted-foreground" tickFormatter={(v: number) => `$${(v / 1000).toFixed(0)}K`} />
+                      <Tooltip
+                        formatter={(value: number) => formatCurrency(value)}
+                        contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--border)", borderRadius: "0.5rem" }}
+                      />
+                      <Area type="monotone" dataKey="mrr" stroke="var(--primary)" fill="url(#mrrGrad)" strokeWidth={2} />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+              </CardContent>
+            </Card>
 
-      {/* Payout history */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <div>
-            <CardTitle>Payout History</CardTitle>
-            <CardDescription>
-              Payments sent via Stripe Connect
-            </CardDescription>
+            {/* Revenue by Source */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Revenue by Source</CardTitle>
+                <CardDescription>Breakdown of this month's revenue streams</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="h-64">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={revenueBySource} layout="vertical">
+                      <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
+                      <XAxis type="number" className="text-xs text-muted-foreground" tickFormatter={(v: number) => `$${(v / 1000).toFixed(0)}K`} />
+                      <YAxis type="category" dataKey="source" className="text-xs text-muted-foreground" width={140} />
+                      <Tooltip
+                        formatter={(value: number) => formatCurrency(value)}
+                        contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--border)", borderRadius: "0.5rem" }}
+                      />
+                      <Bar dataKey="amount" fill="var(--primary)" radius={[0, 4, 4, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </CardContent>
+            </Card>
           </div>
-          <Button
-            size="sm"
-            onClick={() => setRequestingPayout(true)}
-          >
-            Request Payout
-          </Button>
-        </CardHeader>
-        <CardContent>
-          {payouts.length === 0 ? (
-            <p className="py-8 text-center text-muted-foreground">
-              No payouts yet
-            </p>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Amount</TableHead>
-                  <TableHead>Transfer ID</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Date</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {payouts.map((p) => (
-                  <TableRow key={p.id}>
-                    <TableCell className="font-medium">
-                      {formatCents(p.amount)}
-                    </TableCell>
-                    <TableCell className="font-mono text-xs">
-                      {p.stripe_transfer_id}
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={
-                          p.status === "completed"
-                            ? "success"
-                            : p.status === "failed"
-                              ? "destructive"
-                              : "secondary"
-                        }
-                      >
-                        {p.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {new Date(p.created_at).toLocaleDateString()}
-                    </TableCell>
-                  </TableRow>
+
+          {/* Revenue Sources Breakdown */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Revenue Streams</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                {revenueBySource.map((src) => (
+                  <div key={src.source} className="flex items-center gap-4">
+                    <div className="flex-1">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-sm font-medium">{src.source}</span>
+                        <span className="text-sm text-muted-foreground">{formatCurrency(src.amount)} ({src.pct}%)</span>
+                      </div>
+                      <div className="h-2 w-full rounded-full bg-secondary">
+                        <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${src.pct}%` }} />
+                      </div>
+                    </div>
+                  </div>
                 ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* --- Tenants Tab --- */}
+        <TabsContent value="tenants" className="space-y-4 mt-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Tenant Subscriptions</CardTitle>
+              <CardDescription>All tenants on the platform with their plans and usage</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Tenant</TableHead>
+                    <TableHead>Plan</TableHead>
+                    <TableHead className="text-right">MRR</TableHead>
+                    <TableHead className="text-right">Routes</TableHead>
+                    <TableHead className="text-right">Requests (30d)</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Since</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {tenants.map((t) => (
+                    <TableRow key={t.id}>
+                      <TableCell className="font-medium">{t.name}</TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className={planColors[t.plan] ?? ""}>
+                          {t.plan}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right font-mono">{formatCurrency(t.mrr)}</TableCell>
+                      <TableCell className="text-right">{t.routes}</TableCell>
+                      <TableCell className="text-right">{formatRequests(t.requests_30d)}</TableCell>
+                      <TableCell>
+                        <Badge variant={t.status === "active" ? "success" : t.status === "trial" ? "secondary" : "destructive"}>
+                          {t.status}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground text-sm">
+                        {new Date(t.since).toLocaleDateString()}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* --- Marketplace Tab --- */}
+        <TabsContent value="marketplace" className="space-y-4 mt-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Partner Revenue Share</CardTitle>
+              <CardDescription>Your 15% commission from marketplace partner transactions</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Partner</TableHead>
+                    <TableHead>Product</TableHead>
+                    <TableHead className="text-right">Gross Sales</TableHead>
+                    <TableHead className="text-right">Your Commission</TableHead>
+                    <TableHead className="text-right">Rate</TableHead>
+                    <TableHead className="text-right">Transactions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {partnerRevenue.map((p, i) => (
+                    <TableRow key={i}>
+                      <TableCell className="font-medium">{p.partner}</TableCell>
+                      <TableCell>{p.product}</TableCell>
+                      <TableCell className="text-right font-mono">{formatCurrency(p.gross)}</TableCell>
+                      <TableCell className="text-right font-mono text-green-500">{formatCurrency(p.commission)}</TableCell>
+                      <TableCell className="text-right">{p.commission_rate}%</TableCell>
+                      <TableCell className="text-right">{p.transactions}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+              <div className="mt-4 flex items-center justify-between rounded-lg border border-border bg-muted/30 p-3">
+                <span className="text-sm font-medium">Total Marketplace Commission</span>
+                <span className="text-lg font-bold text-green-500">{formatCurrency(marketplaceCommission)}</span>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   )
 }
