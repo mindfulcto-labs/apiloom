@@ -30,10 +30,18 @@ type GraphAnalyzer interface {
 	SearchNodes(ctx context.Context, query string, types []domain.NodeType, limit int, offset int) ([]domain.GraphNode, error)
 }
 
+// CypherExecutor runs raw Cypher against the graph.
+// Read-only enforcement is the caller's responsibility — use validateReadOnly before executing.
+// Defined in consumer package per interfaces-in-consumer rule.
+type CypherExecutor interface {
+	ExecuteCypher(ctx context.Context, cypher string) ([]map[string]any, error)
+}
+
 // GraphStore composes all graph operations. Consumers should depend on
 // the narrowest sub-interface they need.
 type GraphStore interface {
 	GraphReader
 	GraphWriter
 	GraphAnalyzer
+	CypherExecutor
 }

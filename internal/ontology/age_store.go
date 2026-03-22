@@ -427,6 +427,52 @@ func (s *AGEStore) DependencyGraph(ctx context.Context, nodeID uuid.UUID, maxDep
 }
 
 // ---------------------------------------------------------------------------
+// CypherExecutor
+// ---------------------------------------------------------------------------
+
+// ExecuteCypher executes a raw Cypher SELECT query against the graph and
+// returns the results as a slice of maps.
+//
+// IMPORTANT: Callers must call validateReadOnly before passing Cypher here.
+// ExecuteCypher does not call validateReadOnly itself — it trusts the caller
+// (DeterministicCypherGenerator and NLQueryEngine both validate before calling).
+//
+// Each row is returned as a map[string]any where the key is the column alias
+// from the Cypher RETURN clause and the value is the raw agtype string.
+func (s *AGEStore) ExecuteCypher(ctx context.Context, cypher string) ([]map[string]any, error) {
+	// Safety net: reject write operations.
+	if err := validateReadOnly(cypher); err != nil {
+		return nil, fmt.Errorf("ExecuteCypher: %w", err)
+	}
+
+	// Wrap in AGE boilerplate. Use a generic result column.
+	sql := buildWrapSQL(s.graphName, cypher, "(result agtype)")
+
+	rows, release, err := s.queryWithAGE(ctx, sql)
+	if err != nil {
+		return nil, fmt.Errorf("executing cypher: %w", err)
+	}
+	defer release()
+
+	var results []map[string]any
+	for rows.Next() {
+		var raw string
+		if err := rows.Scan(&raw); err != nil {
+			return nil, fmt.Errorf("scanning cypher result: %w", err)
+		}
+		results = append(results, map[string]any{"result": raw})
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterating cypher results: %w", err)
+	}
+
+	if results == nil {
+		results = []map[string]any{}
+	}
+	return results, nil
+}
+
+// ---------------------------------------------------------------------------
 // Cypher query builders
 // ---------------------------------------------------------------------------
 

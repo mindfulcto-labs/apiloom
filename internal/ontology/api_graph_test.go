@@ -178,6 +178,11 @@ func (m *mockGraphStore) traverseBackward(startID uuid.UUID, maxDepth int) []dom
 	return results
 }
 
+// ExecuteCypher satisfies the CypherExecutor interface. The mock always returns empty results.
+func (m *mockGraphStore) ExecuteCypher(_ context.Context, _ string) ([]map[string]any, error) {
+	return []map[string]any{}, nil
+}
+
 func makeNode(id uuid.UUID, name string, nodeType domain.NodeType) *domain.GraphNode {
 	return &domain.GraphNode{
 		ID:   id,

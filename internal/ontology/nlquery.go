@@ -17,13 +17,6 @@ type LLMClient interface {
 	ChatCompletion(ctx context.Context, req *ai.ChatRequest) (*ai.ChatResponse, error)
 }
 
-// CypherExecutor abstracts raw Cypher query execution against the graph.
-// This allows the NL engine to execute LLM-generated queries without
-// depending directly on AGEStore internals.
-type CypherExecutor interface {
-	ExecuteCypher(ctx context.Context, cypher string) ([]map[string]any, error)
-}
-
 // QueryType classifies a natural language question for routing.
 type QueryType string
 
