@@ -260,6 +260,7 @@ export interface ClientAPIKey {
   full_key?: string // only present on creation
   type: "test" | "production"
   is_active: boolean
+  permissions?: string[] // null/undefined = unrestricted, non-empty = restricted scopes
   created_at: string
   last_used_at?: string
 }
