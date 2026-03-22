@@ -1,7 +1,29 @@
 "use client"
 
 import * as React from "react"
-import { AlertCircle, RefreshCw, Search, X } from "lucide-react"
+import {
+  AlertCircle,
+  Bot,
+  ChevronDown,
+  ChevronRight,
+  Clock,
+  Copy,
+  Globe,
+  Monitor,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  Server,
+  Shield,
+  ShieldOff,
+  Trash2,
+  User,
+  X,
+  Pencil,
+  Key,
+  Zap,
+} from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -57,6 +79,50 @@ function actionBadgeVariant(action: string) {
   }
 }
 
+function actionIcon(action: string) {
+  switch (action) {
+    case "created":
+      return Plus
+    case "updated":
+      return Pencil
+    case "deleted":
+      return Trash2
+    case "enabled":
+      return Shield
+    case "disabled":
+      return ShieldOff
+    case "rotated":
+      return RotateCcw
+    case "revoked":
+      return Key
+    default:
+      return Zap
+  }
+}
+
+function resourceIcon(resourceType: string) {
+  switch (resourceType) {
+    case "route":
+      return Globe
+    case "consumer":
+      return User
+    case "api_key":
+      return Key
+    case "ai_model":
+      return Bot
+    case "plugin":
+      return Zap
+    case "webhook":
+      return Monitor
+    case "environment":
+      return Server
+    case "backend":
+      return Server
+    default:
+      return Globe
+  }
+}
+
 function initials(name: string) {
   return name
     .split(" ")
@@ -92,6 +158,41 @@ function formatRelativeTime(dateStr: string) {
   return `${days}d ago`
 }
 
+function formatTimestamp(dateStr: string) {
+  const d = new Date(dateStr)
+  return d.toLocaleString("en-US", {
+    weekday: "short",
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  })
+}
+
+function guessActorType(entry: AuditEntry): "user" | "agent" | "system" {
+  const name = (entry.actor_name || "").toLowerCase()
+  const email = (entry.actor_email || "").toLowerCase()
+  if (
+    name.includes("system") ||
+    email.includes("system") ||
+    name === "scheduler" ||
+    email === ""
+  ) {
+    return "system"
+  }
+  if (
+    name.includes("agent") ||
+    name.includes("bot") ||
+    email.includes("agent") ||
+    email.includes("bot")
+  ) {
+    return "agent"
+  }
+  return "user"
+}
+
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
@@ -114,10 +215,27 @@ const RESOURCE_TYPE_OPTIONS = [
   { value: "consumer", label: "Consumer" },
   { value: "api_key", label: "API Key" },
   { value: "ai_model", label: "AI Model" },
-  { value: "token_budget", label: "Token Budget" },
+  { value: "plugin", label: "Plugin" },
   { value: "webhook", label: "Webhook" },
   { value: "environment", label: "Environment" },
 ] as const
+
+const ACTOR_TYPE_OPTIONS = [
+  { value: "ALL", label: "All Actors" },
+  { value: "user", label: "User" },
+  { value: "agent", label: "Agent" },
+  { value: "system", label: "System" },
+] as const
+
+type TimeFilter = "1h" | "6h" | "24h" | "7d" | "30d"
+
+const TIME_OPTIONS: { value: TimeFilter; label: string }[] = [
+  { value: "1h", label: "Last 1h" },
+  { value: "6h", label: "Last 6h" },
+  { value: "24h", label: "Last 24h" },
+  { value: "7d", label: "Last 7d" },
+  { value: "30d", label: "Last 30d" },
+]
 
 // ---------------------------------------------------------------------------
 // Group entries by date
@@ -155,10 +273,154 @@ function TimelineSkeleton() {
 }
 
 // ---------------------------------------------------------------------------
-// Audit Page
+// Expanded Detail View
 // ---------------------------------------------------------------------------
 
-type TimeFilter = "24h" | "7d" | "30d"
+function EntryDetail({ entry }: { entry: AuditEntry }) {
+  const [copied, setCopied] = React.useState(false)
+  const actorType = guessActorType(entry)
+
+  function copyJson() {
+    navigator.clipboard.writeText(JSON.stringify(entry, null, 2))
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
+
+  // Attempt to parse details as JSON for pretty display
+  let parsedDetails: Record<string, unknown> | null = null
+  if (entry.details) {
+    try {
+      const parsed = JSON.parse(entry.details)
+      if (typeof parsed === "object" && parsed !== null) {
+        parsedDetails = parsed as Record<string, unknown>
+      }
+    } catch {
+      // Not JSON, render as plain text
+    }
+  }
+
+  return (
+    <div className="mt-2 ml-8 rounded-lg border border-border bg-muted/30 p-4 text-sm space-y-3">
+      {/* Top row: metadata grid */}
+      <div className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3">
+        <div>
+          <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+            Timestamp
+          </span>
+          <p className="mt-0.5 flex items-center gap-1.5 text-sm">
+            <Clock className="h-3.5 w-3.5 text-muted-foreground" />
+            {formatTimestamp(entry.timestamp)}
+          </p>
+        </div>
+        <div>
+          <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+            Actor
+          </span>
+          <p className="mt-0.5 flex items-center gap-1.5 text-sm">
+            {actorType === "system" ? (
+              <Server className="h-3.5 w-3.5 text-muted-foreground" />
+            ) : actorType === "agent" ? (
+              <Bot className="h-3.5 w-3.5 text-muted-foreground" />
+            ) : (
+              <User className="h-3.5 w-3.5 text-muted-foreground" />
+            )}
+            <span>{entry.actor_name || entry.actor_email}</span>
+            <Badge variant="outline" className="ml-1 text-[10px]">
+              {actorType}
+            </Badge>
+          </p>
+        </div>
+        {entry.ip && (
+          <div>
+            <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+              IP Address
+            </span>
+            <p className="mt-0.5 flex items-center gap-1.5 font-mono text-sm">
+              <Globe className="h-3.5 w-3.5 text-muted-foreground" />
+              {entry.ip}
+            </p>
+          </div>
+        )}
+        <div>
+          <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+            Action
+          </span>
+          <p className="mt-0.5">
+            <Badge variant={actionBadgeVariant(entry.action)}>{entry.action}</Badge>
+          </p>
+        </div>
+        <div>
+          <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+            Resource
+          </span>
+          <p className="mt-0.5 text-sm">
+            <span className="text-muted-foreground">{entry.resource_type.replace("_", " ")}</span>
+            {" / "}
+            <span className="font-mono">{entry.resource_name}</span>
+          </p>
+        </div>
+        <div>
+          <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+            Event ID
+          </span>
+          <p className="mt-0.5 font-mono text-xs text-muted-foreground">{entry.id}</p>
+        </div>
+      </div>
+
+      {/* Details section */}
+      {entry.details && (
+        <div>
+          <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+            Details
+          </span>
+          {parsedDetails ? (
+            <pre className="mt-1 max-h-48 overflow-auto rounded-md bg-background p-3 text-xs font-mono border border-border">
+              {JSON.stringify(parsedDetails, null, 2)}
+            </pre>
+          ) : (
+            <p className="mt-1 text-sm text-muted-foreground">{entry.details}</p>
+          )}
+        </div>
+      )}
+
+      {/* Copy JSON */}
+      <div className="flex justify-end">
+        <Button variant="ghost" size="sm" onClick={copyJson} className="text-xs">
+          <Copy className="mr-1.5 h-3 w-3" />
+          {copied ? "Copied" : "Copy JSON"}
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Filter Pill (for active filter badges)
+// ---------------------------------------------------------------------------
+
+function FilterPill({
+  label,
+  onRemove,
+}: {
+  label: string
+  onRemove: () => void
+}) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+      {label}
+      <button
+        onClick={onRemove}
+        className="ml-0.5 rounded-full p-0.5 hover:bg-primary/20 transition-colors"
+      >
+        <X className="h-2.5 w-2.5" />
+      </button>
+    </span>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Audit Page
+// ---------------------------------------------------------------------------
 
 export default function AuditPage() {
   // Filters
@@ -166,9 +428,11 @@ export default function AuditPage() {
   const [searchQuery, setSearchQuery] = React.useState("")
   const [actionFilter, setActionFilter] = React.useState("ALL")
   const [resourceTypeFilter, setResourceTypeFilter] = React.useState("ALL")
-  const [visibleCount, setVisibleCount] = React.useState(15)
+  const [actorTypeFilter, setActorTypeFilter] = React.useState("ALL")
+  const [visibleCount, setVisibleCount] = React.useState(20)
+  const [expandedIds, setExpandedIds] = React.useState<Set<string>>(new Set())
 
-  // Debounced search to avoid hammering API on every keystroke
+  // Debounced search
   const [debouncedSearch, setDebouncedSearch] = React.useState("")
   React.useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(searchQuery), 300)
@@ -177,11 +441,14 @@ export default function AuditPage() {
 
   // Reset visible count when filters change
   React.useEffect(() => {
-    setVisibleCount(15)
-  }, [debouncedSearch, actionFilter, resourceTypeFilter, timeFilter])
+    setVisibleCount(20)
+    setExpandedIds(new Set())
+  }, [debouncedSearch, actionFilter, resourceTypeFilter, actorTypeFilter, timeFilter])
 
   const startDate = React.useMemo(() => {
     const rangeMs: Record<TimeFilter, number> = {
+      "1h": 60 * 60_000,
+      "6h": 6 * 60 * 60_000,
       "24h": 24 * 60 * 60_000,
       "7d": 7 * 24 * 60 * 60_000,
       "30d": 30 * 24 * 60 * 60_000,
@@ -191,7 +458,7 @@ export default function AuditPage() {
 
   const queryParams = React.useMemo(() => {
     const params: Record<string, string | number | undefined> = {
-      limit: 50,
+      limit: 200,
       start_date: startDate,
     }
     if (debouncedSearch) params.search = debouncedSearch
@@ -202,107 +469,195 @@ export default function AuditPage() {
 
   const { data, isLoading, error, refetch } = useAuditLog(queryParams)
 
-  const entries = data?.data ?? []
-  const visibleEntries = entries.slice(0, visibleCount)
-  const hasMore = visibleCount < entries.length
+  // Client-side actor type filtering (not supported by API)
+  const allEntries = data?.data ?? []
+  const filteredEntries = React.useMemo(() => {
+    if (actorTypeFilter === "ALL") return allEntries
+    return allEntries.filter((e) => guessActorType(e) === actorTypeFilter)
+  }, [allEntries, actorTypeFilter])
+
+  const visibleEntries = filteredEntries.slice(0, visibleCount)
+  const hasMore = visibleCount < filteredEntries.length
   const grouped = groupByDate(visibleEntries)
 
   const hasActiveFilters =
-    searchQuery !== "" || actionFilter !== "ALL" || resourceTypeFilter !== "ALL"
+    searchQuery !== "" ||
+    actionFilter !== "ALL" ||
+    resourceTypeFilter !== "ALL" ||
+    actorTypeFilter !== "ALL"
+
+  const activeFilterCount = [
+    searchQuery !== "",
+    actionFilter !== "ALL",
+    resourceTypeFilter !== "ALL",
+    actorTypeFilter !== "ALL",
+  ].filter(Boolean).length
 
   function clearFilters() {
     setSearchQuery("")
     setActionFilter("ALL")
     setResourceTypeFilter("ALL")
+    setActorTypeFilter("ALL")
+  }
+
+  function toggleExpanded(id: string) {
+    setExpandedIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) {
+        next.delete(id)
+      } else {
+        next.add(id)
+      }
+      return next
+    })
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Audit Log</h1>
-          <p className="text-muted-foreground">
-            Track who changed what and when
+          <p className="text-sm text-muted-foreground">
+            Track who changed what and when across your gateway
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => refetch()}
-          >
-            <RefreshCw className="mr-2 h-3.5 w-3.5" />
-            Refresh
-          </Button>
-        </div>
+        <Button variant="outline" size="sm" onClick={() => refetch()}>
+          <RefreshCw className="mr-2 h-3.5 w-3.5" />
+          Refresh
+        </Button>
       </div>
 
-      {/* Search and filter bar */}
-      <div className="flex flex-wrap items-center gap-2">
-        {/* Search input */}
-        <div className="relative flex-1 min-w-[200px] max-w-sm">
-          <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            placeholder="Search by actor, resource, details..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-8 h-8"
-          />
+      {/* Filter bar */}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Search input */}
+          <div className="relative flex-1 min-w-[220px] max-w-md">
+            <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Search actor, resource, details..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-8 h-8"
+            />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery("")}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+
+          {/* Action filter */}
+          <Select value={actionFilter} onValueChange={(v) => setActionFilter(v ?? "ALL")}>
+            <SelectTrigger size="sm" className="w-[140px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {ACTION_OPTIONS.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value}>
+                  {opt.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          {/* Resource type filter */}
+          <Select
+            value={resourceTypeFilter}
+            onValueChange={(v) => setResourceTypeFilter(v ?? "ALL")}
+          >
+            <SelectTrigger size="sm" className="w-[150px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {RESOURCE_TYPE_OPTIONS.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value}>
+                  {opt.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          {/* Actor type filter */}
+          <Select
+            value={actorTypeFilter}
+            onValueChange={(v) => setActorTypeFilter(v ?? "ALL")}
+          >
+            <SelectTrigger size="sm" className="w-[130px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {ACTOR_TYPE_OPTIONS.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value}>
+                  {opt.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          {/* Time range pills */}
+          <div className="flex items-center rounded-md border border-border bg-muted/30 p-0.5">
+            {TIME_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                onClick={() => setTimeFilter(opt.value)}
+                className={cn(
+                  "rounded px-2.5 py-1 text-xs font-medium transition-colors",
+                  timeFilter === opt.value
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        {/* Action filter */}
-        <Select value={actionFilter} onValueChange={(v) => setActionFilter(v ?? "ALL")}>
-          <SelectTrigger size="sm" className="w-[140px]">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {ACTION_OPTIONS.map((opt) => (
-              <SelectItem key={opt.value} value={opt.value}>
-                {opt.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        {/* Resource type filter */}
-        <Select value={resourceTypeFilter} onValueChange={(v) => setResourceTypeFilter(v ?? "ALL")}>
-          <SelectTrigger size="sm" className="w-[150px]">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {RESOURCE_TYPE_OPTIONS.map((opt) => (
-              <SelectItem key={opt.value} value={opt.value}>
-                {opt.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        {/* Time filter */}
-        <Select value={timeFilter} onValueChange={(v) => setTimeFilter(v as TimeFilter)}>
-          <SelectTrigger size="sm" className="w-[120px]">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="24h">Last 24h</SelectItem>
-            <SelectItem value="7d">Last 7 days</SelectItem>
-            <SelectItem value="30d">Last 30 days</SelectItem>
-          </SelectContent>
-        </Select>
-
-        {/* Clear filters */}
-        {hasActiveFilters && (
-          <Button variant="ghost" size="sm" onClick={clearFilters}>
-            <X className="mr-1 h-3 w-3" />
-            Clear
-          </Button>
-        )}
-
-        {/* Entry count */}
-        <span className="ml-auto text-xs text-muted-foreground">
-          {entries.length} {entries.length === 1 ? "event" : "events"}
-        </span>
+        {/* Active filter badges and count */}
+        <div className="flex items-center gap-2 flex-wrap">
+          {hasActiveFilters && (
+            <>
+              {searchQuery && (
+                <FilterPill
+                  label={`Search: "${searchQuery}"`}
+                  onRemove={() => setSearchQuery("")}
+                />
+              )}
+              {actionFilter !== "ALL" && (
+                <FilterPill
+                  label={`Action: ${actionFilter}`}
+                  onRemove={() => setActionFilter("ALL")}
+                />
+              )}
+              {resourceTypeFilter !== "ALL" && (
+                <FilterPill
+                  label={`Resource: ${resourceTypeFilter.replace("_", " ")}`}
+                  onRemove={() => setResourceTypeFilter("ALL")}
+                />
+              )}
+              {actorTypeFilter !== "ALL" && (
+                <FilterPill
+                  label={`Actor: ${actorTypeFilter}`}
+                  onRemove={() => setActorTypeFilter("ALL")}
+                />
+              )}
+              <Button variant="ghost" size="sm" onClick={clearFilters} className="h-6 text-xs">
+                <X className="mr-1 h-3 w-3" />
+                Clear all ({activeFilterCount})
+              </Button>
+            </>
+          )}
+          <span className="ml-auto text-xs text-muted-foreground">
+            {filteredEntries.length} {filteredEntries.length === 1 ? "event" : "events"}
+            {filteredEntries.length !== allEntries.length && (
+              <span className="ml-1">of {allEntries.length} total</span>
+            )}
+          </span>
+        </div>
       </div>
 
       {/* Timeline */}
@@ -322,7 +677,7 @@ export default function AuditPage() {
             Retry
           </Button>
         </div>
-      ) : entries.length === 0 ? (
+      ) : filteredEntries.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-lg border border-border py-16">
           {hasActiveFilters ? (
             <>
@@ -353,9 +708,12 @@ export default function AuditPage() {
           {Array.from(grouped.entries()).map(([dateLabel, groupEntries]) => (
             <div key={dateLabel}>
               {/* Date separator */}
-              <div className="sticky top-0 z-10 mb-3 flex items-center gap-3">
+              <div className="sticky top-0 z-10 mb-3 flex items-center gap-3 bg-background/95 backdrop-blur-sm py-1">
                 <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   {dateLabel}
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  ({groupEntries.length})
                 </span>
                 <div className="h-px flex-1 bg-border" />
               </div>
@@ -365,53 +723,89 @@ export default function AuditPage() {
                 {/* Vertical line */}
                 <div className="absolute left-[15px] top-2 bottom-2 w-px bg-border" />
 
-                {groupEntries.map((entry) => (
-                  <div key={entry.id} className="relative flex items-start gap-3 pb-4">
-                    {/* Colored dot */}
-                    <div className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center">
-                      <div
-                        className={cn(
-                          "h-3 w-3 rounded-full ring-4 ring-background",
-                          actionDotColor(entry.action)
-                        )}
-                      />
-                    </div>
+                {groupEntries.map((entry) => {
+                  const isExpanded = expandedIds.has(entry.id)
+                  const ActionIcon = actionIcon(entry.action)
+                  const ResourceIcon = resourceIcon(entry.resource_type)
 
-                    {/* Content */}
-                    <div className="flex-1 min-w-0 pt-0.5">
-                      <div className="flex items-start gap-2 flex-wrap">
-                        {/* Avatar */}
-                        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-medium">
-                          {initials(entry.actor_name || entry.actor_email || "?")}
+                  return (
+                    <div key={entry.id} className="relative pb-1">
+                      {/* Clickable row */}
+                      <button
+                        onClick={() => toggleExpanded(entry.id)}
+                        className={cn(
+                          "relative flex w-full items-start gap-3 rounded-lg px-1 py-2.5 text-left transition-colors",
+                          "hover:bg-muted/50",
+                          isExpanded && "bg-muted/30"
+                        )}
+                      >
+                        {/* Action icon dot */}
+                        <div className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center">
+                          <div
+                            className={cn(
+                              "flex h-7 w-7 items-center justify-center rounded-full ring-2 ring-background",
+                              actionDotColor(entry.action)
+                            )}
+                          >
+                            <ActionIcon className="h-3.5 w-3.5 text-white" />
+                          </div>
                         </div>
 
-                        {/* Description */}
-                        <p className="text-sm flex-1 min-w-0">
-                          <span className="font-medium">{entry.actor_email}</span>{" "}
-                          <Badge variant={actionBadgeVariant(entry.action)} className="mx-0.5">
-                            {entry.action}
-                          </Badge>{" "}
-                          <span className="text-muted-foreground">
-                            {entry.resource_type.replace("_", " ")}
-                          </span>{" "}
-                          <span className="font-mono text-xs">{entry.resource_name}</span>
-                        </p>
+                        {/* Content */}
+                        <div className="flex-1 min-w-0 pt-0.5">
+                          <div className="flex items-start gap-2 flex-wrap">
+                            {/* Avatar */}
+                            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-medium">
+                              {initials(entry.actor_name || entry.actor_email || "?")}
+                            </div>
 
-                        {/* Timestamp */}
-                        <span className="shrink-0 text-xs text-muted-foreground">
-                          {formatRelativeTime(entry.timestamp)}
-                        </span>
-                      </div>
+                            {/* Description */}
+                            <p className="text-sm flex-1 min-w-0">
+                              <span className="font-medium">
+                                {entry.actor_name || entry.actor_email}
+                              </span>{" "}
+                              <Badge
+                                variant={actionBadgeVariant(entry.action)}
+                                className="mx-0.5"
+                              >
+                                {entry.action}
+                              </Badge>{" "}
+                              <span className="inline-flex items-center gap-1 text-muted-foreground">
+                                <ResourceIcon className="inline h-3 w-3" />
+                                {entry.resource_type.replace("_", " ")}
+                              </span>{" "}
+                              <span className="font-mono text-xs">
+                                {entry.resource_name}
+                              </span>
+                            </p>
 
-                      {/* Details */}
-                      {entry.details && (
-                        <p className="mt-1 text-xs text-muted-foreground pl-8">
-                          {entry.details}
-                        </p>
-                      )}
+                            {/* Timestamp + expand chevron */}
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <span className="text-xs text-muted-foreground">
+                                {formatRelativeTime(entry.timestamp)}
+                              </span>
+                              {isExpanded ? (
+                                <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+                              ) : (
+                                <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Inline detail preview (collapsed) */}
+                          {!isExpanded && entry.details && (
+                            <p className="mt-0.5 truncate text-xs text-muted-foreground pl-8">
+                              {entry.details}
+                            </p>
+                          )}
+                        </div>
+                      </button>
+
+                      {/* Expanded detail view */}
+                      {isExpanded && <EntryDetail entry={entry} />}
                     </div>
-                  </div>
-                ))}
+                  )
+                })}
               </div>
             </div>
           ))}
@@ -422,9 +816,9 @@ export default function AuditPage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setVisibleCount((c) => c + 15)}
+                onClick={() => setVisibleCount((c) => c + 20)}
               >
-                Load more ({entries.length - visibleCount} remaining)
+                Load more ({filteredEntries.length - visibleCount} remaining)
               </Button>
             </div>
           )}

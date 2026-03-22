@@ -135,8 +135,7 @@ function generateMockPoint(metrics: TrafficMetrics): TrafficPoint {
 // useTrafficStream — SSE with mock fallback
 // ---------------------------------------------------------------------------
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:18081/api/v1"
+const API_BASE = "/api/proxy"
 const MAX_HISTORY = 120
 
 export function useTrafficStream(opts?: { enabled?: boolean }) {

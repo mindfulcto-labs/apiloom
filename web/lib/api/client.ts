@@ -347,8 +347,10 @@ export const apiClient = {
   },
 
   insights: {
-    list: (params?: PaginationParams & { status?: string }) =>
-      request<Insight[]>(buildUrl("/insights", params)),
+    list: async (params?: PaginationParams & { status?: string }) => {
+      const resp = await request<{ data: Insight[]; next_cursor?: string; has_more: boolean }>(buildUrl("/insights", params))
+      return resp.data ?? []
+    },
     dismiss: (id: string) =>
       request<void>(buildUrl(`/insights/${id}/dismiss`), { method: "POST" }),
   },

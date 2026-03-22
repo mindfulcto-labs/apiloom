@@ -50,8 +50,7 @@ export interface ShadowAPI {
 // Base helpers (mirrors client.ts pattern)
 // ---------------------------------------------------------------------------
 
-const BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:18081/api/v1"
+const BASE_URL = "/api/proxy"
 
 function getAuthHeader(): Record<string, string> {
   const session = useAuthStore.getState().session

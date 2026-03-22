@@ -1,11 +1,11 @@
 ---
 title: Architecture
-description: System design, data flow, and extension model of FlexGateway.
+description: System design, data flow, and extension model of Apiloom.
 ---
 
 ## System Overview
 
-FlexGateway separates concerns into a data plane (request processing) and a control plane (configuration management). PostgreSQL sits between them as the single source of truth.
+Apiloom separates concerns into a data plane (request processing) and a control plane (configuration management). PostgreSQL sits between them as the single source of truth.
 
 ```
 Dashboard ──┐
@@ -71,7 +71,7 @@ The data plane maintains a dedicated `pgx.Conn` (not from the pool) for LISTEN/N
 
 ## Multi-Tenancy
 
-FlexGateway uses PostgreSQL Row-Level Security (RLS) for tenant isolation:
+Apiloom uses PostgreSQL Row-Level Security (RLS) for tenant isolation:
 
 - Every table has an `org_id` column
 - RLS policies enforce that queries only see rows matching the current organization

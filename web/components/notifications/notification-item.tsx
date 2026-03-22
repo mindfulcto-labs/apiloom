@@ -1,6 +1,7 @@
 "use client"
 
-import { Bell, DollarSign, Shield } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { Bell, DollarSign, Shield, AlertTriangle } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { Notification } from "@/lib/api/types"
 import { formatDistanceToNow } from "date-fns"
@@ -14,6 +15,7 @@ const categoryIcons = {
   security: Shield,
   billing: DollarSign,
   system: Bell,
+  usage: AlertTriangle,
 } as const
 
 const priorityBorder: Record<string, string> = {
@@ -22,14 +24,17 @@ const priorityBorder: Record<string, string> = {
 }
 
 export function NotificationItem({ notification, onMarkRead }: NotificationItemProps) {
-  const Icon = categoryIcons[notification.category] ?? Bell
+  const router = useRouter()
+  const Icon = categoryIcons[notification.category as keyof typeof categoryIcons] ?? Bell
+  // API may return "is_read" or "read" depending on endpoint
+  const isRead = notification.read || !!(notification as unknown as { is_read?: boolean }).is_read
 
   function handleClick() {
-    if (!notification.read) {
+    if (!isRead) {
       onMarkRead(notification.id)
     }
     if (notification.action_url) {
-      window.location.href = notification.action_url
+      router.push(notification.action_url)
     }
   }
 
@@ -39,7 +44,7 @@ export function NotificationItem({ notification, onMarkRead }: NotificationItemP
       onClick={handleClick}
       className={cn(
         "flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/50",
-        !notification.read && "bg-muted/30",
+        !isRead && "bg-muted/30",
         priorityBorder[notification.priority]
       )}
     >
@@ -48,10 +53,10 @@ export function NotificationItem({ notification, onMarkRead }: NotificationItemP
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <span className={cn("text-sm font-medium", !notification.read && "text-foreground")}>
+          <span className={cn("text-sm font-medium", !isRead && "text-foreground")}>
             {notification.title}
           </span>
-          {!notification.read && (
+          {!isRead && (
             <span className="size-1.5 flex-shrink-0 rounded-full bg-primary" />
           )}
         </div>

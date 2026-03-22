@@ -1,6 +1,6 @@
 ---
 title: Getting Started
-description: Install FlexGateway, run the stack locally, and route your first API request.
+description: Install Apiloom, run the stack locally, and route your first API request.
 ---
 
 ## Prerequisites
@@ -12,7 +12,7 @@ description: Install FlexGateway, run the stack locally, and route your first AP
 
 ## Quick Start with Docker Compose
 
-The fastest way to get FlexGateway running is with Docker Compose. This starts PostgreSQL, the gateway (data plane), and the control plane as containers.
+The fastest way to get Apiloom running is with Docker Compose. This starts PostgreSQL, the gateway (data plane), and the control plane as containers.
 
 ```bash
 git clone https://github.com/flexgateway/flexgateway.git
@@ -39,7 +39,7 @@ curl http://localhost:18081/healthz
 
 ### 1. Create an Organization
 
-FlexGateway is multi-tenant. Every resource belongs to an organization.
+Apiloom is multi-tenant. Every resource belongs to an organization.
 
 ```bash
 curl -X POST http://localhost:18081/api/v1/orgs \
@@ -100,7 +100,7 @@ make test-short    # Skip integration tests
 
 ## Environment Variables
 
-FlexGateway uses the `FLEXGW_` prefix for all configuration. The minimum required variable is the database connection:
+Apiloom uses the `FLEXGW_` prefix for all configuration. The minimum required variable is the database connection:
 
 ```bash
 export FLEXGW_DATABASE_URL="postgres://flexgw:flexgw@localhost:15432/flexgw?sslmode=disable"

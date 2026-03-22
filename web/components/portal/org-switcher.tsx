@@ -4,6 +4,7 @@ import { Building2, ChevronsUpDown, Check } from "lucide-react"
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -35,20 +36,22 @@ export function OrgSwitcher() {
         <ChevronsUpDown className="size-3 text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" side="bottom" sideOffset={8}>
-        <DropdownMenuLabel>Organizations</DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        {user.orgs.map((org) => (
-          <DropdownMenuItem
-            key={org.id}
-            onClick={() => switchOrg(org)}
-          >
-            <Building2 className="size-4" />
-            <span className="flex-1">{org.name}</span>
-            {org.id === user.currentOrg.id && (
-              <Check className="size-4 text-primary" />
-            )}
-          </DropdownMenuItem>
-        ))}
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Organizations</DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          {user.orgs.map((org) => (
+            <DropdownMenuItem
+              key={org.id}
+              onClick={() => switchOrg(org)}
+            >
+              <Building2 className="size-4" />
+              <span className="flex-1">{org.name}</span>
+              {org.id === user.currentOrg.id && (
+                <Check className="size-4 text-primary" />
+              )}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   )

@@ -60,14 +60,14 @@ docker compose down       # Stop everything
 
 ### Helm Chart
 
-FlexGateway ships a Helm chart for Kubernetes deployments.
+Apiloom ships a Helm chart for Kubernetes deployments.
 
 ```bash
-helm repo add flexgateway https://charts.flexgateway.io
+helm repo add apiloom https://charts.apiloom.io
 helm repo update
 
-helm install flexgateway flexgateway/flexgateway \
-  --namespace flexgateway \
+helm install apiloom apiloom/apiloom \
+  --namespace apiloom \
   --create-namespace \
   --set database.url="postgres://user:pass@postgres:5432/flexgw?sslmode=require"
 ```
@@ -120,12 +120,12 @@ The Helm chart creates a PDB to maintain availability during upgrades:
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
-  name: flexgateway
+  name: apiloom
 spec:
   minAvailable: 1
   selector:
     matchLabels:
-      app: flexgateway
+      app: apiloom
 ```
 
 ### Topology Spread
@@ -141,7 +141,7 @@ topologySpreadConstraints:
 
 ## Dockerfile
 
-FlexGateway uses a multi-stage build with a distroless base image. The final image is under 50MB.
+Apiloom uses a multi-stage build with a distroless base image. The final image is under 50MB.
 
 ```dockerfile
 # Build stage

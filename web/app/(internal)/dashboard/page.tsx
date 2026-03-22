@@ -104,32 +104,44 @@ export default function DashboardPage() {
       {/* Onboarding checklist (visible until dismissed or all complete) */}
       <OnboardingChecklist />
 
-      {/* Top row -- 4 MetricCards */}
+      {/* Top row -- 4 MetricCards (clickable drill-downs) */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard
-          title="Total Routes"
-          value={isLoading ? "..." : routeCount}
-          icon={Route}
-          description="active routes"
-        />
-        <MetricCard
-          title="Total Consumers"
-          value={isLoading ? "..." : consumerCount}
-          icon={Users}
-          description="registered consumers"
-        />
-        <MetricCard
-          title="Requests / sec"
-          value={trafficLoading ? "..." : (trafficData?.requests_per_second?.toLocaleString() ?? "--")}
-          icon={Zap}
-          description="current"
-        />
-        <MetricCard
-          title="Error Rate"
-          value={trafficLoading ? "..." : (trafficData ? `${trafficData.error_rate}%` : "--")}
-          icon={AlertTriangle}
-          description="current period"
-        />
+        <Link href="/routes" className="group">
+          <MetricCard
+            title="Total Routes"
+            value={isLoading ? "..." : routeCount}
+            icon={Route}
+            description="active routes"
+            className="transition-colors group-hover:border-primary/50"
+          />
+        </Link>
+        <Link href="/consumers" className="group">
+          <MetricCard
+            title="Total Consumers"
+            value={isLoading ? "..." : consumerCount}
+            icon={Users}
+            description="registered consumers"
+            className="transition-colors group-hover:border-primary/50"
+          />
+        </Link>
+        <Link href="/traffic" className="group">
+          <MetricCard
+            title="Requests / sec"
+            value={trafficLoading ? "..." : (trafficData?.requests_per_second?.toLocaleString() ?? "--")}
+            icon={Zap}
+            description="current"
+            className="transition-colors group-hover:border-primary/50"
+          />
+        </Link>
+        <Link href="/logs?status=5xx" className="group">
+          <MetricCard
+            title="Error Rate"
+            value={trafficLoading ? "..." : (trafficData ? `${trafficData.error_rate}%` : "--")}
+            icon={AlertTriangle}
+            description="current period"
+            className="transition-colors group-hover:border-primary/50"
+          />
+        </Link>
       </div>
 
       {/* Insights -- proactive issue detection */}

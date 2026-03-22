@@ -57,3 +57,7 @@ web/.turbo/
 
 # Node
 node_modules/
+# Test screenshots
+*.png
+!web/public/**/*.png
+.playwright-mcp/

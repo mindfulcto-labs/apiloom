@@ -5,7 +5,7 @@ description: Environment variables, declarative YAML config, and plugin settings
 
 ## Environment Variables
 
-All FlexGateway environment variables use the `FLEXGW_` prefix.
+All Apiloom environment variables use the `FLEXGW_` prefix.
 
 ### Core Variables
 
@@ -31,7 +31,7 @@ All FlexGateway environment variables use the `FLEXGW_` prefix.
 | Variable                    | Default | Description                                  |
 | --------------------------- | ------- | -------------------------------------------- |
 | `FLEXGW_OTEL_ENDPOINT`     | —       | OpenTelemetry collector endpoint             |
-| `FLEXGW_OTEL_SERVICE_NAME` | `flexgateway` | Service name for traces and metrics    |
+| `FLEXGW_OTEL_SERVICE_NAME` | `apiloom` | Service name for traces and metrics    |
 | `FLEXGW_SENTRY_DSN`        | —       | Sentry DSN for error tracking                |
 
 ### MCP Variables
@@ -42,12 +42,12 @@ All FlexGateway environment variables use the `FLEXGW_` prefix.
 
 ## Declarative YAML Config
 
-FlexGateway supports declarative configuration through YAML files. Define your desired state and apply it with `fgctl`.
+Apiloom supports declarative configuration through YAML files. Define your desired state and apply it with `fgctl`.
 
 ### Config File Format
 
 ```yaml
-# flexgateway.yaml
+# apiloom.yaml
 version: "1"
 org: my-org
 
@@ -86,7 +86,7 @@ routes:
 
 ```bash
 # Apply config (creates/updates/deletes to match desired state)
-fgctl config apply -f flexgateway.yaml --server http://localhost:18081
+fgctl config apply -f apiloom.yaml --server http://localhost:18081
 
 # Export current config to YAML
 fgctl config export --org my-org --server http://localhost:18081 > current.yaml
@@ -114,7 +114,7 @@ Plugins are configured through the `ExtraConfig` field on routes. Each plugin ha
   "plugin/auth": {
     "strategy": "jwt",
     "issuer": "https://auth.example.com",
-    "audience": "flexgateway",
+    "audience": "apiloom",
     "required_claims": {
       "role": ["admin", "developer"]
     }
@@ -169,7 +169,7 @@ Plugin configurations are validated against JSON schemas at load time. The gatew
 
 ```bash
 # Validate without applying
-fgctl config validate -f flexgateway.yaml
+fgctl config validate -f apiloom.yaml
 ```
 
 Validation checks:

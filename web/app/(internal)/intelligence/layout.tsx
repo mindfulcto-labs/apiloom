@@ -21,7 +21,7 @@ export default function IntelligenceLayout({
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">FlexInsight</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Apiloom Intelligence</h1>
         <p className="text-muted-foreground">
           API ecosystem intelligence and dependency analysis
         </p>

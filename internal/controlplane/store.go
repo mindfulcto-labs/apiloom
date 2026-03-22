@@ -671,7 +671,7 @@ type TokenBudgetRow struct {
 	ID             uuid.UUID  `json:"id"`
 	OrganizationID uuid.UUID  `json:"organization_id"`
 	ConsumerID     *uuid.UUID `json:"consumer_id,omitempty"`
-	Team           string     `json:"team,omitempty"`
+	Team           *string    `json:"team,omitempty"`
 	Period         string     `json:"period"`
 	MaxTokens      *int64     `json:"max_tokens,omitempty"`
 	MaxCostUSD     *float64   `json:"max_cost_usd,omitempty"`

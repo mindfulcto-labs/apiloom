@@ -26,7 +26,7 @@ import {
 
 // Lazy-load chart section to keep Recharts out of the initial page bundle
 const TrafficCharts = dynamic(() => import("./traffic-charts"), {
-  loading: () => <div className="animate-pulse rounded-lg bg-muted h-[350px]" />,
+  loading: () => <ChartSkeleton />,
 })
 import {
   Select,
@@ -43,6 +43,82 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+
+// ---------------------------------------------------------------------------
+// Skeleton components
+// ---------------------------------------------------------------------------
+
+function MetricCardSkeleton() {
+  return (
+    <div className="rounded-xl border border-border p-4 space-y-3">
+      <div className="flex items-center justify-between">
+        <div className="h-3 w-20 animate-pulse rounded bg-muted" />
+        <div className="h-4 w-4 animate-pulse rounded bg-muted" />
+      </div>
+      <div className="h-8 w-16 animate-pulse rounded bg-muted" />
+      <div className="h-3 w-24 animate-pulse rounded bg-muted" />
+    </div>
+  )
+}
+
+function ChartSkeleton() {
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      <div className="rounded-xl border border-border p-4 space-y-3">
+        <div className="h-4 w-32 animate-pulse rounded bg-muted" />
+        <div className="h-[300px] animate-pulse rounded-lg bg-muted/50" />
+      </div>
+      <div className="rounded-xl border border-border p-4 space-y-3">
+        <div className="h-4 w-28 animate-pulse rounded bg-muted" />
+        <div className="h-[300px] animate-pulse rounded-lg bg-muted/50" />
+      </div>
+    </div>
+  )
+}
+
+function TopRoutesSkeleton() {
+  return (
+    <Card>
+      <CardHeader>
+        <div className="h-5 w-24 animate-pulse rounded bg-muted" />
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <div key={i} className="flex items-center gap-4">
+            <div className="h-4 w-40 animate-pulse rounded bg-muted" />
+            <div className="ml-auto h-4 w-16 animate-pulse rounded bg-muted" />
+            <div className="h-4 w-16 animate-pulse rounded bg-muted" />
+            <div className="h-4 w-12 animate-pulse rounded bg-muted" />
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  )
+}
+
+function TrafficPageSkeleton() {
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="h-7 w-24 animate-pulse rounded bg-muted" />
+          <div className="h-5 w-14 animate-pulse rounded-full bg-muted" />
+        </div>
+        <div className="flex items-center gap-3">
+          <div className="h-9 w-28 animate-pulse rounded-md bg-muted" />
+          <div className="h-9 w-24 animate-pulse rounded-md bg-muted" />
+        </div>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <MetricCardSkeleton key={i} />
+        ))}
+      </div>
+      <ChartSkeleton />
+      <TopRoutesSkeleton />
+    </div>
+  )
+}
 
 // ---------------------------------------------------------------------------
 // Time range filtering
@@ -84,9 +160,17 @@ function formatTime(iso: string): string {
 export default function TrafficPage() {
   const [paused, setPaused] = React.useState(false)
   const [timeRange, setTimeRange] = React.useState<TimeRange>("5m")
+  const [initialLoad, setInitialLoad] = React.useState(true)
 
   const { metrics, history, isLive } = useTrafficStream({ enabled: !paused })
-  const { data: topRoutes } = useTopRoutes()
+  const { data: topRoutes, isLoading: topRoutesLoading } = useTopRoutes()
+
+  // Clear initial loading state once we have first data
+  React.useEffect(() => {
+    if (metrics || history.length > 0) {
+      setInitialLoad(false)
+    }
+  }, [metrics, history])
 
   // Filter history by time range and format timestamps for charts
   const chartData = React.useMemo(() => {
@@ -96,6 +180,10 @@ export default function TrafficPage() {
       time: formatTime(p.timestamp),
     }))
   }, [history, timeRange])
+
+  if (initialLoad && topRoutesLoading) {
+    return <TrafficPageSkeleton />
+  }
 
   return (
     <div className="space-y-6">

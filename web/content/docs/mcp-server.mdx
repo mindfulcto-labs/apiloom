@@ -1,11 +1,11 @@
 ---
 title: MCP Server
-description: Use FlexGateway as a Model Context Protocol server for Claude Code and other AI tools.
+description: Use Apiloom as a Model Context Protocol server for Claude Code and other AI tools.
 ---
 
 ## What is MCP?
 
-The Model Context Protocol (MCP) lets AI assistants like Claude Code interact with external tools. FlexGateway implements an MCP server that exposes 15 tools for managing your gateway directly from your editor.
+The Model Context Protocol (MCP) lets AI assistants like Claude Code interact with external tools. Apiloom implements an MCP server that exposes 15 tools for managing your gateway directly from your editor.
 
 ## Setup
 
@@ -28,12 +28,12 @@ fgctl mcp serve
 
 ### Add to Claude Code
 
-Add FlexGateway to your Claude Code MCP configuration:
+Add Apiloom to your Claude Code MCP configuration:
 
 ```json
 {
   "mcpServers": {
-    "flexgateway": {
+    "apiloom": {
       "command": "fgctl",
       "args": ["mcp", "serve", "--server", "http://localhost:18081"],
       "env": {

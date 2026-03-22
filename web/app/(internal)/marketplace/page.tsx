@@ -46,9 +46,26 @@ export default function MarketplacePage() {
   const [tab, setTab] = useState("apis")
   const [page, setPage] = useState(0)
 
-  // Placeholder data — production will fetch from API
-  const listings: Listing[] = []
-  const plugins: Plugin[] = []
+  // Demo data — production will fetch from API
+  const listings: Listing[] = [
+    { id: "lst-1", title: "Stripe Payment Gateway", description: "Process payments, subscriptions, and invoices through Stripe's API with built-in retry and idempotency.", category: "Integration", pricing_model: "per-request", version: "3.2.1", price: 0 },
+    { id: "lst-2", title: "Twilio SMS API", description: "Send SMS, MMS, and WhatsApp messages globally with delivery tracking and webhook callbacks.", category: "Integration", pricing_model: "per-request", version: "2.8.0", price: 0 },
+    { id: "lst-3", title: "Auth0 Identity API", description: "Enterprise SSO, MFA, and user management with OIDC/SAML support.", category: "Authentication", pricing_model: "monthly", version: "4.1.0", price: 4900 },
+    { id: "lst-4", title: "DataDog Metrics Forwarder", description: "Forward API metrics, traces, and logs to DataDog for unified observability.", category: "Monitoring", pricing_model: "free", version: "1.5.2", price: 0 },
+    { id: "lst-5", title: "Cloudflare WAF Rules", description: "Web application firewall rules synced from Cloudflare for edge security.", category: "Security", pricing_model: "monthly", version: "2.0.0", price: 9900 },
+    { id: "lst-6", title: "OpenAI Embeddings API", description: "Generate text embeddings for semantic search, clustering, and recommendations.", category: "AI/ML", pricing_model: "per-request", version: "1.3.0", price: 0 },
+    { id: "lst-7", title: "Elasticsearch Query Proxy", description: "Proxy and transform Elasticsearch queries with field-level security and rate limiting.", category: "Data", pricing_model: "free", version: "3.0.1", price: 0 },
+    { id: "lst-8", title: "PagerDuty Incident Router", description: "Route API alerts to PagerDuty with severity mapping and escalation policies.", category: "Monitoring", pricing_model: "free", version: "1.1.0", price: 0 },
+    { id: "lst-9", title: "Snowflake Data API", description: "Query and ingest data through Snowflake's SQL API with connection pooling.", category: "Data", pricing_model: "per-request", version: "2.4.0", price: 0 },
+  ]
+  const plugins: Plugin[] = [
+    { id: "plg-1", name: "JWT Validator Pro", description: "Advanced JWT validation with JWKS rotation, claim-based routing, and multi-issuer support.", partner_name: "SecureGate Labs", avg_rating: 4.8, download_count: 12400, price: 0, is_free: true },
+    { id: "plg-2", name: "GraphQL Rate Limiter", description: "Complexity-aware rate limiting for GraphQL APIs. Prevents expensive queries from overwhelming backends.", partner_name: "GraphTools Inc", avg_rating: 4.6, download_count: 3200, price: 2900, is_free: false },
+    { id: "plg-3", name: "Response Cache", description: "Intelligent response caching with TTL, cache invalidation webhooks, and vary-by-header support.", partner_name: "CacheFly", avg_rating: 4.9, download_count: 18700, price: 0, is_free: true },
+    { id: "plg-4", name: "Request Logger Pro", description: "Structured request/response logging with PII redaction, sampling, and multiple output targets.", partner_name: "LogStream", avg_rating: 4.5, download_count: 8900, price: 1900, is_free: false },
+    { id: "plg-5", name: "IP Geolocation", description: "Enrich requests with geolocation data. Route by country, block regions, or add geo headers.", partner_name: "GeoAPI", avg_rating: 4.3, download_count: 5600, price: 0, is_free: true },
+    { id: "plg-6", name: "OAuth2 Token Exchange", description: "Token exchange and delegation for service-to-service authentication flows.", partner_name: "SecureGate Labs", avg_rating: 4.7, download_count: 2100, price: 3900, is_free: false },
+  ]
 
   const filteredListings = listings.filter(
     (l) =>

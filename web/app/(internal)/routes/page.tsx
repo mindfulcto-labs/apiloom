@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Plus, Trash2, Upload } from "lucide-react"
+import { Plus, Trash2, Upload, Search, X, ChevronDown, SlidersHorizontal } from "lucide-react"
 import { toast } from "sonner"
 
 import type { Route, CreateRouteRequest, UpdateRouteRequest } from "@/lib/api/types"
@@ -11,6 +11,14 @@ import { hasPermission } from "@/lib/auth/types"
 import { DataTable } from "@/components/ui/data-table"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { Input } from "@/components/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import {
   Card,
   CardContent,
@@ -25,9 +33,27 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { createRouteColumns } from "./columns"
+import { createRouteColumns, extractEndpoint } from "./columns"
 import { RouteForm } from "./route-form"
 import { ImportWizard } from "./import-wizard"
+
+// ---------------------------------------------------------------------------
+// Filter constants
+// ---------------------------------------------------------------------------
+
+const HTTP_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const
+type HttpMethod = (typeof HTTP_METHODS)[number]
+
+type StatusFilter = "all" | "active" | "inactive"
+type SortField = "name" | "created_at" | "updated_at" | "version"
+type SortDir = "asc" | "desc"
+
+const SORT_OPTIONS: { value: SortField; label: string }[] = [
+  { value: "name", label: "Name" },
+  { value: "created_at", label: "Created" },
+  { value: "updated_at", label: "Updated" },
+  { value: "version", label: "Version" },
+]
 
 // ---------------------------------------------------------------------------
 // Skeleton rows for loading state
@@ -74,6 +100,14 @@ export default function RoutesPage() {
   const [importOpen, setImportOpen] = React.useState(false)
   const [selectedRows, setSelectedRows] = React.useState<Route[]>([])
 
+  // Filter state
+  const [searchQuery, setSearchQuery] = React.useState("")
+  const [methodFilters, setMethodFilters] = React.useState<Set<HttpMethod>>(new Set())
+  const [statusFilter, setStatusFilter] = React.useState<StatusFilter>("all")
+  const [sortField, setSortField] = React.useState<SortField>("updated_at")
+  const [sortDir, setSortDir] = React.useState<SortDir>("desc")
+  const [filtersExpanded, setFiltersExpanded] = React.useState(false)
+
   // Column definitions (memoized with callbacks)
   const columns = React.useMemo(
     () =>
@@ -84,6 +118,90 @@ export default function RoutesPage() {
       }),
     [canWrite]
   )
+
+  // ---------- Filter helpers ----------
+
+  function toggleMethod(method: HttpMethod) {
+    setMethodFilters((prev) => {
+      const next = new Set(prev)
+      if (next.has(method)) {
+        next.delete(method)
+      } else {
+        next.add(method)
+      }
+      return next
+    })
+  }
+
+  const activeFilterCount =
+    (searchQuery ? 1 : 0) +
+    (methodFilters.size > 0 ? 1 : 0) +
+    (statusFilter !== "all" ? 1 : 0)
+
+  function clearFilters() {
+    setSearchQuery("")
+    setMethodFilters(new Set())
+    setStatusFilter("all")
+    setSortField("updated_at")
+    setSortDir("desc")
+  }
+
+  // ---------- Filtered + sorted data ----------
+
+  const allRoutes = data?.data ?? []
+
+  const filteredRoutes = React.useMemo(() => {
+    let result = allRoutes
+
+    // Search by name or path
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase()
+      result = result.filter((r) => {
+        const { path } = extractEndpoint(r.config)
+        return (
+          r.name.toLowerCase().includes(q) ||
+          path.toLowerCase().includes(q)
+        )
+      })
+    }
+
+    // Method filter
+    if (methodFilters.size > 0) {
+      result = result.filter((r) => {
+        const { method } = extractEndpoint(r.config)
+        return methodFilters.has(method as HttpMethod)
+      })
+    }
+
+    // Status filter
+    if (statusFilter === "active") {
+      result = result.filter((r) => r.is_active)
+    } else if (statusFilter === "inactive") {
+      result = result.filter((r) => !r.is_active)
+    }
+
+    // Sort
+    result = [...result].sort((a, b) => {
+      let cmp = 0
+      switch (sortField) {
+        case "name":
+          cmp = a.name.localeCompare(b.name)
+          break
+        case "created_at":
+          cmp = new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+          break
+        case "updated_at":
+          cmp = new Date(a.updated_at).getTime() - new Date(b.updated_at).getTime()
+          break
+        case "version":
+          cmp = a.version - b.version
+          break
+      }
+      return sortDir === "asc" ? cmp : -cmp
+    })
+
+    return result
+  }, [allRoutes, searchQuery, methodFilters, statusFilter, sortField, sortDir])
 
   // Handlers
   function handleCreate(payload: CreateRouteRequest | UpdateRouteRequest) {
@@ -178,8 +296,6 @@ export default function RoutesPage() {
     )
   }
 
-  const routes = data?.data ?? []
-
   return (
     <div className="space-y-6">
       {/* Page header */}
@@ -204,6 +320,119 @@ export default function RoutesPage() {
         )}
       </div>
 
+      {/* Search + filter bar */}
+      {!isLoading && allRoutes.length > 0 && (
+        <div className="space-y-3">
+          {/* Primary row: search + toggle + clear */}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative flex-1 min-w-[200px] max-w-sm">
+              <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                placeholder="Search by name or path..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-8 h-8"
+              />
+            </div>
+
+            <Button
+              variant={filtersExpanded ? "secondary" : "outline"}
+              size="sm"
+              onClick={() => setFiltersExpanded((v) => !v)}
+            >
+              <SlidersHorizontal className="mr-1.5 h-3.5 w-3.5" />
+              Filters
+              {activeFilterCount > 0 && (
+                <Badge variant="default" className="ml-1.5 h-4 min-w-4 px-1 text-[10px]">
+                  {activeFilterCount}
+                </Badge>
+              )}
+              <ChevronDown
+                className={`ml-1 h-3 w-3 transition-transform ${filtersExpanded ? "rotate-180" : ""}`}
+              />
+            </Button>
+
+            {activeFilterCount > 0 && (
+              <Button variant="ghost" size="sm" onClick={clearFilters}>
+                <X className="mr-1 h-3 w-3" />
+                Clear filters
+              </Button>
+            )}
+
+            <span className="ml-auto text-xs text-muted-foreground">
+              {filteredRoutes.length} of {allRoutes.length} route{allRoutes.length !== 1 ? "s" : ""}
+            </span>
+          </div>
+
+          {/* Expandable advanced filters */}
+          {filtersExpanded && (
+            <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-muted/30 p-3">
+              {/* Method pills */}
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs font-medium text-muted-foreground mr-1">Method</span>
+                {HTTP_METHODS.map((m) => (
+                  <Button
+                    key={m}
+                    variant={methodFilters.has(m) ? "default" : "outline"}
+                    size="sm"
+                    className="h-6 px-2 text-xs"
+                    onClick={() => toggleMethod(m)}
+                  >
+                    {m}
+                  </Button>
+                ))}
+              </div>
+
+              {/* Divider */}
+              <div className="h-6 w-px bg-border" />
+
+              {/* Status filter */}
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs font-medium text-muted-foreground mr-1">Status</span>
+                <Select value={statusFilter} onValueChange={(v) => setStatusFilter((v ?? "all") as StatusFilter)}>
+                  <SelectTrigger size="sm" className="w-[110px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All</SelectItem>
+                    <SelectItem value="active">Active</SelectItem>
+                    <SelectItem value="inactive">Inactive</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Divider */}
+              <div className="h-6 w-px bg-border" />
+
+              {/* Sort */}
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs font-medium text-muted-foreground mr-1">Sort by</span>
+                <Select value={sortField} onValueChange={(v) => { if (v) setSortField(v as SortField) }}>
+                  <SelectTrigger size="sm" className="w-[120px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {SORT_OPTIONS.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-7 px-2 text-xs"
+                  onClick={() => setSortDir((d) => (d === "asc" ? "desc" : "asc"))}
+                >
+                  {sortDir === "asc" ? "\u2191 Asc" : "\u2193 Desc"}
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Bulk action toolbar */}
       {selectedRows.length > 0 && canWrite && (
         <div className="flex items-center gap-3 rounded-lg border border-border bg-muted/50 p-3">
@@ -222,7 +451,7 @@ export default function RoutesPage() {
       {/* Table */}
       {isLoading ? (
         <TableSkeleton />
-      ) : routes.length === 0 ? (
+      ) : allRoutes.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-12">
             <p className="text-lg font-medium text-muted-foreground">
@@ -239,12 +468,24 @@ export default function RoutesPage() {
             )}
           </CardContent>
         </Card>
+      ) : filteredRoutes.length === 0 ? (
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-12">
+            <p className="text-lg font-medium text-muted-foreground">
+              No routes match your filters
+            </p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Try adjusting your search or filter criteria.
+            </p>
+            <Button variant="outline" className="mt-4" onClick={clearFilters}>
+              Clear filters
+            </Button>
+          </CardContent>
+        </Card>
       ) : (
         <DataTable
           columns={columns}
-          data={routes}
-          searchKey="name"
-          searchPlaceholder="Search routes..."
+          data={filteredRoutes}
           onRowSelectionChange={canWrite ? setSelectedRows : undefined}
         />
       )}
