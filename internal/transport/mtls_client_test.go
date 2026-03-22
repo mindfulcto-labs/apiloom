@@ -255,6 +255,100 @@ func TestMTLSClient(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, 30*time.Second, client.Client.Timeout)
 	})
+
+	t.Run("custom timeouts are applied", func(t *testing.T) {
+		t.Parallel()
+		client, err := transport.NewMTLSClient(transport.MTLSClientConfig{
+			CertFile:        globalCerts.certFile,
+			KeyFile:         globalCerts.keyFile,
+			DialTimeout:     5 * time.Second,
+			ResponseTimeout: 15 * time.Second,
+		})
+		require.NoError(t, err)
+		assert.Equal(t, 15*time.Second, client.Client.Timeout)
+	})
+
+	t.Run("valid CA file sets RootCAs on transport", func(t *testing.T) {
+		t.Parallel()
+		client, err := transport.NewMTLSClient(transport.MTLSClientConfig{
+			CertFile: globalCerts.certFile,
+			KeyFile:  globalCerts.keyFile,
+			CAFile:   globalCerts.caFile,
+		})
+		require.NoError(t, err)
+		httpTrans, ok := client.Client.Transport.(*http.Transport)
+		require.True(t, ok)
+		assert.NotNil(t, httpTrans.TLSClientConfig.RootCAs)
+	})
+
+	t.Run("invalid CA file returns error", func(t *testing.T) {
+		t.Parallel()
+		_, err := transport.NewMTLSClient(transport.MTLSClientConfig{
+			CertFile: globalCerts.certFile,
+			KeyFile:  globalCerts.keyFile,
+			CAFile:   "/nonexistent/ca.pem",
+		})
+		require.Error(t, err)
+	})
+
+	t.Run("CA file with invalid PEM content returns error", func(t *testing.T) {
+		t.Parallel()
+		// Write a file with invalid cert content.
+		dir := t.TempDir()
+		badCA := filepath.Join(dir, "bad-ca.pem")
+		require.NoError(t, os.WriteFile(badCA, []byte("not valid PEM"), 0600))
+		_, err := transport.NewMTLSClient(transport.MTLSClientConfig{
+			CertFile: globalCerts.certFile,
+			KeyFile:  globalCerts.keyFile,
+			CAFile:   badCA,
+		})
+		require.Error(t, err)
+	})
+
+	t.Run("MTLSClient hot-reload: GetClientCertificate callback exercises during actual connection", func(t *testing.T) {
+		t.Parallel()
+		// Build a server+CA pair that trusts our global client cert.
+		serverCertFile, serverKeyFile, serverCAPEM := generateServerCertWithCA(t)
+		serverCert, err := tls.LoadX509KeyPair(serverCertFile, serverKeyFile)
+		require.NoError(t, err)
+
+		// Build CA pool that trusts our client cert (from globalCerts.caFile).
+		clientCAPEM, err := os.ReadFile(globalCerts.caFile)
+		require.NoError(t, err)
+		clientCAPool := x509.NewCertPool()
+		require.True(t, clientCAPool.AppendCertsFromPEM(clientCAPEM))
+
+		serverTLS := &tls.Config{
+			Certificates: []tls.Certificate{serverCert},
+			ClientAuth:   tls.RequireAndVerifyClientCert,
+			ClientCAs:    clientCAPool,
+			MinVersion:   tls.VersionTLS12,
+		}
+		srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusOK)
+		}))
+		srv.TLS = serverTLS
+		srv.StartTLS()
+		t.Cleanup(srv.Close)
+
+		// Write the server CA PEM to a temp file so MTLSClient can trust it.
+		dir := t.TempDir()
+		serverCAFile := filepath.Join(dir, "server-ca.pem")
+		require.NoError(t, os.WriteFile(serverCAFile, serverCAPEM, 0600))
+
+		client, err := transport.NewMTLSClient(transport.MTLSClientConfig{
+			CertFile: globalCerts.certFile,
+			KeyFile:  globalCerts.keyFile,
+			CAFile:   serverCAFile,
+		})
+		require.NoError(t, err)
+
+		// This call exercises the GetClientCertificate callback in the actual TLS handshake.
+		resp, err := client.Get(srv.URL)
+		require.NoError(t, err)
+		defer resp.Body.Close()
+		assert.Equal(t, http.StatusOK, resp.StatusCode)
+	})
 }
 
 // generateServerCertWithCA creates a self-signed CA + server cert for httptest servers.
