@@ -11,6 +11,7 @@ import (
 	"github.com/flexgateway/flexgateway/internal/config"
 	"github.com/flexgateway/flexgateway/internal/domain"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -70,6 +71,9 @@ func TestMain(m *testing.M) {
 	}
 	poolCfg.MinConns = 2
 	poolCfg.MaxConns = 10
+	// AGE requires simple protocol — multi-statement SQL (LOAD; SET; SELECT)
+	// cannot be used with the extended/prepared statement protocol.
+	poolCfg.ConnConfig.DefaultQueryExecMode = pgx.QueryExecModeSimpleProtocol
 
 	testPool, err = pgxpool.NewWithConfig(ctx, poolCfg)
 	if err != nil {
