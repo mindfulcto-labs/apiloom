@@ -91,6 +91,15 @@ func (m *mockAttributionGraphReader) GetNeighbors(ctx context.Context, nodeID uu
 	return []domain.GraphNode{}, nil
 }
 
+// GetAllEdges is required by the GraphReader interface.
+// The mock returns an empty edge list since attribution tests don't exercise this method.
+func (m *mockAttributionGraphReader) GetAllEdges(_ context.Context, _ uuid.UUID) ([]domain.GraphEdge, error) {
+	if m.err != nil {
+		return nil, m.err
+	}
+	return []domain.GraphEdge{}, nil
+}
+
 // ---------------------------------------------------------------------------
 // Mock PromQuerier with per-node latency
 // ---------------------------------------------------------------------------

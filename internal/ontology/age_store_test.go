@@ -312,8 +312,9 @@ func TestBuildWrapSQL(t *testing.T) {
 	t.Parallel()
 
 	sql := buildWrapSQL("flexgateway_ontology", "MATCH (n) RETURN n", "(n agtype)")
-	assert.Contains(t, sql, "LOAD 'age'")
-	assert.Contains(t, sql, "ag_catalog")
+	// LOAD 'age' and SET search_path are executed separately by queryWithAGE/execWithAGE
+	// before the SELECT, so buildWrapSQL only contains the Cypher SELECT.
+	assert.NotContains(t, sql, "LOAD 'age'", "LOAD is handled by connection setup, not in SELECT SQL")
 	assert.Contains(t, sql, "cypher('flexgateway_ontology'")
 	assert.Contains(t, sql, "MATCH (n) RETURN n")
 	assert.Contains(t, sql, "(n agtype)")
@@ -410,28 +411,24 @@ func TestBuildImpactAnalysisCypher(t *testing.T) {
 		maxDepth      int
 		minConfidence float64
 		wantDepth     string
-		wantConf      string
 	}{
 		{
 			name:          "default depth 3 confidence 0.5",
 			maxDepth:      3,
 			minConfidence: 0.5,
-			wantDepth:     "[*1..3]",
-			wantConf:      "e.confidence >= 0.5",
+			wantDepth:     "[e*1..3]",
 		},
 		{
 			name:          "depth 1 confidence 0.9",
 			maxDepth:      1,
 			minConfidence: 0.9,
-			wantDepth:     "[*1..1]",
-			wantConf:      "e.confidence >= 0.9",
+			wantDepth:     "[e*1..1]",
 		},
 		{
 			name:          "depth 10 confidence 0",
 			maxDepth:      10,
 			minConfidence: 0.0,
-			wantDepth:     "[*1..10]",
-			wantConf:      "e.confidence >= 0",
+			wantDepth:     "[e*1..10]",
 		},
 	}
 
@@ -444,23 +441,20 @@ func TestBuildImpactAnalysisCypher(t *testing.T) {
 			assert.Contains(t, cypher, "->")
 			assert.Contains(t, cypher, "(affected)")
 
-			// Depth range
+			// Depth range uses variable-length edge list (AGE v1.5 syntax).
 			assert.Contains(t, cypher, tc.wantDepth)
-
-			// Confidence filter
-			assert.Contains(t, cypher, tc.wantConf)
 
 			// Org scoping
 			assert.Contains(t, cypher, "start.org_id = '11111111-2222-3333-4444-555555555555'")
 			assert.Contains(t, cypher, "affected.org_id = '11111111-2222-3333-4444-555555555555'")
 
-			// Ordering
-			assert.Contains(t, cypher, "ORDER BY length(p)")
+			// Ordering by depth
+			assert.Contains(t, cypher, "ORDER BY depth")
 
-			// Returns
+			// Returns affected node and edge list.
+			// Confidence post-filtering is done in Go (AGE v1.5 lacks ALL() predicate support).
 			assert.Contains(t, cypher, "RETURN DISTINCT affected")
-			assert.Contains(t, cypher, "relationships(p) as edges")
-			assert.Contains(t, cypher, "length(p) as depth")
+			assert.Contains(t, cypher, "toInteger(size(e)) as depth")
 		})
 	}
 }
@@ -480,9 +474,9 @@ func TestBuildDependencyGraphCypher(t *testing.T) {
 		maxDepth  int
 		wantDepth string
 	}{
-		{"depth 3", 3, "[*1..3]"},
-		{"depth 1", 1, "[*1..1]"},
-		{"depth 5", 5, "[*1..5]"},
+		{"depth 3", 3, "[e*1..3]"},
+		{"depth 1", 1, "[e*1..1]"},
+		{"depth 5", 5, "[e*1..5]"},
 	}
 
 	for _, tc := range tests {
@@ -494,17 +488,20 @@ func TestBuildDependencyGraphCypher(t *testing.T) {
 			assert.Contains(t, cypher, "<-")
 			assert.Contains(t, cypher, "(dependency)")
 
-			// Depth range
+			// Depth range uses variable-length edge list (AGE v1.5 syntax).
 			assert.Contains(t, cypher, tc.wantDepth)
 
 			// Org scoping
 			assert.Contains(t, cypher, "start.org_id = '11111111-2222-3333-4444-555555555555'")
 			assert.Contains(t, cypher, "dependency.org_id = '11111111-2222-3333-4444-555555555555'")
 
-			// Ordering
-			assert.Contains(t, cypher, "ORDER BY length(p)")
+			// Ordering by depth
+			assert.Contains(t, cypher, "ORDER BY depth")
 
-			// No confidence filter (dependency graph doesn't filter by confidence)
+			// Returns dependency node, edge list, and depth.
+			assert.Contains(t, cypher, "toInteger(size(e)) as depth")
+
+			// No confidence filter in cypher (dependency graph doesn't filter by confidence)
 			assert.NotContains(t, cypher, "confidence")
 		})
 	}
