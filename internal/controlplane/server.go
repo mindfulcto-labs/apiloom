@@ -25,12 +25,13 @@ import (
 // Server holds the control plane API dependencies and wires all handlers
 // into a single HTTP handler.
 type Server struct {
-	pool           *pgxpool.Pool
-	configStore    *config.ConfigStore
-	store          *Store
-	version        string
-	startTime      time.Time
-	billingHandler *BillingHandler
+	pool              *pgxpool.Pool
+	configStore       *config.ConfigStore
+	store             *Store
+	version           string
+	startTime         time.Time
+	billingHandler    *BillingHandler
+	mutationMiddleware func(http.Handler) http.Handler
 }
 
 // NewServer creates a control plane Server. The pool may be nil for testing
@@ -44,6 +45,10 @@ func NewServer(pool *pgxpool.Pool, version string, startTime time.Time) *Server 
 	if pool != nil {
 		s.configStore = config.NewConfigStore(pool)
 		s.store = NewStore(pool)
+		// Wire the mutation interceptor for immutable audit logging of config changes.
+		immutableLogger := audit.NewImmutableLogger(pool)
+		diffComputer := audit.NewDiffComputer()
+		s.mutationMiddleware = audit.NewMutationInterceptor(immutableLogger, diffComputer)
 	}
 	s.billingHandler = s.newBillingHandler()
 	return s
@@ -86,6 +91,11 @@ func (s *Server) Handler() http.Handler {
 		// All other endpoints require org context.
 		r.Group(func(r chi.Router) {
 			r.Use(OrgContextMiddleware)
+
+			// Mutation interceptor: audits all successful POST/PUT/PATCH/DELETE.
+			if s.mutationMiddleware != nil {
+				r.Use(s.mutationMiddleware)
+			}
 
 			// Status endpoint.
 			statusDB := s.newStatusDB()
