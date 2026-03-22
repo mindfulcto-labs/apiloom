@@ -1,0 +1,24 @@
+# OpenMeter meter configuration for FlexGateway
+meters:
+  - slug: api-requests
+    description: API request count per organization
+    eventType: api.request
+    aggregation: COUNT
+    groupBy:
+      api_id: $.api_id
+      method: $.method
+      status_code: $.status_code
+  - slug: api-tokens
+    description: Token usage per organization
+    eventType: api.request
+    aggregation: SUM
+    valueProperty: $.tokens_used
+    groupBy:
+      api_id: $.api_id
+  - slug: api-bytes
+    description: Bytes transferred per organization
+    eventType: api.request
+    aggregation: SUM
+    valueProperty: $.bytes_out
+    groupBy:
+      api_id: $.api_id
