@@ -10,7 +10,9 @@
     "lint": "next lint",
     "analyze": "ANALYZE=true next build",
     "test:e2e": "playwright test",
-    "test:e2e:ui": "playwright test --ui"
+    "test:e2e:ui": "playwright test --ui",
+    "seed": "npx tsx scripts/seed-demo-data.ts",
+    "seed:sandbox": "SANDBOX_MODE=true npx tsx scripts/seed-demo-data.ts"
   },
   "keywords": [],
   "author": "",
