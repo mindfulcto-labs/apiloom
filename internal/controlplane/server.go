@@ -107,6 +107,13 @@ func (s *Server) Handler() http.Handler {
 			// Plugin CRUD.
 			RegisterPluginRoutes(r, s.newPluginStore())
 
+			// Import (OpenAPI upload, preview, apply).
+			importHandler := s.newImportHandler()
+			r.Route("/import", func(r chi.Router) {
+				r.Post("/preview", importHandler.HandlePreview)
+				r.Post("/apply", importHandler.HandleApply)
+			})
+
 			// Billing endpoints (subscription, subscribe, portal).
 			if s.billingHandler != nil {
 				r.Route("/billing", s.billingHandler.Routes)
@@ -201,6 +208,14 @@ func (s *Server) newWebhookHandler() *WebhookHandler {
 		return NewWebhookHandler(webhook.NewStore(s.pool))
 	}
 	return NewWebhookHandler(&nopWebhookStore{})
+}
+
+// newImportHandler creates an ImportHandler wired to the route and backend config stores.
+func (s *Server) newImportHandler() *ImportHandler {
+	if s.configStore != nil {
+		return NewImportHandler(s.configStore, s.configStore)
+	}
+	return NewImportHandler(&nopRouteConfigStore{}, &nopBackendConfigStore{})
 }
 
 // newBillingHandler creates a BillingHandler wired to PlanStore and StripeClient.
