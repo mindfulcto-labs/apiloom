@@ -2,7 +2,7 @@ GATEWAY_URL ?= http://localhost:18080
 K6_VUS      ?= 100
 K6_DURATION ?= 30s
 
-.PHONY: bench-go bench-k6 bench-all bench-report
+.PHONY: bench-go bench-k6 bench-all bench-report bench-full bench-quick bench-rps
 
 ## Go microbenchmarks (proxy handler, block chain, route matching, JSON marshaling)
 bench-go:
@@ -35,3 +35,16 @@ bench-report:
 	@echo '```'
 	@echo ""
 	@echo "Generated: $$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+
+## RPS benchmark suite (100K+ target) — full run with 5 iterations
+bench-full:
+	cd .. && go test -bench='Benchmark(ProxyPassthrough|AuthRateLimit|AIProxy|SecurityBlock)' \
+		-benchmem -count=5 -timeout=10m ./benchmarks/... | tee benchmarks/results/rps-bench.txt
+
+## RPS benchmark suite — quick single-count run for CI
+bench-quick:
+	cd .. && go test -bench='Benchmark(ProxyPassthrough|AuthRateLimit|AIProxy|SecurityBlock)' \
+		-benchmem -count=1 -timeout=5m ./benchmarks/...
+
+## RPS benchmarks only (alias for bench-full)
+bench-rps: bench-full
