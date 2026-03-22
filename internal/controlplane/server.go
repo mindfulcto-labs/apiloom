@@ -151,7 +151,13 @@ func (s *Server) Handler() http.Handler {
 
 			// Partner and marketplace listing management.
 			partnerHandler := s.newPartnerHandler()
-			r.Route("/partners", partnerHandler.PartnerRoutes)
+			r.Route("/partners", func(r chi.Router) {
+				partnerHandler.PartnerRoutes(r)
+
+				// Revenue and payout endpoints nested under partners.
+				revenueHandler := s.newRevenueHandler()
+				revenueHandler.RevenueRoutes(r)
+			})
 			r.Route("/marketplace", partnerHandler.MarketplaceRoutes)
 
 			// Security status endpoint.
@@ -404,4 +410,10 @@ func (s *Server) newPartnerHandler() *PartnerHandler {
 		return NewPartnerHandler(marketplace.NewStore(s.pool))
 	}
 	return NewPartnerHandler(&nopMarketplaceStore{})
+}
+
+// newRevenueHandler creates a RevenueHandler with a nop service.
+// Production wiring will supply a real service backed by marketplace stores and Stripe.
+func (s *Server) newRevenueHandler() *RevenueHandler {
+	return NewRevenueHandler(&nopRevenueService{})
 }

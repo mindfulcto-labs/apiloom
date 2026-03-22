@@ -299,3 +299,22 @@ func (n *nopMarketplaceStore) UpdateListingStatus(_ context.Context, _ uuid.UUID
 func (n *nopMarketplaceStore) SearchListings(_ context.Context, _, _ string, _, _ int) ([]marketplace.Listing, error) {
 	return nil, nil
 }
+
+// nopRevenueService is a no-op RevenueService for testing.
+type nopRevenueService struct{}
+
+func (n *nopRevenueService) GetRevenueSummary(_ context.Context, _ uuid.UUID) (*marketplace.RevenueSummary, error) {
+	return &marketplace.RevenueSummary{}, nil
+}
+
+func (n *nopRevenueService) ListTransactions(_ context.Context, _ uuid.UUID, _, _ int) ([]marketplace.RevenueTransaction, error) {
+	return nil, nil
+}
+
+func (n *nopRevenueService) CreatePayout(_ context.Context, _ uuid.UUID, _ int64) (*marketplace.Payout, error) {
+	return &marketplace.Payout{}, nil
+}
+
+func (n *nopRevenueService) ListPayouts(_ context.Context, _ uuid.UUID, _, _ int) ([]marketplace.Payout, error) {
+	return nil, nil
+}
