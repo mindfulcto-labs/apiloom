@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 status: unknown
-stopped_at: Completed v02-04-01-PLAN.md (Config Version History)
-last_updated: "2026-03-22T00:34:40.938Z"
+stopped_at: Completed v02-04-02-PLAN.md
+last_updated: "2026-03-22T00:37:53.884Z"
 progress:
   total_phases: 6
   completed_phases: 6
@@ -21,11 +21,11 @@ v0.2.0 — Unified Control Plane
 Phase 4: MCP Server (In Progress)
 
 ## Progress
-Plan 1 of 4 complete | [=====_______________] 25%
+Plan 2 of 4 complete | [==========__________] 50%
 
 ## Last Session
-- **Timestamp:** 2026-03-22T00:33:11Z
-- **Stopped At:** Completed v02-04-01-PLAN.md (Config Version History)
+- **Timestamp:** 2026-03-22T00:36:07Z
+- **Stopped At:** Completed v02-04-02-PLAN.md
 
 ## Completed Phases (v0.2.0)
 - Phase 1: Multi-Tenancy Foundation (4 plans, complete)
@@ -84,6 +84,9 @@ Plan 1 of 4 complete | [=====_______________] 25%
 - Rollback is append-only: creates new version with old snapshot, never deletes history
 - Config version numbers auto-increment per org via COALESCE(MAX(version), 0) + 1 subquery
 - List endpoint strips snapshot JSONB for bandwidth, get endpoint returns full version
+- Webhook signing secrets generated server-side with crypto/rand (whsec_ prefix), shown once on creation
+- SSRF prevention blocks private IPs, localhost, and cloud metadata endpoints at webhook URL validation
+- Webhook emitter uses non-blocking buffered channel (256) -- drops events rather than blocking request handlers
 
 ## Blockers
 None
