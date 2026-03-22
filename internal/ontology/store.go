@@ -13,6 +13,7 @@ import (
 type GraphReader interface {
 	GetNode(ctx context.Context, nodeType domain.NodeType, nodeID uuid.UUID) (*domain.GraphNode, error)
 	GetNeighbors(ctx context.Context, nodeID uuid.UUID, edgeType domain.EdgeType) ([]domain.GraphNode, error)
+	GetAllEdges(ctx context.Context, nodeID uuid.UUID) ([]domain.GraphEdge, error)
 }
 
 // GraphWriter mutates the ontology graph.
@@ -26,6 +27,7 @@ type GraphWriter interface {
 type GraphAnalyzer interface {
 	ImpactAnalysis(ctx context.Context, nodeID uuid.UUID, maxDepth int, minConfidence float64) ([]domain.ImpactResult, error)
 	DependencyGraph(ctx context.Context, nodeID uuid.UUID, maxDepth int) ([]domain.DependencyResult, error)
+	SearchNodes(ctx context.Context, query string, types []domain.NodeType, limit int, offset int) ([]domain.GraphNode, error)
 }
 
 // GraphStore composes all graph operations. Consumers should depend on

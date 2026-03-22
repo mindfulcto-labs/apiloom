@@ -3,6 +3,7 @@ package ontology_test
 import (
 	"context"
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/flexgateway/flexgateway/internal/domain"
@@ -45,6 +46,45 @@ func (m *mockGraphStore) GetNeighbors(_ context.Context, nodeID uuid.UUID, _ dom
 	return result, nil
 }
 
+func (m *mockGraphStore) GetAllEdges(_ context.Context, nodeID uuid.UUID) ([]domain.GraphEdge, error) {
+	var result []domain.GraphEdge
+	for _, e := range m.edges {
+		if e.SourceID == nodeID || e.TargetID == nodeID {
+			result = append(result, e)
+		}
+	}
+	return result, nil
+}
+
+func (m *mockGraphStore) SearchNodes(_ context.Context, query string, types []domain.NodeType, limit int, offset int) ([]domain.GraphNode, error) {
+	typeSet := make(map[domain.NodeType]struct{}, len(types))
+	for _, t := range types {
+		typeSet[t] = struct{}{}
+	}
+
+	var result []domain.GraphNode
+	for _, n := range m.nodes {
+		if len(typeSet) > 0 {
+			if _, ok := typeSet[n.Type]; !ok {
+				continue
+			}
+		}
+		if query != "" && !strings.Contains(strings.ToLower(n.Name), strings.ToLower(query)) {
+			continue
+		}
+		result = append(result, *n)
+	}
+
+	if offset >= len(result) {
+		return []domain.GraphNode{}, nil
+	}
+	result = result[offset:]
+	if limit > 0 && len(result) > limit {
+		result = result[:limit]
+	}
+	return result, nil
+}
+
 func (m *mockGraphStore) UpsertNode(_ context.Context, node *domain.GraphNode) error {
 	m.nodes[node.ID] = node
 	return nil
@@ -61,12 +101,10 @@ func (m *mockGraphStore) DeleteNode(_ context.Context, _ domain.NodeType, nodeID
 }
 
 func (m *mockGraphStore) ImpactAnalysis(_ context.Context, nodeID uuid.UUID, maxDepth int, minConfidence float64) ([]domain.ImpactResult, error) {
-	// BFS forward traversal for mock.
 	return m.traverseForward(nodeID, maxDepth, minConfidence), nil
 }
 
 func (m *mockGraphStore) DependencyGraph(_ context.Context, nodeID uuid.UUID, maxDepth int) ([]domain.DependencyResult, error) {
-	// BFS backward traversal for mock.
 	return m.traverseBackward(nodeID, maxDepth), nil
 }
 
@@ -140,8 +178,6 @@ func (m *mockGraphStore) traverseBackward(startID uuid.UUID, maxDepth int) []dom
 	return results
 }
 
-// --- Test helpers ---
-
 func makeNode(id uuid.UUID, name string, nodeType domain.NodeType) *domain.GraphNode {
 	return &domain.GraphNode{
 		ID:   id,
@@ -160,7 +196,6 @@ func makeEdge(sourceID, targetID uuid.UUID, edgeType domain.EdgeType, confidence
 	}
 }
 
-// setupLinearGraph creates: A -> B -> C -> D
 func setupLinearGraph(store *mockGraphStore) (a, b, c, d uuid.UUID) {
 	a, b, c, d = uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	store.nodes[a] = makeNode(a, "service-a", domain.NodeTypeService)
@@ -175,8 +210,6 @@ func setupLinearGraph(store *mockGraphStore) (a, b, c, d uuid.UUID) {
 	return
 }
 
-// --- DependencyGraph tests ---
-
 func TestDependencyGraph_DirectDependencies(t *testing.T) {
 	store := newMockGraphStore()
 	_, b, c, _ := setupLinearGraph(store)
@@ -188,7 +221,6 @@ func TestDependencyGraph_DirectDependencies(t *testing.T) {
 	require.Len(t, result.Nodes, 2, "should have origin + 1 dependency")
 	require.Len(t, result.Edges, 1, "should have 1 edge")
 
-	// b -> c edge should be present.
 	assert.Equal(t, b, result.Edges[0].Source)
 	assert.Equal(t, c, result.Edges[0].Target)
 }
@@ -203,7 +235,6 @@ func TestDependencyGraph_ThreeHops(t *testing.T) {
 
 	require.Len(t, result.Nodes, 4, "should have origin + 3 upstream deps")
 
-	// Check node a is in result.
 	found := false
 	for _, n := range result.Nodes {
 		if n.ID == a {
@@ -222,7 +253,6 @@ func TestDependencyGraph_MaxDepthRespected(t *testing.T) {
 	result, err := svc.DependencyGraph(context.Background(), d, 2)
 	require.NoError(t, err)
 
-	// At depth 2 from D: C and B are reachable, A is not.
 	for _, n := range result.Nodes {
 		assert.NotEqual(t, a, n.ID, "node A should NOT be reachable at depth 2")
 	}
@@ -237,7 +267,36 @@ func TestDependencyGraph_NodeNotFound(t *testing.T) {
 	assert.ErrorIs(t, err, domain.ErrNotFound)
 }
 
-// --- ImpactAnalysis tests ---
+func TestDependencyGraphFiltered_ConfidenceFilter(t *testing.T) {
+	store := newMockGraphStore()
+	a := uuid.New()
+	b := uuid.New()
+	store.nodes[a] = makeNode(a, "node-a", domain.NodeTypeService)
+	store.nodes[b] = makeNode(b, "node-b", domain.NodeTypeRoute)
+	store.edges = append(store.edges, makeEdge(b, a, domain.EdgeTypeDependsOn, 0.3))
+
+	svc := ontology.NewGraphQueryService(store)
+	result, err := svc.DependencyGraphFiltered(context.Background(), a, 1, nil, 0.5)
+	require.NoError(t, err)
+	assert.Empty(t, result.Edges, "low confidence edge should be filtered")
+}
+
+func TestDependencyGraphFiltered_TypeFilter(t *testing.T) {
+	store := newMockGraphStore()
+	a := uuid.New()
+	b := uuid.New()
+	store.nodes[a] = makeNode(a, "node-a", domain.NodeTypeService)
+	store.nodes[b] = makeNode(b, "route-b", domain.NodeTypeRoute)
+	store.edges = append(store.edges, makeEdge(b, a, domain.EdgeTypeDependsOn, 0.9))
+
+	svc := ontology.NewGraphQueryService(store)
+	result, err := svc.DependencyGraphFiltered(context.Background(), a, 1, []domain.NodeType{domain.NodeTypeService}, 0.0)
+	require.NoError(t, err)
+
+	for _, n := range result.Nodes {
+		assert.Equal(t, "Service", n.Type, "only Service nodes should be in result")
+	}
+}
 
 func TestImpactAnalysis_DownstreamNodes(t *testing.T) {
 	store := newMockGraphStore()
@@ -247,10 +306,8 @@ func TestImpactAnalysis_DownstreamNodes(t *testing.T) {
 	result, err := svc.ImpactAnalysis(context.Background(), a)
 	require.NoError(t, err)
 
-	// A -> B -> C -> D, all impacted.
 	require.Len(t, result, 3, "should have 3 downstream nodes")
 
-	// Impact scores should decrease with depth.
 	for i := 1; i < len(result); i++ {
 		assert.LessOrEqual(t, result[i].ImpactScore, result[i-1].ImpactScore,
 			"impact score should decrease with distance")
@@ -282,7 +339,139 @@ func TestImpactAnalysis_ScoreCalculation(t *testing.T) {
 	}
 }
 
-// --- JSON serialization test ---
+func TestSearchNodes_EmptyQuery_ReturnsAll(t *testing.T) {
+	t.Parallel()
+	store := newMockGraphStore()
+	for i := 0; i < 3; i++ {
+		id := uuid.New()
+		store.nodes[id] = makeNode(id, "node-"+string(rune('a'+i)), domain.NodeTypeService)
+	}
+
+	svc := ontology.NewGraphQueryService(store)
+	resp, err := svc.SearchNodes(context.Background(), "", nil, 0.0, 20, "")
+	require.NoError(t, err)
+	assert.Len(t, resp.Data, 3)
+	assert.False(t, resp.HasMore)
+	assert.Empty(t, resp.NextCursor)
+}
+
+func TestSearchNodes_QueryFilter(t *testing.T) {
+	t.Parallel()
+	store := newMockGraphStore()
+	idA := uuid.New()
+	idB := uuid.New()
+	store.nodes[idA] = makeNode(idA, "payments-service", domain.NodeTypeService)
+	store.nodes[idB] = makeNode(idB, "auth-service", domain.NodeTypeService)
+
+	svc := ontology.NewGraphQueryService(store)
+	resp, err := svc.SearchNodes(context.Background(), "payments", nil, 0.0, 20, "")
+	require.NoError(t, err)
+	require.Len(t, resp.Data, 1)
+	assert.Equal(t, "payments-service", resp.Data[0].Label)
+}
+
+func TestSearchNodes_TypeFilter(t *testing.T) {
+	t.Parallel()
+	store := newMockGraphStore()
+	svcID := uuid.New()
+	routeID := uuid.New()
+	store.nodes[svcID] = makeNode(svcID, "svc", domain.NodeTypeService)
+	store.nodes[routeID] = makeNode(routeID, "route", domain.NodeTypeRoute)
+
+	svc := ontology.NewGraphQueryService(store)
+	resp, err := svc.SearchNodes(context.Background(), "", []domain.NodeType{domain.NodeTypeRoute}, 0.0, 20, "")
+	require.NoError(t, err)
+	require.Len(t, resp.Data, 1)
+	assert.Equal(t, "Route", resp.Data[0].Type)
+}
+
+func TestSearchNodes_NoResults(t *testing.T) {
+	t.Parallel()
+	store := newMockGraphStore()
+	id := uuid.New()
+	store.nodes[id] = makeNode(id, "alpha", domain.NodeTypeService)
+
+	svc := ontology.NewGraphQueryService(store)
+	resp, err := svc.SearchNodes(context.Background(), "zzzzz", nil, 0.0, 20, "")
+	require.NoError(t, err)
+	assert.Empty(t, resp.Data)
+	assert.False(t, resp.HasMore)
+}
+
+func TestSearchNodes_Pagination(t *testing.T) {
+	t.Parallel()
+	store := newMockGraphStore()
+	for i := 0; i < 5; i++ {
+		id := uuid.New()
+		store.nodes[id] = makeNode(id, "node-"+string(rune('a'+i)), domain.NodeTypeService)
+	}
+
+	svc := ontology.NewGraphQueryService(store)
+	resp1, err := svc.SearchNodes(context.Background(), "", nil, 0.0, 3, "")
+	require.NoError(t, err)
+	assert.Len(t, resp1.Data, 3)
+	assert.True(t, resp1.HasMore)
+	assert.NotEmpty(t, resp1.NextCursor)
+
+	resp2, err := svc.SearchNodes(context.Background(), "", nil, 0.0, 3, resp1.NextCursor)
+	require.NoError(t, err)
+	assert.Len(t, resp2.Data, 2)
+	assert.False(t, resp2.HasMore)
+}
+
+func TestGetNodeDetail_Found(t *testing.T) {
+	t.Parallel()
+	store := newMockGraphStore()
+	nodeID := uuid.New()
+	peerID := uuid.New()
+	store.nodes[nodeID] = makeNode(nodeID, "my-route", domain.NodeTypeRoute)
+	store.nodes[peerID] = makeNode(peerID, "my-consumer", domain.NodeTypeConsumer)
+	store.edges = append(store.edges, makeEdge(peerID, nodeID, domain.EdgeTypeConsumes, 0.9))
+
+	svc := ontology.NewGraphQueryService(store)
+	detail, err := svc.GetNodeDetail(context.Background(), nodeID)
+	require.NoError(t, err)
+
+	assert.Equal(t, nodeID, detail.ID)
+	assert.Equal(t, "Route", detail.Type)
+	assert.Equal(t, "my-route", detail.Label)
+	assert.NotEmpty(t, detail.Actions)
+	require.Len(t, detail.Edges, 1)
+	assert.Equal(t, "inbound", detail.Edges[0].Direction)
+	assert.Equal(t, peerID, detail.Edges[0].PeerID)
+}
+
+func TestGetNodeDetail_NotFound(t *testing.T) {
+	t.Parallel()
+	store := newMockGraphStore()
+	svc := ontology.NewGraphQueryService(store)
+
+	_, err := svc.GetNodeDetail(context.Background(), uuid.New())
+	require.Error(t, err)
+	assert.ErrorIs(t, err, domain.ErrNotFound)
+}
+
+func TestNodeTypeActions_RouteHasSixActions(t *testing.T) {
+	t.Parallel()
+	store := newMockGraphStore()
+	id := uuid.New()
+	store.nodes[id] = makeNode(id, "test-route", domain.NodeTypeRoute)
+	svc := ontology.NewGraphQueryService(store)
+	detail, err := svc.GetNodeDetail(context.Background(), id)
+	require.NoError(t, err)
+	assert.Len(t, detail.Actions, 6)
+}
+
+func TestNodeTypeActions_ConsumerHasFiveActions(t *testing.T) {
+	t.Parallel()
+	store := newMockGraphStore()
+	id := uuid.New()
+	store.nodes[id] = makeNode(id, "test-consumer", domain.NodeTypeConsumer)
+	svc := ontology.NewGraphQueryService(store)
+	detail, err := svc.GetNodeDetail(context.Background(), id)
+	require.NoError(t, err)
+	assert.Len(t, detail.Actions, 5)
+}
 
 func TestDependencyGraphResponse_JSON(t *testing.T) {
 	resp := ontology.GraphResponse{

@@ -33,6 +33,63 @@ func NewAGEStore(pool *pgxpool.Pool) *AGEStore {
 	}
 }
 
+// ageSetupSQL runs the AGE session setup on a connection.
+// Must be called once per acquired connection before issuing Cypher queries.
+const ageSetupSQL = `LOAD 'age'; SET search_path TO ag_catalog, "$user", public;`
+
+// queryWithAGE acquires a connection from the pool, runs the AGE session setup,
+// and then executes the given SELECT SQL (which must be a single Cypher SELECT).
+// The caller receives pgx.Rows and is responsible for closing them.
+//
+// Why not multi-statement SQL: pgx simple-protocol multi-statement queries return
+// results from only the first statement. AGE requires LOAD + SET search_path before
+// each Cypher SELECT, so we split them into separate Exec + Query calls on the same
+// connection to ensure the search_path is in effect when the SELECT runs.
+func (s *AGEStore) queryWithAGE(ctx context.Context, selectSQL string) (pgx.Rows, func(), error) {
+	conn, err := s.pool.Acquire(ctx)
+	if err != nil {
+		return nil, nil, fmt.Errorf("acquiring connection: %w", err)
+	}
+
+	// Set up AGE environment on this connection.
+	if _, err := conn.Exec(ctx, ageSetupSQL); err != nil {
+		conn.Release()
+		return nil, nil, fmt.Errorf("setting up AGE session: %w", err)
+	}
+
+	// Run the Cypher SELECT (single statement, so extended protocol works fine).
+	rows, err := conn.Query(ctx, selectSQL)
+	if err != nil {
+		conn.Release()
+		return nil, nil, fmt.Errorf("executing AGE query: %w", err)
+	}
+
+	release := func() {
+		rows.Close()
+		conn.Release()
+	}
+	return rows, release, nil
+}
+
+// execWithAGE acquires a connection from the pool, runs the AGE session setup,
+// and then executes the given command SQL (INSERT, MERGE, DELETE).
+func (s *AGEStore) execWithAGE(ctx context.Context, commandSQL string) error {
+	conn, err := s.pool.Acquire(ctx)
+	if err != nil {
+		return fmt.Errorf("acquiring connection: %w", err)
+	}
+	defer conn.Release()
+
+	if _, err := conn.Exec(ctx, ageSetupSQL); err != nil {
+		return fmt.Errorf("setting up AGE session: %w", err)
+	}
+
+	if _, err := conn.Exec(ctx, commandSQL); err != nil {
+		return err
+	}
+	return nil
+}
+
 // ---------------------------------------------------------------------------
 // GraphReader
 // ---------------------------------------------------------------------------
@@ -52,15 +109,21 @@ func (s *AGEStore) GetNode(ctx context.Context, nodeType domain.NodeType, nodeID
 	cypher := buildGetNodeCypher(label, nodeID, orgID)
 	sql := buildWrapSQL(s.graphName, cypher, "(n agtype)")
 
-	// Use simple query protocol: AGE's multi-statement SQL (LOAD; SET; SELECT)
-	// cannot be used with the extended/prepared statement protocol.
-	row := s.pool.QueryRow(ctx, sql, pgx.QueryExecModeSimpleProtocol)
-	var raw string
-	if err := row.Scan(&raw); err != nil {
-		if strings.Contains(err.Error(), "no rows") {
-			return nil, fmt.Errorf("getting node %s/%s: %w", nodeType, nodeID, domain.ErrNotFound)
-		}
+	rows, release, err := s.queryWithAGE(ctx, sql)
+	if err != nil {
 		return nil, fmt.Errorf("querying node: %w", err)
+	}
+	defer release()
+
+	var raw string
+	if !rows.Next() {
+		if err := rows.Err(); err != nil {
+			return nil, fmt.Errorf("querying node: %w", err)
+		}
+		return nil, fmt.Errorf("getting node %s/%s: %w", nodeType, nodeID, domain.ErrNotFound)
+	}
+	if err := rows.Scan(&raw); err != nil {
+		return nil, fmt.Errorf("scanning node: %w", err)
 	}
 
 	node, err := parseAgtypeNode(raw)
@@ -84,12 +147,11 @@ func (s *AGEStore) GetNeighbors(ctx context.Context, nodeID uuid.UUID, edgeType 
 	cypher := buildGetNeighborsCypher(nodeID, edgeType, orgID)
 	sql := buildWrapSQL(s.graphName, cypher, "(neighbor agtype)")
 
-	// Use simple query protocol for multi-statement AGE SQL.
-	rows, err := s.pool.Query(ctx, sql, pgx.QueryExecModeSimpleProtocol)
+	rows, release, err := s.queryWithAGE(ctx, sql)
 	if err != nil {
 		return nil, fmt.Errorf("querying neighbors: %w", err)
 	}
-	defer rows.Close()
+	defer release()
 
 	var result []domain.GraphNode
 	for rows.Next() {
@@ -113,6 +175,86 @@ func (s *AGEStore) GetNeighbors(ctx context.Context, nodeID uuid.UUID, edgeType 
 	return result, nil
 }
 
+// GetAllEdges returns all edges where nodeID is the source or the target.
+func (s *AGEStore) GetAllEdges(ctx context.Context, nodeID uuid.UUID) ([]domain.GraphEdge, error) {
+	orgID, err := config.OrgFromContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("getting org from context: %w", err)
+	}
+
+	cypher := fmt.Sprintf(
+		"MATCH (a)-[e]->(b) WHERE (a.entity_id = '%s' OR b.entity_id = '%s') AND e.org_id = '%s' RETURN e",
+		nodeID.String(), nodeID.String(), orgID.String(),
+	)
+	sql := buildWrapSQL(s.graphName, cypher, "(e agtype)")
+
+	rows, release, err := s.queryWithAGE(ctx, sql)
+	if err != nil {
+		return nil, fmt.Errorf("querying all edges: %w", err)
+	}
+	defer release()
+
+	var result []domain.GraphEdge
+	for rows.Next() {
+		var raw string
+		if err := rows.Scan(&raw); err != nil {
+			return nil, fmt.Errorf("scanning edge row: %w", err)
+		}
+		edge, err := parseAgtypeEdge(raw)
+		if err != nil {
+			return nil, fmt.Errorf("parsing edge: %w", err)
+		}
+		result = append(result, *edge)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterating edges: %w", err)
+	}
+
+	if result == nil {
+		result = []domain.GraphEdge{}
+	}
+	return result, nil
+}
+
+// SearchNodes returns graph nodes whose name contains the query string (case-insensitive).
+// Optionally filters by node types. Uses offset-based pagination internally.
+func (s *AGEStore) SearchNodes(ctx context.Context, query string, types []domain.NodeType, limit int, offset int) ([]domain.GraphNode, error) {
+	orgID, err := config.OrgFromContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("getting org from context: %w", err)
+	}
+
+	cypher := buildSearchNodesCypher(query, types, orgID, limit, offset)
+	sql := buildWrapSQL(s.graphName, cypher, "(n agtype)")
+
+	rows, release, err := s.queryWithAGE(ctx, sql)
+	if err != nil {
+		return nil, fmt.Errorf("querying search nodes: %w", err)
+	}
+	defer release()
+
+	var result []domain.GraphNode
+	for rows.Next() {
+		var raw string
+		if err := rows.Scan(&raw); err != nil {
+			return nil, fmt.Errorf("scanning search node row: %w", err)
+		}
+		node, err := parseAgtypeNode(raw)
+		if err != nil {
+			return nil, fmt.Errorf("parsing search node: %w", err)
+		}
+		result = append(result, *node)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterating search results: %w", err)
+	}
+
+	if result == nil {
+		result = []domain.GraphNode{}
+	}
+	return result, nil
+}
+
 // ---------------------------------------------------------------------------
 // GraphWriter
 // ---------------------------------------------------------------------------
@@ -127,8 +269,7 @@ func (s *AGEStore) UpsertNode(ctx context.Context, node *domain.GraphNode) error
 	cypher := buildUpsertNodeCypher(label, node)
 	sql := buildWrapSQL(s.graphName, cypher, "(n agtype)")
 
-	_, err := s.pool.Exec(ctx, sql)
-	if err != nil {
+	if err := s.execWithAGE(ctx, sql); err != nil {
 		return fmt.Errorf("upserting node: %w", err)
 	}
 	return nil
@@ -146,8 +287,7 @@ func (s *AGEStore) UpsertEdge(ctx context.Context, edge *domain.GraphEdge) error
 	cypher := buildUpsertEdgeCypher(edge)
 	sql := buildWrapSQL(s.graphName, cypher, "(e agtype)")
 
-	_, err := s.pool.Exec(ctx, sql)
-	if err != nil {
+	if err := s.execWithAGE(ctx, sql); err != nil {
 		return fmt.Errorf("upserting edge: %w", err)
 	}
 	return nil
@@ -168,8 +308,7 @@ func (s *AGEStore) DeleteNode(ctx context.Context, nodeType domain.NodeType, nod
 	cypher := buildDeleteNodeCypher(label, nodeID, orgID)
 	sql := buildWrapSQL(s.graphName, cypher, "(n agtype)")
 
-	_, err = s.pool.Exec(ctx, sql)
-	if err != nil {
+	if err := s.execWithAGE(ctx, sql); err != nil {
 		return fmt.Errorf("deleting node: %w", err)
 	}
 	return nil
@@ -191,12 +330,11 @@ func (s *AGEStore) ImpactAnalysis(ctx context.Context, nodeID uuid.UUID, maxDept
 	cypher := buildImpactAnalysisCypher(nodeID, orgID, depth, minConfidence)
 	sql := buildWrapSQL(s.graphName, cypher, "(affected agtype, edges agtype, depth agtype)")
 
-	// Use simple query protocol for multi-statement AGE SQL.
-	rows, err := s.pool.Query(ctx, sql, pgx.QueryExecModeSimpleProtocol)
+	rows, release, err := s.queryWithAGE(ctx, sql)
 	if err != nil {
 		return nil, fmt.Errorf("querying impact analysis: %w", err)
 	}
-	defer rows.Close()
+	defer release()
 
 	var results []domain.ImpactResult
 	for rows.Next() {
@@ -215,6 +353,11 @@ func (s *AGEStore) ImpactAnalysis(ctx context.Context, nodeID uuid.UUID, maxDept
 		d, err := parseAgtypeInt(rawDepth)
 		if err != nil {
 			return nil, fmt.Errorf("parsing impact depth: %w", err)
+		}
+		// AGE v1.5 does not support ALL() path predicates, so confidence
+		// filtering is applied here: skip paths where any edge is below threshold.
+		if minConfidence > 0 && !pathMeetsConfidence(edges, minConfidence) {
+			continue
 		}
 		results = append(results, domain.ImpactResult{
 			AffectedNode: *node,
@@ -243,12 +386,11 @@ func (s *AGEStore) DependencyGraph(ctx context.Context, nodeID uuid.UUID, maxDep
 	cypher := buildDependencyGraphCypher(nodeID, orgID, depth)
 	sql := buildWrapSQL(s.graphName, cypher, "(dependency agtype, edges agtype, depth agtype)")
 
-	// Use simple query protocol for multi-statement AGE SQL.
-	rows, err := s.pool.Query(ctx, sql, pgx.QueryExecModeSimpleProtocol)
+	rows, release, err := s.queryWithAGE(ctx, sql)
 	if err != nil {
 		return nil, fmt.Errorf("querying dependency graph: %w", err)
 	}
-	defer rows.Close()
+	defer release()
 
 	var results []domain.DependencyResult
 	for rows.Next() {
@@ -288,10 +430,12 @@ func (s *AGEStore) DependencyGraph(ctx context.Context, nodeID uuid.UUID, maxDep
 // Cypher query builders
 // ---------------------------------------------------------------------------
 
-// buildWrapSQL wraps a cypher query in the AGE SQL boilerplate.
+// buildWrapSQL wraps a Cypher query in the AGE SELECT boilerplate.
+// It does NOT include LOAD 'age' or SET search_path — those are run separately
+// by queryWithAGE / execWithAGE before this SQL is executed on the same connection.
 func buildWrapSQL(graphName, cypher, returnCols string) string {
 	return fmt.Sprintf(
-		`LOAD 'age'; SET search_path TO ag_catalog, "$user", public; SELECT * FROM cypher('%s', $$ %s $$) as %s;`,
+		`SELECT * FROM cypher('%s', $$ %s $$) as %s;`,
 		graphName, cypher, returnCols,
 	)
 }
@@ -354,31 +498,59 @@ func buildDeleteNodeCypher(label string, nodeID, orgID uuid.UUID) string {
 	)
 }
 
+// buildSearchNodesCypher builds the Cypher query for full-text node search.
+// Filters by org scope and optional node types. Case-insensitive name match.
+// AGE does not support parameterized queries in Cypher so values are inlined safely.
+func buildSearchNodesCypher(query string, types []domain.NodeType, orgID uuid.UUID, limit, offset int) string {
+	orgFilter := fmt.Sprintf("n.org_id = '%s'", orgID.String())
+
+	nameFilter := ""
+	if query != "" {
+		// toLower is a standard Cypher function available in AGE.
+		safe := sanitizeName(query)
+		nameFilter = fmt.Sprintf(" AND toLower(n.name) CONTAINS toLower('%s')", safe)
+	}
+
+	// Build MATCH clause: if type filters are provided, match one of the labels.
+	// AGE supports multi-label with OR using separate MATCH clauses unioned together.
+	// Simpler: match any node (:) and add a label-based WHERE filter.
+	// AGE label() function returns the label string.
+	labelFilter := ""
+	if len(types) > 0 {
+		labels := make([]string, 0, len(types))
+		for _, t := range types {
+			labels = append(labels, fmt.Sprintf("label(n) = '%s'", nodeTypeToLabel(t)))
+		}
+		labelFilter = " AND (" + strings.Join(labels, " OR ") + ")"
+	}
+
+	return fmt.Sprintf(
+		"MATCH (n) WHERE %s%s%s RETURN n ORDER BY n.name SKIP %d LIMIT %d",
+		orgFilter, nameFilter, labelFilter, offset, limit,
+	)
+}
+
 // ---------------------------------------------------------------------------
 // Traversal query builders
 // ---------------------------------------------------------------------------
 
-func buildImpactAnalysisCypher(nodeID, orgID uuid.UUID, maxDepth int, minConfidence float64) string {
-	// AGE does not support ALL(), relationships(), or length() on paths.
-	// Use explicit variable-length edge pattern with confidence filter on the edge.
-	if maxDepth <= 1 {
-		return fmt.Sprintf(
-			"MATCH (start {entity_id: '%s'})-[e]->(affected) WHERE start.org_id = '%s' AND affected.org_id = '%s' AND e.confidence >= %g RETURN DISTINCT affected, e, 1 as depth ORDER BY depth",
-			nodeID.String(), orgID.String(), orgID.String(), minConfidence,
-		)
-	}
-	// For multi-hop: match each hop depth separately and UNION.
-	// AGE supports variable-length paths but not path predicates.
+// buildImpactAnalysisCypher builds the Cypher query for downstream impact traversal.
+// AGE v1.5 does not support ALL() or relationships() path predicates.
+// Confidence filtering by minConfidence is performed in Go after fetching results
+// (see filterByMinConfidence). The cypher only filters by org scope and depth.
+// toInteger() wraps size(e) so the depth column is returned as an agtype integer.
+func buildImpactAnalysisCypher(nodeID, orgID uuid.UUID, maxDepth int, _ float64) string {
 	return fmt.Sprintf(
-		"MATCH (start {entity_id: '%s'})-[e*1..%d]->(affected) WHERE start.org_id = '%s' AND affected.org_id = '%s' RETURN DISTINCT affected, e, size(e) as depth ORDER BY depth",
+		"MATCH (start {entity_id: '%s'})-[e*1..%d]->(affected) WHERE start.org_id = '%s' AND affected.org_id = '%s' RETURN DISTINCT affected, e, toInteger(size(e)) as depth ORDER BY depth",
 		nodeID.String(), maxDepth, orgID.String(), orgID.String(),
 	)
 }
 
+// buildDependencyGraphCypher builds the Cypher query for upstream dependency traversal.
+// AGE v1.5: variable-length edge list `e`, toInteger(size(e)) for agtype-compatible depth.
 func buildDependencyGraphCypher(nodeID, orgID uuid.UUID, maxDepth int) string {
-	// AGE does not support relationships() or length() on paths.
 	return fmt.Sprintf(
-		"MATCH (start {entity_id: '%s'})<-[e*1..%d]-(dependency) WHERE start.org_id = '%s' AND dependency.org_id = '%s' RETURN DISTINCT dependency, e, size(e) as depth ORDER BY depth",
+		"MATCH (start {entity_id: '%s'})<-[e*1..%d]-(dependency) WHERE start.org_id = '%s' AND dependency.org_id = '%s' RETURN DISTINCT dependency, e, toInteger(size(e)) as depth ORDER BY depth",
 		nodeID.String(), maxDepth, orgID.String(), orgID.String(),
 	)
 }
@@ -688,4 +860,16 @@ func sanitizeCypherString(s string) string {
 	s = strings.ReplaceAll(s, "\\", "\\\\")
 	s = strings.ReplaceAll(s, "'", "\\'")
 	return s
+}
+
+// pathMeetsConfidence returns true if every edge in the path has confidence >= min.
+// Used to post-filter ImpactAnalysis results because AGE v1.5 does not support
+// ALL() path predicates in Cypher.
+func pathMeetsConfidence(edges []domain.GraphEdge, min float64) bool {
+	for _, e := range edges {
+		if e.Confidence < min {
+			return false
+		}
+	}
+	return true
 }
