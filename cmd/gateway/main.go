@@ -20,10 +20,13 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"golang.org/x/sync/errgroup"
 
+	"github.com/flexgateway/flexgateway/internal/block/schemafp"
+	"github.com/flexgateway/flexgateway/internal/block/tracecollector"
 	"github.com/flexgateway/flexgateway/internal/config"
 	"github.com/flexgateway/flexgateway/internal/domain"
 	"github.com/flexgateway/flexgateway/internal/gateway"
 	"github.com/flexgateway/flexgateway/internal/observability"
+	"github.com/flexgateway/flexgateway/internal/ontology"
 )
 
 var (
@@ -138,8 +141,27 @@ func run() error {
 		"metrics_path", cfg.metricsPath,
 	)
 
-	// Create block chain (empty for now, blocks added in future phases).
-	chain := gateway.NewBlockChain()
+	// --- Traffic observation pipeline setup ---
+
+	// Shared buffered channel bridging TraceCollector block and TraceWriter worker.
+	traceCh := tracecollector.NewChannel()
+
+	// TraceCollector captures every proxied request off the hot path.
+	traceBlock := tracecollector.NewWithChannel(
+		traceCh,
+		tracecollector.WithLogger(slog.Default()),
+	)
+
+	// SchemaFingerprintBlock computes SHA-256 structural fingerprints of JSON bodies.
+	fpStore := ontology.NewSchemaFingerprintStore(pool)
+	schemaFPBlock := schemafp.New(
+		fpStore,
+		schemafp.WithLogger(slog.Default()),
+	)
+
+	// Create block chain. TraceCollector and SchemaFingerprintBlock go first so they
+	// capture all traffic regardless of auth/ratelimit outcomes.
+	chain := gateway.NewBlockChain(traceBlock, schemaFPBlock)
 
 	// Create health handler.
 	healthHandler := gateway.NewHealthHandler(loader, pool)
@@ -188,6 +210,47 @@ func run() error {
 
 	slog.Info("gateway server listening", "addr", ln.Addr().String())
 
+	// --- Traffic pipeline background workers ---
+
+	// TraceWriter drains the channel and bulk-inserts into request_traces.
+	traceWriter := tracecollector.NewTraceWriter(
+		pool,
+		traceCh,
+		tracecollector.WithBatchSize(500),
+		tracecollector.WithFlushInterval(100*time.Millisecond),
+		tracecollector.WithWriterLogger(slog.Default()),
+	)
+
+	// WindowAggregator processes 1-minute windows of request_traces into
+	// consumer_profiles and relationships tables.
+	aggregator := ontology.NewWindowAggregator(
+		pool,
+		ontology.WithAggregatorInterval(parseDurationOrDefault("FLEXGW_AGGREGATOR_INTERVAL", 60*time.Second)),
+		ontology.WithAggregatorLogger(slog.Default()),
+	)
+
+	// TrafficPopulator reads relationships and upserts graph nodes/edges.
+	ageStore := ontology.NewAGEStore(pool)
+	populator := ontology.NewTrafficPopulator(
+		ageStore,
+		pool,
+		ontology.WithPopulatorInterval(parseDurationOrDefault("FLEXGW_POPULATOR_INTERVAL", 60*time.Second)),
+		ontology.WithPopulatorLogger(slog.Default()),
+	)
+
+	// ConfidenceDecayer applies exponential decay to stale traffic-inferred edges.
+	decayer := ontology.NewConfidenceDecayer(
+		pool,
+		ontology.WithDecayInterval(parseDurationOrDefault("FLEXGW_DECAY_INTERVAL", 6*time.Hour)),
+		ontology.WithDecayLogger(slog.Default()),
+	)
+
+	slog.Info("traffic observation pipeline configured",
+		"trace_channel_cap", 10_000,
+		"trace_batch_size", 500,
+		"trace_flush_interval", 100*time.Millisecond,
+	)
+
 	// Use errgroup for goroutine lifecycle.
 	g, gCtx := errgroup.WithContext(ctx)
 
@@ -210,6 +273,12 @@ func run() error {
 	g.Go(func() error {
 		return watcher.Run(gCtx)
 	})
+
+	// Traffic pipeline workers.
+	g.Go(func() error { return traceWriter.Run(gCtx) })
+	g.Go(func() error { return aggregator.Run(gCtx) })
+	g.Go(func() error { return populator.Run(gCtx) })
+	g.Go(func() error { return decayer.Run(gCtx) })
 
 	// HTTP server.
 	g.Go(func() error {
