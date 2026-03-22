@@ -1,6 +1,15 @@
 ---
 gsd_state_version: 1.0
-milestone: v0.6
+milestone: v0.1
+milestone_name: milestone
+status: unknown
+stopped_at: Completed v06-06-01-PLAN.md
+last_updated: "2026-03-22T17:14:52.364Z"
+progress:
+  total_phases: 10
+  completed_phases: 7
+  total_plans: 32
+  completed_plans: 31
 ---
 
 # Project State — Apiloom (formerly FlexGateway)
@@ -24,6 +33,8 @@ Phase 5: Settings UI
 - v06-03-01: Sliding Chat Panel with Graph/Query Integration -- COMPLETE (2026-03-22)
 - v06-04-01: Notification Center with Bell, Dropdown, Announcements -- COMPLETE (2026-03-22)
 - v06-05-01: Settings Page with JSON/Form Toggle -- COMPLETE (2026-03-22)
+- v06-06-01: Persona Routing Layout -- COMPLETE (2026-03-22)
+- v06-06-02: Sidebar Section Grouping -- COMPLETE (2026-03-22)
 
 ## Key Decisions
 - Rebrand: FlexGateway → Apiloom
@@ -45,6 +56,11 @@ Phase 5: Settings UI
 - Zustand store for settings state (consistent with auth-store and org-store patterns)
 - Per-section JSON editing rather than full-settings JSON blob
 - Form/JSON toggle in page header (global to all tabs)
+- Sidebar section grouping: Overview, API Management, Intelligence, Observability, Platform, System
+- Collapsed sidebar uses thin dividers instead of section labels
+- Active link style: bg-accent (not bg-primary/10) for shadcn consistency
+- Persona groups (internal/client/partner) as routing abstraction over individual roles
+- Settings page pre-existed from v06-05-01; v06-06-01 Task 2 added layout wrapper only
 
 ## Performance Metrics
 | Phase | Plan | Duration | Tasks | Files |
@@ -54,10 +70,12 @@ Phase 5: Settings UI
 | v06-03 | 01 | 3min | 2 | 6 |
 | v06-04 | 01 | 4min | 2 | 9 |
 | v06-05 | 01 | 5min | 3 | 7 |
+| v06-06 | 01 | 2min | 2 | 4 |
+| v06-06 | 02 | 2min | 2 | 3 |
 
 ## Last Session
-- **Stopped at:** Completed v06-05-01-PLAN.md
-- **Timestamp:** 2026-03-22T16:59:37Z
+- **Stopped at:** Completed v06-06-02-PLAN.md
+- **Timestamp:** 2026-03-22T17:13:42Z
 
 ## Blockers
 None — executing now
