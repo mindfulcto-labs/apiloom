@@ -417,3 +417,32 @@ Plans:
 | 21. Security Foundation | v0.7.0 | 0/5 | Planned | - |
 | 22. Zero Trust Infrastructure | v0.7.0 | 0/4 | Planned | - |
 | 23. Observability | v0.7.0 | 0/9 | Planned 2026-03-22 | - |
+
+### Phase 24: Platform Operations & Integrations
+**Goal**: The platform is self-operating with zero manual toil — CI/CD is fully automated, local dev is one command, backups are scheduled, the docs site is complete, Helm is production-grade, and Lego-brick integrations (OTel export, webhooks, Slack, PagerDuty, GitHub) snap in through config
+**Depends on**: Phases 21, 23 (security + observability foundation)
+**Requirements**: OPS-01, OPS-02, OPS-03, OPS-04, OPS-05, OPS-06, OPS-07, OPS-08, OPS-09, OPS-10, OPS-11, OPS-12, OPS-13, OPS-14, OPS-15, EXT-01, EXT-02, EXT-03, EXT-04, EXT-05
+**Success Criteria** (what must be TRUE):
+  1. `make dev` starts all 5 services (postgres, gateway, controlplane, portal, otel-collector) and seeds demo data
+  2. CI runs web lint/typecheck/build + benchmark regression gate + staging deploy on every merge to main
+  3. Release pipeline auto-generates changelog from conventional commits on git tag
+  4. /healthz returns real dependency status (postgres, AGE, plugins) — 200 healthy, 503 down
+  5. Control plane applies pending migrations on startup with no manual intervention
+  6. Helm chart includes HPA (2-10 replicas), Ingress with TLS, backup CronJob, liveness/readiness probes
+  7. Docs site has 10 pages including contributing, plugin dev, deployment, FAQ, Scalar API reference
+  8. OTel export config UI lets user connect to New Relic/Datadog/Grafana Cloud in under 60 seconds
+  9. All 4 integration blocks (otel-export, webhook, slack, pagerduty) registered and passing tests
+  10. GitHub integration posts PR comments on breaking API changes detected by oasdiff
+**Plans**: 8 plans
+
+Plans:
+- [ ] v07-14-01-PLAN.md — CI/CD extension (web checks, staging deploy, benchmark gate) + docker-compose OTel collector + .env.example + make dev
+- [ ] v07-14-02-PLAN.md — Auto-migrate on startup + real /healthz dependency probes + SIGHUP log reload + Helm backup CronJob
+- [ ] v07-14-03-PLAN.md — Docs site (contributing, plugin-dev, deployment, FAQ) + Scalar API reference embed + in-app help widget
+- [ ] v07-14-04-PLAN.md — Helm HPA + Ingress templates + complete seed data script (all personas, all route types)
+- [ ] v07-14-05-PLAN.md — OTel export block (async OTLP push) + Webhook delivery block (HMAC-signed, retry, delivery log)
+- [ ] v07-14-06-PLAN.md — Slack notification block (threshold alerts, flood control) + PagerDuty Events API v2 block
+- [ ] v07-14-07-PLAN.md — OTel collector export config REST API + UI (provider presets) + platform self-monitoring
+- [ ] v07-14-08-PLAN.md — GitHub webhook receiver (oasdiff breaking changes, PR comments) + integrations settings UI + signup page
+
+| 24. Platform Operations & Integrations | v0.7.0 | 0/8 | Planned 2026-03-22 | - |
