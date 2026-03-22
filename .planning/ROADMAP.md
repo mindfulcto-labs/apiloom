@@ -400,7 +400,7 @@ Plans:
 | 4. Notifications | v0.6.0 | 1/1 | Complete | 2026-03-22 |
 | 5. Settings UI | v0.6.0 | 1/1 | Complete | 2026-03-22 |
 | 6. Persona Entry Points | v0.6.0 | 2/2 | Complete | 2026-03-22 |
-| 7. Visual API Canvas | v0.6.0 | 2/2 | Complete | 2026-03-22 |
+| 7. Visual API Canvas | 4/4 | Complete   | 2026-03-22 | 2026-03-22 |
 | 8. Security Hardening | v0.6.0 | 2/2 | Complete | 2026-03-22 |
 | 9. Docs & Help + Rebrand | v0.6.0 | 2/2 | Complete | 2026-03-22 |
 | 10. Testing Pyramid | v0.6.0 | 2/2 | Complete | 2026-03-22 |

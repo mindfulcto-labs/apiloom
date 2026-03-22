@@ -2,10 +2,10 @@
 gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
-status: planning
-stopped_at: Completed v07-04-03-PLAN.md (Graph RAG Synthesizer + Unified Pipeline)
-last_updated: "2026-03-22T23:18:23.808Z"
-last_activity: 2026-03-22 — v0.7.0 roadmap created (Phases 11–23)
+status: completed
+stopped_at: Completed v07-05-06-PLAN.md (all 6 plans of v07-05-intelligence-features)
+last_updated: "2026-03-22T23:44:22.568Z"
+last_activity: "2026-03-22 — v07-04-graph-rag-core complete (Graph RAG Core: intent classifier, Cypher generator, RAG pipeline)"
 progress:
   total_phases: 24
   completed_phases: 7
@@ -97,6 +97,9 @@ Progress: [░░░░░░░░░░] 0% (0/13 v0.7.0 phases complete)
 - [Phase v07-01-ontology-core]: AGE v1.5 ALL() predicate unsupported — confidence filtering moved to Go post-query
 - [Phase v07-04-graph-rag-core]: RAG override check runs before metric classification — analytical questions with metric keywords route to Graph+RAG not metric SQL
 - [Phase v07-04-graph-rag-core]: IntelligenceResult in ontology package (not domain/) to avoid circular import with domain/graph.go
+- [Phase v07-05]: Migration 033/034 used instead of plan's 026/027 due to numbering conflicts with materialized views and traffic tables
+- [Phase v07-05]: correlation.go created in Plan 02 (not 03) because handler_intelligence.go depended on intelligence.CorrelationResult
+- [Phase v07-05]: Intelligence tab state stored in URL searchParams for shareable deep links
 
 ### Pending Todos
 
@@ -110,6 +113,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-22T23:18:15.165Z
-Stopped at: Completed v07-04-03-PLAN.md (Graph RAG Synthesizer + Unified Pipeline)
+Last session: 2026-03-22T23:44:11.972Z
+Stopped at: Completed v07-05-06-PLAN.md (all 6 plans of v07-05-intelligence-features)
 Resume file: None
