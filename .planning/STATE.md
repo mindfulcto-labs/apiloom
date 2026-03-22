@@ -18,20 +18,21 @@ progress:
 v0.2.0 — Unified Control Plane
 
 ## Current Phase
-Phase 4: MCP Server (In Progress)
+Phase 5: Client Experience (In Progress)
 
 ## Progress
-Plan 4 of 4 complete | [====================] 100%
+Plan 1 of 2 complete | [==========..........] 50%
 
 ## Last Session
-- **Timestamp:** 2026-03-22T00:47:26Z
-- **Stopped At:** Completed v02-04-04-PLAN.md
+- **Timestamp:** 2026-03-22T01:03:00Z
+- **Stopped At:** Completed v02-05-01-PLAN.md
 
 ## Completed Phases (v0.2.0)
 - Phase 1: Multi-Tenancy Foundation (4 plans, complete)
 - Phase 2: Design System Foundation (3 plans, complete)
 - Phase 3: Internal Portal (5/5 plans complete)
 - Phase 4: MCP Server (4/4 plans complete)
+- Phase 5: Client Experience (1/2 plans complete)
 
 ## Completed Milestones
 - v0.1.0 — Gateway Core (8 phases, 32 plans, all complete)
@@ -93,6 +94,10 @@ Plan 4 of 4 complete | [====================] 100%
 - Traffic stats and request logs synthesized from /api/v1/status until dedicated metrics endpoint ships
 - Config diff uses top-level JSON key comparison (added/removed/changed) without recursive diffing
 - FLEXGATEWAY_MCP_KEY env var provides API key fallback for fgctl mcp serve
+- Scalar loaded via next/dynamic ssr:false (requires browser APIs)
+- Client sidebar is separate component tree from internal portal sidebar
+- Login page detects client role and redirects to /catalog instead of /dashboard
+- 5 auth roles now: owner > admin > developer > viewer + client (client is separate portal)
 
 ## Blockers
 None
