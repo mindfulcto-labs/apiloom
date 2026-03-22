@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 status: planning
-stopped_at: Completed v07-11-05-PLAN.md (Config Mutation Audit Interceptor)
-last_updated: "2026-03-22T21:58:48.494Z"
+stopped_at: Completed v07-11-06-PLAN.md (Audit Log Export API)
+last_updated: "2026-03-22T22:06:22.409Z"
 last_activity: 2026-03-22 — v0.7.0 roadmap created (Phases 11–23)
 progress:
   total_phases: 23
@@ -69,6 +69,8 @@ Progress: [░░░░░░░░░░] 0% (0/13 v0.7.0 phases complete)
 - [Phase v07-11-security-foundation]: CapabilitySet fail-closed: private IPs and metadata endpoints always blocked regardless of declared hosts
 - [Phase v07-11-security-foundation]: Synchronous audit append in MutationInterceptor (not goroutine) — ensures atomic audit+response and avoids race conditions
 - [Phase v07-11-security-foundation]: MutationInterceptor MutationLogger interface for testability — ImmutableLogger and mock both satisfy it
+- [Phase v07-11-security-foundation]: NewTestExporter exported to allow cross-package handler tests without testcontainers
+- [Phase v07-11-security-foundation]: verifyResponse.entries_checked returns -1 for valid chains, brokenAt for broken chains
 
 ### Pending Todos
 
@@ -82,6 +84,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-22T21:58:48.492Z
-Stopped at: Completed v07-11-05-PLAN.md (Config Mutation Audit Interceptor)
+Last session: 2026-03-22T22:06:22.406Z
+Stopped at: Completed v07-11-06-PLAN.md (Audit Log Export API)
 Resume file: None
