@@ -1,17 +1,19 @@
 "use client"
 
-import { type ColumnDef } from "@tanstack/react-table"
-import { Users, Zap, AlertTriangle } from "lucide-react"
-
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import Link from "next/link"
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+  Route,
+  Users,
+  Zap,
+  AlertTriangle,
+  ArrowRight,
+  GitBranch,
+  Key,
+  Shield,
+  Settings,
+  Activity,
+} from "lucide-react"
+
 import {
   Card,
   CardContent,
@@ -19,34 +21,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet"
-import { toast } from "sonner"
-import { Label } from "@/components/ui/label"
-import {
-  DataTable,
-  DataTableColumnHeader,
-} from "@/components/ui/data-table"
 import { MetricCard } from "@/components/ui/metric-card"
-import { StatusIndicator } from "@/components/ui/status-indicator"
 import { LineChart, BarChart } from "@/components/ui/charts"
+import { useApiStatus } from "@/lib/api/hooks"
+import { useAuthStore } from "@/lib/stores/auth-store"
 
-// -- Mock data for Charts -----------------------------------------------------
+// ---------------------------------------------------------------------------
+// Mock data — TODO: Replace with real-time data from SSE in Plan 04
+// ---------------------------------------------------------------------------
 
 const mockTrafficData = [
   { day: "Mon", requests: 12400, errors: 45 },
@@ -58,317 +40,183 @@ const mockTrafficData = [
   { day: "Sun", requests: 8400, errors: 18 },
 ]
 
-// -- Mock data for DataTable --------------------------------------------------
-
-type Route = {
-  name: string
-  method: string
-  path: string
-  status: string
-  latency: string
-}
-
-const mockRoutes: Route[] = [
-  { name: "Get Users", method: "GET", path: "/api/users", status: "healthy", latency: "12ms" },
-  { name: "Create Order", method: "POST", path: "/api/orders", status: "healthy", latency: "45ms" },
-  { name: "Auth Token", method: "POST", path: "/api/auth/token", status: "degraded", latency: "230ms" },
-  { name: "Get Products", method: "GET", path: "/api/products", status: "healthy", latency: "18ms" },
-  { name: "Webhook", method: "POST", path: "/api/webhooks", status: "down", latency: "—" },
+const mockTopRoutes = [
+  { name: "user-service", requests: 45200 },
+  { name: "order-api", requests: 32100 },
+  { name: "auth-token", requests: 28700 },
+  { name: "product-catalog", requests: 19400 },
+  { name: "webhook-handler", requests: 12300 },
 ]
 
-const routeColumns: ColumnDef<Route>[] = [
-  {
-    accessorKey: "name",
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Name" />
-    ),
-  },
-  {
-    accessorKey: "method",
-    header: "Method",
-    cell: ({ row }) => (
-      <Badge variant="outline">{row.getValue("method")}</Badge>
-    ),
-  },
-  {
-    accessorKey: "path",
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Path" />
-    ),
-    cell: ({ row }) => (
-      <code className="font-mono text-xs">{row.getValue("path")}</code>
-    ),
-  },
-  {
-    accessorKey: "status",
-    header: "Status",
-  },
-  {
-    accessorKey: "latency",
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="P99 Latency" />
-    ),
-  },
+// TODO: Replace with real audit log data from API in Plan 04
+const mockActivity = [
+  { icon: GitBranch, text: "Route user-service created", time: "2m ago" },
+  { icon: Key, text: "Consumer acme-corp key rotated", time: "15m ago" },
+  { icon: Shield, text: "Plugin rate-limit enabled on order-api", time: "32m ago" },
+  { icon: Settings, text: "Backend payment-svc config updated", time: "1h ago" },
+  { icon: Users, text: "Consumer dev-team added", time: "2h ago" },
+  { icon: GitBranch, text: "Route webhook-handler updated", time: "3h ago" },
 ]
+
+// ---------------------------------------------------------------------------
+// Dashboard Page
+// ---------------------------------------------------------------------------
 
 export default function DashboardPage() {
+  const { routeCount, consumerCount, backendCount, isLoading } = useApiStatus()
+  const user = useAuthStore((s) => s.user)
+  const orgName = user?.currentOrg?.name ?? "FlexGateway"
+
   return (
-    <div className="min-h-screen bg-background p-8">
-      <div className="mx-auto max-w-4xl space-y-8">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">
-            FlexGateway Design System
-          </h1>
-          <p className="mt-2 text-muted-foreground">
-            Component preview — dark-first theme with #326CE5 accent
-          </p>
-        </div>
+    <div className="space-y-6">
+      {/* Page header */}
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
+        <p className="text-muted-foreground">{orgName} overview</p>
+      </div>
 
-        {/* Buttons */}
+      {/* Top row — 4 MetricCards */}
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <MetricCard
+          title="Total Routes"
+          value={isLoading ? "..." : routeCount}
+          icon={Route}
+          description="active routes"
+        />
+        <MetricCard
+          title="Total Consumers"
+          value={isLoading ? "..." : consumerCount}
+          icon={Users}
+          description="registered consumers"
+        />
+        {/* TODO: Connect to real-time SSE in Plan 04 */}
+        <MetricCard
+          title="Requests / sec"
+          value="1,247"
+          icon={Zap}
+          trend={{ value: 12.5, direction: "up" }}
+          description="Live"
+        />
+        <MetricCard
+          title="Error Rate"
+          value="0.34%"
+          icon={AlertTriangle}
+          trend={{ value: -0.12, direction: "down" }}
+          description="vs last hour"
+        />
+      </div>
+
+      {/* Middle row — Charts */}
+      <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Buttons</CardTitle>
-            <CardDescription>All button variants</CardDescription>
+            <CardTitle>Traffic (7d)</CardTitle>
+            <CardDescription>Requests and errors over the past week</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="flex flex-wrap gap-3">
-              <Button>Primary</Button>
-              <Button variant="secondary">Secondary</Button>
-              <Button variant="outline">Outline</Button>
-              <Button variant="ghost">Ghost</Button>
-              <Button variant="destructive">Destructive</Button>
-              <Button variant="ghost-destructive">Ghost Destructive</Button>
-              <Button variant="link">Link</Button>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Badges */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Badges</CardTitle>
-            <CardDescription>Status variants for gateway health states</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-wrap gap-3">
-              <Badge>Default</Badge>
-              <Badge variant="secondary">Secondary</Badge>
-              <Badge variant="outline">Outline</Badge>
-              <Badge variant="destructive">Destructive</Badge>
-              <Badge variant="success">Healthy</Badge>
-              <Badge variant="warning">Degraded</Badge>
-              <Badge variant="error">Down</Badge>
-              <Badge variant="info">Info</Badge>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Input & Select */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Form Controls</CardTitle>
-            <CardDescription>Input and select components</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="grid gap-2">
-                <Label htmlFor="api-name">API Name</Label>
-                <Input id="api-name" placeholder="Enter API name..." />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="env">Environment</Label>
-                <Select>
-                  <SelectTrigger id="env">
-                    <SelectValue placeholder="Select environment" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="production">Production</SelectItem>
-                    <SelectItem value="staging">Staging</SelectItem>
-                    <SelectItem value="development">Development</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Dialog & Sheet */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Overlays</CardTitle>
-            <CardDescription>Dialog and sheet components</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex gap-3">
-              <Dialog>
-                <DialogTrigger render={<Button variant="outline" />}>
-                  Open Dialog
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>Confirm Action</DialogTitle>
-                    <DialogDescription>
-                      This is a sample dialog for the FlexGateway portal.
-                    </DialogDescription>
-                  </DialogHeader>
-                  <div className="flex justify-end gap-2 pt-4">
-                    <Button variant="outline">Cancel</Button>
-                    <Button>Confirm</Button>
-                  </div>
-                </DialogContent>
-              </Dialog>
-
-              <Sheet>
-                <SheetTrigger render={<Button variant="outline" />}>
-                  Open Sheet
-                </SheetTrigger>
-                <SheetContent>
-                  <SheetHeader>
-                    <SheetTitle>API Details</SheetTitle>
-                    <SheetDescription>
-                      Slide-out panel for detailed views.
-                    </SheetDescription>
-                  </SheetHeader>
-                  <div className="py-4">
-                    <p className="text-sm text-muted-foreground">
-                      Sheet content goes here.
-                    </p>
-                  </div>
-                </SheetContent>
-              </Sheet>
-
-              <Button
-                variant="outline"
-                onClick={() => toast.success("Gateway deployed successfully")}
-              >
-                Show Toast
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Typography */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Typography</CardTitle>
-            <CardDescription>Inter + JetBrains Mono</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              <p className="text-foreground">
-                Body text in Inter — the quick brown fox jumps over the lazy dog.
-              </p>
-              <p className="text-muted-foreground">
-                Muted text for secondary information and descriptions.
-              </p>
-              <code className="rounded bg-muted px-2 py-1 font-mono text-sm text-foreground">
-                const gateway = new FlexGateway()
-              </code>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Metric Cards */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Metric Cards</CardTitle>
-            <CardDescription>Dashboard KPI display</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <MetricCard
-                title="Requests / sec"
-                value="12,847"
-                trend={{ value: 12.5, direction: "up" }}
-                description="vs last hour"
-                icon={Zap}
-              />
-              <MetricCard
-                title="Active Consumers"
-                value={342}
-                trend={{ value: -2.1, direction: "down" }}
-                description="vs yesterday"
-                icon={Users}
-              />
-              <MetricCard
-                title="Error Rate"
-                value="0.03%"
-                trend={{ value: 0, direction: "flat" }}
-                description="last 24h"
-                icon={AlertTriangle}
-              />
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Status Indicators */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Status Indicators</CardTitle>
-            <CardDescription>Health state display for routes and backends</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-wrap gap-6">
-              <StatusIndicator status="healthy" label="Healthy" />
-              <StatusIndicator status="degraded" label="Degraded" />
-              <StatusIndicator status="down" label="Down" />
-              <StatusIndicator status="unknown" label="Unknown" />
-              <StatusIndicator status="healthy" label="Small" size="sm" />
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* DataTable */}
-        <Card>
-          <CardHeader>
-            <CardTitle>DataTable</CardTitle>
-            <CardDescription>Sortable, filterable route list</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <DataTable
-              columns={routeColumns}
-              data={mockRoutes}
-              searchKey="name"
-              searchPlaceholder="Filter routes..."
+            {/* TODO: Connect to real traffic metrics in Plan 04 */}
+            <LineChart
+              data={mockTrafficData}
+              dataKeys={["requests", "errors"]}
+              xAxisKey="day"
+              height={250}
+              labels={{ requests: "Requests", errors: "Errors" }}
             />
           </CardContent>
         </Card>
 
-        {/* Charts */}
         <Card>
           <CardHeader>
-            <CardTitle>Charts</CardTitle>
-            <CardDescription>Line and bar chart variants with dark theme</CardDescription>
+            <CardTitle>Top Routes by Traffic</CardTitle>
+            <CardDescription>Most active routes this week</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid gap-6 lg:grid-cols-2">
-              <div>
-                <p className="mb-2 text-sm font-medium text-muted-foreground">
-                  Traffic (Line Chart)
-                </p>
-                <LineChart
-                  data={mockTrafficData}
-                  dataKeys={["requests", "errors"]}
-                  xAxisKey="day"
-                  height={250}
-                  labels={{ requests: "Requests", errors: "Errors" }}
-                />
-              </div>
-              <div>
-                <p className="mb-2 text-sm font-medium text-muted-foreground">
-                  Traffic (Bar Chart)
-                </p>
-                <BarChart
-                  data={mockTrafficData}
-                  dataKeys={["requests"]}
-                  xAxisKey="day"
-                  height={250}
-                  labels={{ requests: "Requests" }}
-                />
-              </div>
-            </div>
+            {/* TODO: Connect to real route traffic stats in Plan 04 */}
+            <BarChart
+              data={mockTopRoutes}
+              dataKeys={["requests"]}
+              xAxisKey="name"
+              height={250}
+              labels={{ requests: "Requests" }}
+            />
           </CardContent>
         </Card>
+      </div>
+
+      {/* Bottom row — Recent Activity */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Activity className="h-4 w-4" />
+            Recent Activity
+          </CardTitle>
+          <CardDescription>Latest changes across your gateway</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {mockActivity.map((item, i) => (
+              <div key={i} className="flex items-center gap-3">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted">
+                  <item.icon className="h-4 w-4 text-muted-foreground" />
+                </div>
+                <div className="flex-1 text-sm">{item.text}</div>
+                <div className="text-xs text-muted-foreground">{item.time}</div>
+              </div>
+            ))}
+          </div>
+          <div className="mt-4 border-t border-border pt-4">
+            <Link
+              href="/audit"
+              className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
+            >
+              View audit log
+              <ArrowRight className="h-3 w-3" />
+            </Link>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Quick Actions */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Link href="/routes" className="group">
+          <Card className="transition-colors group-hover:border-primary/50">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Route className="h-4 w-4" />
+                Manage Routes
+              </CardTitle>
+              <CardDescription>
+                Create, edit, and monitor gateway routes
+              </CardDescription>
+            </CardHeader>
+          </Card>
+        </Link>
+        <Link href="/consumers" className="group">
+          <Card className="transition-colors group-hover:border-primary/50">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Users className="h-4 w-4" />
+                Manage Consumers
+              </CardTitle>
+              <CardDescription>
+                Manage API consumers and their keys
+              </CardDescription>
+            </CardHeader>
+          </Card>
+        </Link>
+        <Link href="/traffic" className="group">
+          <Card className="transition-colors group-hover:border-primary/50">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Activity className="h-4 w-4" />
+                View Traffic
+              </CardTitle>
+              <CardDescription>
+                Monitor real-time API traffic and analytics
+              </CardDescription>
+            </CardHeader>
+          </Card>
+        </Link>
       </div>
     </div>
   )
