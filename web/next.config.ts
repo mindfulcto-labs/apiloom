@@ -13,15 +13,18 @@ const nextConfig: NextConfig = {
     optimizePackageImports: ["lucide-react", "recharts", "date-fns"],
   },
   async headers() {
+    const securityHeaders = [
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      { key: "X-Frame-Options", value: "DENY" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      ...(process.env.NODE_ENV !== "production"
+        ? [{ key: "X-Robots-Tag", value: "noindex" }]
+        : []),
+    ];
     return [
       {
         source: "/(.*)",
-        headers: [
-          // Block indexing in non-production environments
-          ...(process.env.NODE_ENV !== "production"
-            ? [{ key: "X-Robots-Tag", value: "noindex" }]
-            : []),
-        ],
+        headers: securityHeaders,
       },
     ];
   },
