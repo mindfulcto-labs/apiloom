@@ -21,17 +21,17 @@ v0.2.0 — Unified Control Plane
 Phase 4: MCP Server (In Progress)
 
 ## Progress
-Plan 3 of 4 complete | [===============_____] 75%
+Plan 4 of 4 complete | [====================] 100%
 
 ## Last Session
-- **Timestamp:** 2026-03-22T00:36:07Z
-- **Stopped At:** Completed v02-04-03-PLAN.md
+- **Timestamp:** 2026-03-22T00:47:26Z
+- **Stopped At:** Completed v02-04-04-PLAN.md
 
 ## Completed Phases (v0.2.0)
 - Phase 1: Multi-Tenancy Foundation (4 plans, complete)
 - Phase 2: Design System Foundation (3 plans, complete)
 - Phase 3: Internal Portal (5/5 plans complete)
-- Phase 4: MCP Server (3/4 plans complete)
+- Phase 4: MCP Server (4/4 plans complete)
 
 ## Completed Milestones
 - v0.1.0 — Gateway Core (8 phases, 32 plans, all complete)
@@ -90,6 +90,9 @@ Plan 3 of 4 complete | [===============_____] 75%
 - Newline-delimited JSON for MCP stdio transport (simpler than Content-Length framing)
 - MCP budget exceeded returns tool isError result (not JSON-RPC error) for clear client feedback
 - MCP search does client-side keyword filtering (no server-side search endpoint yet)
+- Traffic stats and request logs synthesized from /api/v1/status until dedicated metrics endpoint ships
+- Config diff uses top-level JSON key comparison (added/removed/changed) without recursive diffing
+- FLEXGATEWAY_MCP_KEY env var provides API key fallback for fgctl mcp serve
 
 ## Blockers
 None
