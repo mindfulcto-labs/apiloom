@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v0.2
 milestone_name: Unified Control Plane
 status: in-progress
-stopped_at: Completed v02-03-01-PLAN.md (API Client & Dashboard)
-last_updated: "2026-03-22T00:02:07.000Z"
+stopped_at: Completed v02-03-03-PLAN.md (Consumer Management Pages)
+last_updated: "2026-03-22T00:09:01.000Z"
 progress:
   total_phases: 6
   completed_phases: 6
   total_plans: 25
-  completed_plans: 25
+  completed_plans: 27
 ---
 
 # Project State — FlexGateway
@@ -21,16 +21,16 @@ v0.2.0 — Unified Control Plane
 Phase 3: Internal Portal (In Progress)
 
 ## Progress
-Plan 1 of 5 complete | [====                ] 20%
+Plan 3 of 5 complete | [============        ] 60%
 
 ## Last Session
-- **Timestamp:** 2026-03-22T00:02:07Z
-- **Stopped At:** Completed v02-03-01-PLAN.md (API Client & Dashboard)
+- **Timestamp:** 2026-03-22T00:09:01Z
+- **Stopped At:** Completed v02-03-03-PLAN.md (Consumer Management Pages)
 
 ## Completed Phases (v0.2.0)
 - Phase 1: Multi-Tenancy Foundation (4 plans, complete)
 - Phase 2: Design System Foundation (3 plans, complete)
-- Phase 3: Internal Portal (1/5 plans complete)
+- Phase 3: Internal Portal (3/5 plans complete)
 
 ## Completed Milestones
 - v0.1.0 — Gateway Core (8 phases, 32 plans, all complete)
@@ -68,6 +68,12 @@ Plan 1 of 5 complete | [====                ] 20%
 - API client reads Bearer token from Zustand auth store via getState() (non-reactive, per-request)
 - crudResource generic reduces boilerplate for 6 resource types with consistent list/get/create/update/delete
 - Mutation hooks invalidate both resource and status query keys for dashboard count consistency
+- createColumns factory pattern for DataTable column defs with edit/delete callbacks
+- Native HTML checkbox for row selection (no Checkbox component dependency needed)
+- DataTable enhanced with row selection support via onRowSelectionChange prop
+- date-fns added for relative time formatting (formatDistanceToNow) in consumer and key tables
+- ConsumerForm stores plan/team in metadata object fields matching existing API structure
+- One-time key display pattern: Dialog with readonly Input + Copy + warning, key never shown again after close
 
 ## Blockers
 None
