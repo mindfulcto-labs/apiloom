@@ -34,6 +34,12 @@ import type {
   ImportApplyResponse,
   ImportPreviewResponse,
   Insight,
+  NLActionExecuteRequest,
+  NLActionExecuteResponse,
+  NLQueryHistoryEntry,
+  NLQueryRequest,
+  NLQueryResponse,
+  NLSavedQuery,
   NotificationListParams,
   NotificationListResponse,
   PagedResponse,
@@ -344,6 +350,33 @@ export const apiClient = {
         method: "POST",
         body: JSON.stringify(data),
       }),
+  },
+
+  nl: {
+    // POST /api/proxy/nl/query
+    query: (req: NLQueryRequest) =>
+      request<NLQueryResponse>(buildUrl("/nl/query"), {
+        method: "POST",
+        body: JSON.stringify(req),
+      }),
+
+    // POST /api/proxy/nl/actions/execute
+    executeAction: (req: NLActionExecuteRequest) =>
+      request<NLActionExecuteResponse>(buildUrl("/nl/actions/execute"), {
+        method: "POST",
+        body: JSON.stringify(req),
+      }),
+
+    // POST /api/proxy/nl/queries/save
+    saveQuery: (req: { name: string; question: string }) =>
+      request<NLSavedQuery>(buildUrl("/nl/queries/save"), {
+        method: "POST",
+        body: JSON.stringify(req),
+      }),
+
+    // GET /api/proxy/nl/queries/history
+    history: () =>
+      request<NLQueryHistoryEntry[]>(buildUrl("/nl/queries/history")),
   },
 
   insights: {

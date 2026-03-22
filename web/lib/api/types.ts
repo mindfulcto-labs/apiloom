@@ -627,6 +627,66 @@ export interface Announcement {
   expires_at?: string
 }
 
+// --- Natural Language Interface ---
+
+export type NLActionType =
+  | "config_change"
+  | "key_rotation"
+  | "rate_limit_update"
+  | "consumer_suspend"
+  | "route_deploy"
+
+export type NLRiskLevel = "low" | "medium" | "high"
+
+export interface NLSuggestedAction {
+  id: string
+  label: string
+  action_type: NLActionType
+  payload: Record<string, unknown>
+  undo_payload: Record<string, unknown>
+  risk_level: NLRiskLevel
+}
+
+export interface NLQueryRequest {
+  question: string
+  context?: Record<string, string>
+  turn_id?: string // omit on first turn, set on follow-up
+}
+
+export interface NLQueryResponse {
+  answer: string
+  query_type: "graph" | "metric" | "hybrid"
+  confidence: number // 0.0 - 1.0
+  sources?: string[]
+  suggested_actions: NLSuggestedAction[]
+  turn_id: string // UUID to use in follow-up queries
+}
+
+export interface NLActionExecuteRequest {
+  action_id: string
+  payload: Record<string, unknown>
+}
+
+export interface NLActionExecuteResponse {
+  status: "queued" | "executed" | "failed"
+  action_id: string
+  message?: string
+}
+
+export interface NLQueryHistoryEntry {
+  id: string
+  question: string
+  answer: NLQueryResponse
+  created_at: string
+}
+
+export interface NLSavedQuery {
+  id: string
+  name: string
+  question: string
+  created_at: string
+}
+
 // --- Insights ---
 
 export interface Insight {
