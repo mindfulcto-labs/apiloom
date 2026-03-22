@@ -44,7 +44,7 @@ Plans:
 ### Phase 4: GitOps & Declarative
 **Goal:** fgctl plan, GitOps workflow, K8s CRDs, drift detection, Terraform provider.
 **Requirements:** GIT-4.1, GIT-4.2, GIT-4.3, GIT-4.4, GIT-4.5
-**Plans:** 3 plans
+**Plans:** 5/5 plans complete
 
 Plans:
 - [ ] v03-04-01-PLAN.md — fgctl plan (Terraform-style) + drift detection command (GIT-4.1, GIT-4.4)
