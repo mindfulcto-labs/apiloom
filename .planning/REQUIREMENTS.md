@@ -1,38 +1,38 @@
-# Requirements — FlexGateway v0.4.0 Intelligence & Agents
+# Requirements — FlexGateway v0.5.0 Ecosystem & Compliance
 
 Source: PRD-PLATFORM.md
 
-## Phase 1: Ontology Knowledge Graph (Weeks 1-4)
-- ONT-1.1: Apache AGE extension + graph schema [P0]
-- ONT-1.2: Auto-population from relationship observations [P0]
-- ONT-1.3: Auto-population from config changes [P0]
-- ONT-1.4: GraphStore interface [P0]
-- ONT-1.5: Impact analysis query [P0]
-- ONT-1.6: Dependency graph query [P0]
+## Phase 1: Security Hardening (Weeks 1-4)
+- SEC-1.1: OWASP API Security Top 10 coverage (automated checks) [P0]
+- SEC-1.2: DLP integration (Presidio PII detection, field-level masking) [P0]
+- SEC-1.3: Secret scanning in config/logs [P0]
+- SEC-1.4: Immutable audit log (append-only, cryptographically chained) [P0]
+- SEC-1.5: Vulnerability disclosure program setup [P1]
 
-## Phase 2: Intelligence Features (Weeks 3-6)
-- INT-2.1: Dependency graph visualization [P0]
-- INT-2.2: Impact analysis panel [P0]
-- INT-2.3: Latency attribution [P0]
-- INT-2.4: Cost attribution [P0]
-- INT-2.5: Drift detection [P1]
-- INT-2.6: Shadow API discovery [P1]
-- INT-2.7: Natural language queries [P1]
+## Phase 2: Compliance Framework (Weeks 3-6)
+- COM-2.1: SOC 2 Type I controls and policies [P0]
+- COM-2.2: GDPR data residency routing [P0]
+- COM-2.3: GDPR right to erasure (ontology-powered cascade delete) [P0]
+- COM-2.4: Compliance dashboard (control status, readiness scores) [P0]
+- COM-2.5: Encryption at rest for secrets (envelope encryption) [P0]
 
-## Phase 3: AI Agent Governance (Weeks 4-7)
-- AGT-3.1: Agent identity model [P0]
-- AGT-3.2: MCP gateway for agent access [P0]
-- AGT-3.3: Behavioral budgets per agent [P0]
-- AGT-3.4: Tool access scoping (OpenFGA) [P0]
-- AGT-3.5: Recursive call detection [P1]
-- AGT-3.6: Agent audit trail [P0]
+## Phase 3: Enterprise Identity (Weeks 4-7)
+- ENT-3.1: OIDC/SAML SSO for portal (via Zitadel) [P0]
+- ENT-3.2: SCIM provisioning [P1]
+- ENT-3.3: IP allowlisting per org [P0]
+- ENT-3.4: MFA enforcement per org policy [P1]
 
-## Phase 4: Anomaly Detection & Alerting (Weeks 5-8)
-- ANO-4.1: Traffic anomaly detection [P0]
-- ANO-4.2: Root cause via ontology [P0]
-- ANO-4.3: Alert channels [P0]
-- ANO-4.4: SLO definition [P1]
+## Phase 4: Partner Portal & Marketplace (Weeks 5-9)
+- MKT-4.1: Partner registration and onboarding [P0]
+- MKT-4.2: API product listing (partner publishes APIs) [P0]
+- MKT-4.3: Plugin marketplace (browse, install, rate, purchase) [P0]
+- MKT-4.4: Revenue sharing (85/15, 0% on first $100K lifetime) [P0]
+- MKT-4.5: Stripe Connect for partner payouts [P1]
+- MKT-4.6: Plugin security (gRPC-only marketplace, sandboxed) [P0]
 
-## Phase 5: Proactive Insights (Weeks 6-9)
-- PRO-5.1: Surface issues proactively [P1]
-- PRO-5.2: Notification preferences [P1]
+## Phase 5: Scale & Launch (Weeks 7-12)
+- SCL-5.1: Multi-cluster federation (control plane manages multiple data planes) [P1]
+- SCL-5.2: A2A protocol support [P2]
+- SCL-5.3: 100K+ RPS benchmark published [P0]
+- SCL-5.4: CNCF sandbox application prepared [P0]
+- SCL-5.5: Final documentation pass + launch blog update [P0]
