@@ -5,6 +5,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { Sidebar } from "./sidebar"
 import { Header } from "./header"
 import { ErrorBoundary } from "@/components/ui/error-boundary"
+import { ChatProvider } from "@/components/chat/chat-provider"
+import { ChatPanel } from "@/components/chat/chat-panel"
 import { useAuthStore } from "@/lib/stores/auth-store"
 import { useThemeStore } from "@/lib/stores/theme-store"
 
@@ -35,15 +37,18 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <div className="flex h-screen overflow-hidden bg-background">
-        <Sidebar />
-        <div className="flex flex-1 flex-col overflow-hidden">
-          <Header />
-          <main className="flex-1 overflow-y-auto p-6">
-            <ErrorBoundary>{children}</ErrorBoundary>
-          </main>
+      <ChatProvider>
+        <div className="flex h-screen overflow-hidden bg-background">
+          <Sidebar />
+          <div className="flex flex-1 flex-col overflow-hidden">
+            <Header />
+            <main className="flex-1 overflow-y-auto p-6">
+              <ErrorBoundary>{children}</ErrorBoundary>
+            </main>
+          </div>
+          <ChatPanel />
         </div>
-      </div>
+      </ChatProvider>
     </QueryClientProvider>
   )
 }
