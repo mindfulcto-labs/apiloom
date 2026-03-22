@@ -1,15 +1,15 @@
 ---
 gsd_state_version: 1.0
-milestone: v0.1
-milestone_name: milestone
-status: unknown
-stopped_at: Completed v02-02-03-PLAN.md (Portal Shell & Auth)
-last_updated: "2026-03-21T23:46:15.000Z"
+milestone: v0.2
+milestone_name: Unified Control Plane
+status: in-progress
+stopped_at: Completed v02-03-01-PLAN.md (API Client & Dashboard)
+last_updated: "2026-03-22T00:02:07.000Z"
 progress:
   total_phases: 6
   completed_phases: 6
-  total_plans: 24
-  completed_plans: 24
+  total_plans: 25
+  completed_plans: 25
 ---
 
 # Project State — FlexGateway
@@ -18,18 +18,19 @@ progress:
 v0.2.0 — Unified Control Plane
 
 ## Current Phase
-Phase 2: Design System Foundation (Complete)
+Phase 3: Internal Portal (In Progress)
 
 ## Progress
-Plan 3 of 3 complete | [====================] 100%
+Plan 1 of 5 complete | [====                ] 20%
 
 ## Last Session
-- **Timestamp:** 2026-03-21T23:46:15Z
-- **Stopped At:** Completed v02-02-03-PLAN.md (Portal Shell & Auth)
+- **Timestamp:** 2026-03-22T00:02:07Z
+- **Stopped At:** Completed v02-03-01-PLAN.md (API Client & Dashboard)
 
 ## Completed Phases (v0.2.0)
 - Phase 1: Multi-Tenancy Foundation (4 plans, complete)
 - Phase 2: Design System Foundation (3 plans, complete)
+- Phase 3: Internal Portal (1/5 plans complete)
 
 ## Completed Milestones
 - v0.1.0 — Gateway Core (8 phases, 32 plans, all complete)
@@ -64,6 +65,9 @@ Plan 3 of 3 complete | [====================] 100%
 - 4 auth roles: owner > admin > developer > viewer with ROLE_PERMISSIONS map
 - cmdk command palette with custom overlay (not Radix Dialog) for base-ui compatibility
 - Sidebar/theme state persisted to localStorage via Zustand persist middleware
+- API client reads Bearer token from Zustand auth store via getState() (non-reactive, per-request)
+- crudResource generic reduces boilerplate for 6 resource types with consistent list/get/create/update/delete
+- Mutation hooks invalidate both resource and status query keys for dashboard count consistency
 
 ## Blockers
 None
