@@ -1,6 +1,9 @@
 ---
 gsd_state_version: 1.0
 milestone: v0.4
+current_plan: 3 of 3 (done)
+stopped_at: Completed v04-01-ontology-03-PLAN.md
+last_updated: "2026-03-22T10:26:33Z"
 ---
 
 # Project State — FlexGateway
@@ -9,11 +12,11 @@ milestone: v0.4
 v0.4.0 — Intelligence & Agents
 
 ## Current Phase
-Phase 1: Ontology Knowledge Graph (Executing)
-Current Plan: 3 of 3
+Phase 1: Ontology Knowledge Graph (Complete)
+Current Plan: 3 of 3 (done)
 
 ## Progress
-[====================..........] Plan 2/3 complete
+[==============================] Plan 3/3 complete
 
 ## Completed Milestones
 - v0.1.0 — Gateway Core (8 phases, 32 plans)
@@ -32,10 +35,13 @@ Current Plan: 3 of 3
 - [v04-01-ontology-02] AGE cypher queries built via fmt.Sprintf with validated UUIDs (safe, AGE has limited parameterization)
 - [v04-01-ontology-02] agtype parsed by stripping ::vertex/::edge suffix then JSON unmarshaling
 - [v04-01-ontology-02] Edge properties store source_id/target_id/edge_id as domain UUIDs for round-trip fidelity
+- [v04-01-ontology-03] Used id > last_seen_id watermark for TrafficPopulator (relationships table lacks updated_at)
+- [v04-01-ontology-03] Package-local debouncer in ontology to avoid circular dependency with config
+- [v04-01-ontology-03] Config-declared edges get confidence 1.0; traffic-inferred edges get 0.5/0.7/0.9
 
 ## Last Session
-- **Stopped at:** Completed v04-01-ontology-02-PLAN.md
-- **Timestamp:** 2026-03-22T10:17:18Z
+- **Stopped at:** Completed v04-01-ontology-03-PLAN.md
+- **Timestamp:** 2026-03-22T10:24:56Z
 
 ## Blockers
 None
