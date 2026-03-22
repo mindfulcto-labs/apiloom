@@ -13,6 +13,7 @@ import (
 
 	"github.com/flexgateway/flexgateway/internal/config"
 	"github.com/flexgateway/flexgateway/internal/plugin"
+	"github.com/flexgateway/flexgateway/internal/webhook"
 )
 
 // Server holds the control plane API dependencies and wires all handlers
@@ -81,6 +82,10 @@ func (s *Server) Handler() http.Handler {
 		// Config version history and rollback.
 		configVersionHandler := s.newConfigVersionHandler()
 		r.Route("/config", configVersionHandler.Routes)
+
+		// Webhook endpoint management.
+		webhookHandler := s.newWebhookHandler()
+		r.Route("/webhooks", webhookHandler.Routes)
 
 		// Plugin CRUD.
 		RegisterPluginRoutes(r, s.newPluginStore())
@@ -165,4 +170,12 @@ func (s *Server) newConfigVersionHandler() *ConfigVersionHandler {
 		return NewConfigVersionHandler(s.store)
 	}
 	return NewConfigVersionHandler(&nopConfigVersionStore{})
+}
+
+// newWebhookHandler creates a WebhookHandler wired to the webhook store.
+func (s *Server) newWebhookHandler() *WebhookHandler {
+	if s.pool != nil {
+		return NewWebhookHandler(webhook.NewStore(s.pool))
+	}
+	return NewWebhookHandler(&nopWebhookStore{})
 }

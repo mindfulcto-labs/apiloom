@@ -11,6 +11,7 @@ import (
 
 	"github.com/flexgateway/flexgateway/internal/domain"
 	"github.com/flexgateway/flexgateway/internal/plugin"
+	"github.com/flexgateway/flexgateway/internal/webhook"
 )
 
 // poolStatusDB implements StatusDB using a pgxpool.Pool.
@@ -210,4 +211,23 @@ func (s *nopPluginStore) UpdateOrdering(_ context.Context, _ uuid.UUID, _ int) (
 }
 func (s *nopPluginStore) Delete(_ context.Context, _ uuid.UUID) error {
 	return fmt.Errorf("no database connection")
+}
+
+// nopWebhookStore is a no-op implementation for testing.
+type nopWebhookStore struct{}
+
+func (s *nopWebhookStore) CreateEndpoint(_ context.Context, _ *webhook.WebhookEndpoint) (*webhook.WebhookEndpoint, error) {
+	return nil, fmt.Errorf("no database connection")
+}
+func (s *nopWebhookStore) ListEndpoints(_ context.Context, _ uuid.UUID) ([]webhook.WebhookEndpoint, error) {
+	return []webhook.WebhookEndpoint{}, nil
+}
+func (s *nopWebhookStore) GetEndpoint(_ context.Context, _ uuid.UUID, _ uuid.UUID) (*webhook.WebhookEndpoint, error) {
+	return nil, fmt.Errorf("no database connection")
+}
+func (s *nopWebhookStore) DeleteEndpoint(_ context.Context, _ uuid.UUID, _ uuid.UUID) error {
+	return fmt.Errorf("no database connection")
+}
+func (s *nopWebhookStore) ListDeliveries(_ context.Context, _ uuid.UUID, _ uuid.UUID, _, _ int) ([]webhook.WebhookDelivery, error) {
+	return []webhook.WebhookDelivery{}, nil
 }
