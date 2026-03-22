@@ -151,6 +151,10 @@ func (s *Server) Handler() http.Handler {
 			partnerHandler := s.newPartnerHandler()
 			r.Route("/partners", partnerHandler.PartnerRoutes)
 			r.Route("/marketplace", partnerHandler.MarketplaceRoutes)
+
+			// Security status endpoint.
+			securityHandler := s.newSecurityHandler()
+			securityHandler.Routes(r)
 		})
 	})
 
@@ -353,6 +357,12 @@ func (s *Server) newBillingHandler() *BillingHandler {
 	// Production wiring will pass real keys from config.
 	stripeClient := billing.NewStripeClient("", "", nil)
 	return NewBillingHandler(planStore, stripeClient)
+}
+
+// newSecurityHandler creates a SecurityHandler with a static provider.
+// Production wiring will use a live provider backed by config and audit stores.
+func (s *Server) newSecurityHandler() *SecurityHandler {
+	return NewSecurityHandler(&staticSecurityProvider{})
 }
 
 // newPartnerHandler creates a PartnerHandler wired to the marketplace store.
