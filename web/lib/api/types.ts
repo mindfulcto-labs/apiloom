@@ -427,3 +427,49 @@ export interface PromoteResponse {
   backends_created: number
   backends_updated: number
 }
+
+// --- API Version ---
+
+export interface APIVersion {
+  id: string
+  route_id: string
+  version_tag: string
+  config: Record<string, unknown>
+  changelog: string
+  is_breaking: boolean
+  created_at: string
+  created_by: string
+}
+
+export interface ConfigDiff {
+  added: string[]
+  removed: string[]
+  changed: { field: string; old_value: string; new_value: string }[]
+}
+
+export interface DiffResponse {
+  diff: ConfigDiff
+  migration_notes: string[]
+  is_breaking: boolean
+}
+
+export interface CreateVersionRequest {
+  version_tag: string
+  config?: Record<string, unknown>
+  changelog?: string
+  created_by?: string
+}
+
+export interface CanaryConfig {
+  route_id: string
+  primary_version_id: string
+  canary_version_id: string
+  canary_weight: number
+  created_at: string
+  updated_at: string
+}
+
+export interface SetCanaryRequest {
+  canary_version_id: string
+  weight: number
+}

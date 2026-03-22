@@ -4,8 +4,10 @@ import type {
   AIModelListResponse,
   APIKeyCreateResponse,
   APIKeyListResponse,
+  APIVersion,
   Backend,
   BackendListResponse,
+  CanaryConfig,
   Consumer,
   ConsumerListResponse,
   CreateAIModelRequest,
@@ -14,6 +16,8 @@ import type {
   CreateEnvironmentRequest,
   CreateRouteRequest,
   CreateTokenBudgetRequest,
+  CreateVersionRequest,
+  DiffResponse,
   Environment,
   ImportApplyRequest,
   ImportApplyResponse,
@@ -23,6 +27,7 @@ import type {
   PromoteResponse,
   Route,
   RouteListResponse,
+  SetCanaryRequest,
   StatusResponse,
   TokenBudget,
   TokenBudgetListResponse,
@@ -199,6 +204,32 @@ export const apiClient = {
         method: "POST",
         body: JSON.stringify({ target_environment_id: targetId }),
       }),
+  },
+
+  versions: {
+    list: (routeId: string) =>
+      request<APIVersion[]>(buildUrl(`/routes/${routeId}/versions`)),
+    create: (routeId: string, data: CreateVersionRequest) =>
+      request<APIVersion>(buildUrl(`/routes/${routeId}/versions`), {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+    diff: (routeId: string, vid: string, compareTo: string) =>
+      request<DiffResponse>(
+        buildUrl(`/routes/${routeId}/versions/${vid}/diff?compare_to=${compareTo}`)
+      ),
+  },
+
+  canary: {
+    get: (routeId: string) =>
+      request<CanaryConfig | null>(buildUrl(`/routes/${routeId}/canary`)),
+    set: (routeId: string, data: SetCanaryRequest) =>
+      request<CanaryConfig>(buildUrl(`/routes/${routeId}/canary`), {
+        method: "PUT",
+        body: JSON.stringify(data),
+      }),
+    clear: (routeId: string) =>
+      request<void>(buildUrl(`/routes/${routeId}/canary`), { method: "DELETE" }),
   },
 
   import: {

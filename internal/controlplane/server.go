@@ -82,7 +82,14 @@ func (s *Server) Handler() http.Handler {
 
 			// Route CRUD.
 			routeHandler := s.newRouteHandler()
-			r.Route("/routes", routeHandler.Routes)
+			r.Route("/routes", func(r chi.Router) {
+				routeHandler.Routes(r)
+
+				// API version history + canary config (nested under route).
+				apiVersionHandler := s.newAPIVersionHandler()
+				r.Route("/{id}/versions", apiVersionHandler.Routes)
+				r.Route("/{id}/canary", apiVersionHandler.CanaryRoutes)
+			})
 
 			// Backend CRUD.
 			backendHandler := s.newBackendHandler()
@@ -220,6 +227,14 @@ func (s *Server) newEnvironmentHandler() *EnvironmentHandler {
 		return NewEnvironmentHandler(s.store)
 	}
 	return NewEnvironmentHandler(&nopEnvironmentStore{})
+}
+
+// newAPIVersionHandler creates an APIVersionHandler wired to the store.
+func (s *Server) newAPIVersionHandler() *APIVersionHandler {
+	if s.store != nil {
+		return NewAPIVersionHandler(s.store)
+	}
+	return NewAPIVersionHandler(&nopAPIVersionStore{})
 }
 
 // newImportHandler creates an ImportHandler wired to the route and backend config stores.

@@ -10,8 +10,10 @@ import type {
   AIModelListResponse,
   APIKeyCreateResponse,
   APIKeyListResponse,
+  APIVersion,
   Backend,
   BackendListResponse,
+  CanaryConfig,
   Consumer,
   ConsumerListResponse,
   CreateAIModelRequest,
@@ -20,6 +22,8 @@ import type {
   CreateEnvironmentRequest,
   CreateRouteRequest,
   CreateTokenBudgetRequest,
+  CreateVersionRequest,
+  DiffResponse,
   Environment,
   ImportApplyRequest,
   ImportApplyResponse,
@@ -28,6 +32,7 @@ import type {
   PromoteResponse,
   Route,
   RouteListResponse,
+  SetCanaryRequest,
   StatusResponse,
   TokenBudget,
   TokenBudgetListResponse,
@@ -425,6 +430,68 @@ export function usePromoteEnvironment() {
       apiClient.environments.promote(sourceId, targetId),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["environments"] })
+    },
+  })
+}
+
+// ---------------------------------------------------------------------------
+// API Versions
+// ---------------------------------------------------------------------------
+
+export function useRouteVersions(routeId: string | undefined) {
+  return useQuery<APIVersion[], ApiError>({
+    queryKey: ["routes", routeId, "versions"],
+    queryFn: () => apiClient.versions.list(routeId!),
+    enabled: !!routeId,
+  })
+}
+
+export function useCreateVersion(routeId: string) {
+  const qc = useQueryClient()
+  return useMutation<APIVersion, ApiError, CreateVersionRequest>({
+    mutationFn: (data) => apiClient.versions.create(routeId, data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["routes", routeId, "versions"] })
+    },
+  })
+}
+
+export function useVersionDiff(routeId: string, vid: string, compareTo: string) {
+  return useQuery<DiffResponse, ApiError>({
+    queryKey: ["routes", routeId, "versions", vid, "diff", compareTo],
+    queryFn: () => apiClient.versions.diff(routeId, vid, compareTo),
+    enabled: !!vid && !!compareTo,
+  })
+}
+
+// ---------------------------------------------------------------------------
+// Canary
+// ---------------------------------------------------------------------------
+
+export function useCanaryConfig(routeId: string | undefined) {
+  return useQuery<CanaryConfig | null, ApiError>({
+    queryKey: ["routes", routeId, "canary"],
+    queryFn: () => apiClient.canary.get(routeId!),
+    enabled: !!routeId,
+  })
+}
+
+export function useSetCanary(routeId: string) {
+  const qc = useQueryClient()
+  return useMutation<CanaryConfig, ApiError, SetCanaryRequest>({
+    mutationFn: (data) => apiClient.canary.set(routeId, data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["routes", routeId, "canary"] })
+    },
+  })
+}
+
+export function useClearCanary(routeId: string) {
+  const qc = useQueryClient()
+  return useMutation<void, ApiError, void>({
+    mutationFn: () => apiClient.canary.clear(routeId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["routes", routeId, "canary"] })
     },
   })
 }
