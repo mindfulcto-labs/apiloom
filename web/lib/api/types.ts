@@ -263,3 +263,61 @@ export interface ClientAPIKey {
   created_at: string
   last_used_at?: string
 }
+
+// --- Webhook ---
+
+export interface ClientWebhookEndpoint {
+  id: string
+  url: string
+  secret?: string // only present on creation
+  events: string[]
+  description: string
+  active: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface ClientWebhookDelivery {
+  id: string
+  endpoint_id: string
+  event: string
+  status: "pending" | "success" | "failed"
+  response_code?: number
+  latency_ms: number
+  attempts: number
+  max_attempts: number
+  last_attempted_at?: string
+  created_at: string
+}
+
+// --- Organization ---
+
+export interface Organization {
+  id: string
+  name: string
+  slug: string
+  billing_email: string
+  logo_url?: string
+  accent_color?: string
+  created_at: string
+  updated_at: string
+}
+
+export interface Team {
+  id: string
+  org_id: string
+  name: string
+  description: string
+  created_at: string
+}
+
+export interface OrgMember {
+  id: string
+  org_id: string
+  email: string
+  name: string
+  role: "owner" | "admin" | "member"
+  status: "active" | "invited"
+  invited_at: string
+  joined_at?: string
+}
