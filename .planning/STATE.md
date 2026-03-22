@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
-current_plan: 1 of 1
-status: phase-complete
-stopped_at: Completed v04-05-01-PLAN.md
-last_updated: "2026-03-22T11:25:08Z"
+current_plan: 1 of 2
+status: in-progress
+stopped_at: Completed v04-04-01-PLAN.md
+last_updated: "2026-03-22T11:34:08Z"
 progress:
   total_phases: 6
   completed_phases: 6
-  total_plans: 25
-  completed_plans: 25
+  total_plans: 26
+  completed_plans: 26
 ---
 
 # Project State — FlexGateway
@@ -19,11 +19,11 @@ progress:
 v0.4.0 — Intelligence & Agents
 
 ## Current Phase
-Phase 5: Proactive Insights
-Current Plan: 1 of 1
+Phase 4: Anomaly Detection
+Current Plan: 1 of 2
 
 ## Progress
-[==============================] Plan 1/1 complete
+[===============               ] Plan 1/2 complete
 
 ## Completed Milestones
 - v0.1.0 — Gateway Core (8 phases, 32 plans)
@@ -73,10 +73,15 @@ Current Plan: 1 of 1
 - [v04-05-01] Rules return empty slice when data source unavailable (graceful degradation, not error)
 - [v04-05-01] Insights always persisted; notification preferences only control alert delivery
 - [v04-05-01] Option pattern for engine configuration (WithRules, WithInterval)
+- [v04-04-01] Kind/Filter/Store naming to avoid anomaly.AnomalyType stutter per revive linter
+- [v04-04-01] Separate PromQuerier in anomaly package with QueryInstant/QueryStats (different from attribution PromQuerier)
+- [v04-04-01] Separate GraphQuerier with GetUpstream for root cause traversal (narrower than ontology.GraphReader)
+- [v04-04-01] z-score thresholds: 2/3/4/5 sigma for low/medium/high/critical severity
+- [v04-04-01] Max 10 hop traversal depth with visited set for cycle detection
 
 ## Last Session
-- **Stopped at:** Completed v04-05-01-PLAN.md
-- **Timestamp:** 2026-03-22T11:25:08Z
+- **Stopped at:** Completed v04-04-01-PLAN.md
+- **Timestamp:** 2026-03-22T11:34:08Z
 
 ## Blockers
 None
