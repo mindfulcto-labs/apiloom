@@ -180,7 +180,12 @@ Plans:
   2. Deterministic Cypher generation resolves at least 80% of structured queries without calling an LLM
   3. Semantic metric catalog is defined with descriptions, units, and dimensions for all platform metrics
   4. Graph RAG pipeline synthesizes answers for ambiguous queries using an LLM grounded in ontology context and metric data
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] v07-04-01-PLAN.md — Three-way intent classifier (graph/metric/hybrid) + structured metric catalog (12 metrics)
+- [ ] v07-04-02-PLAN.md — Deterministic Cypher generator (15+ patterns), GraphStore+ExecuteCypher, pgvector migration
+- [ ] v07-04-03-PLAN.md — Graph RAG synthesizer + unified IntelligencePipeline + backward-compat nlquery update
 
 ### Phase 15: Intelligence Features
 **Goal**: The platform can answer "what breaks if I deprecate X?", "why is X slow?", and "what does API X cost?" and proactively surface actionable insights — all within 2 seconds
