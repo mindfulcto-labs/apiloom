@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 status: unknown
-stopped_at: Completed v02-04-03-PLAN.md
-last_updated: "2026-03-22T00:44:57.066Z"
+stopped_at: Completed v02-05-02-PLAN.md
+last_updated: "2026-03-22T01:12:10.597Z"
 progress:
   total_phases: 6
   completed_phases: 6
@@ -18,21 +18,21 @@ progress:
 v0.2.0 — Unified Control Plane
 
 ## Current Phase
-Phase 5: Client Experience (In Progress)
+Phase 5: Client Experience (Complete)
 
 ## Progress
-Plan 1 of 2 complete | [==========..........] 50%
+Plan 2 of 2 complete | [====================] 100%
 
 ## Last Session
 - **Timestamp:** 2026-03-22T01:03:00Z
-- **Stopped At:** Completed v02-05-01-PLAN.md
+- **Stopped At:** Completed v02-05-02-PLAN.md
 
 ## Completed Phases (v0.2.0)
 - Phase 1: Multi-Tenancy Foundation (4 plans, complete)
 - Phase 2: Design System Foundation (3 plans, complete)
 - Phase 3: Internal Portal (5/5 plans complete)
 - Phase 4: MCP Server (4/4 plans complete)
-- Phase 5: Client Experience (1/2 plans complete)
+- Phase 5: Client Experience (2/2 plans complete)
 
 ## Completed Milestones
 - v0.1.0 — Gateway Core (8 phases, 32 plans, all complete)
@@ -93,6 +93,8 @@ Plan 1 of 2 complete | [==========..........] 50%
 - MCP search does client-side keyword filtering (no server-side search endpoint yet)
 - Traffic stats and request logs synthesized from /api/v1/status until dedicated metrics endpoint ships
 - Config diff uses top-level JSON key comparison (added/removed/changed) without recursive diffing
+- Zustand store in mock-catalog.ts for client subscriptions, keys, and usage (co-located with mock data)
+- Client API key format: fgk_{type}_{random24chars}, prefix displayed, full key shown once on creation
 - FLEXGATEWAY_MCP_KEY env var provides API key fallback for fgctl mcp serve
 - Scalar loaded via next/dynamic ssr:false (requires browser APIs)
 - Client sidebar is separate component tree from internal portal sidebar

@@ -57,7 +57,7 @@ Plans:
 ### Phase 5: Minimal Client Experience
 **Goal:** Scalar API docs embed, minimal client portal (sign up, catalog, subscribe, key, usage).
 **Requirements:** CLI-5.1, CLI-5.2
-**Plans:** 2 plans
+**Plans:** 3/3 plans complete
 **Weeks:** 8-11
 
 Plans:
