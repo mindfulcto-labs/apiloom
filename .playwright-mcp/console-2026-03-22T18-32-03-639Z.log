@@ -320,3 +320,200 @@
 [ 1323261ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:13000/api/proxy/notifications/unread-count:0
 [ 1338286ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:13000/api/proxy/notifications/unread-count:0
 [ 1339301ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:13000/api/proxy/notifications/unread-count:0
+[ 1350000ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:13000/api/proxy/notifications?limit=20:0
+[ 1351016ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:13000/api/proxy/notifications?limit=20:0
+[ 1354322ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:13000/api/proxy/notifications/unread-count:0
+[ 1355346ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:13000/api/proxy/notifications/unread-count:0
+[ 1362415ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:13000/api/proxy/announcements/active:0
+[ 1363417ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:13000/api/proxy/announcements/active:0
+[ 1370352ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:13000/api/proxy/notifications/unread-count:0
+[ 1371354ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:13000/api/proxy/notifications/unread-count:0
+[ 1381019ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:13000/api/proxy/notifications?limit=20:0
+[ 1382022ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:13000/api/proxy/notifications?limit=20:0
+[ 1386358ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:13000/api/proxy/notifications/unread-count:0
+[ 1387362ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:13000/api/proxy/notifications/unread-count:0
+[ 1402366ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:13000/api/proxy/notifications/unread-count:0
+[ 1403370ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:13000/api/proxy/notifications/unread-count:0
+[ 1412027ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:13000/api/proxy/notifications?limit=20:0
+[ 1413030ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:13000/api/proxy/notifications?limit=20:0
+[ 1513672ms] [ERROR] TypeError: (R ?? []).map is not a function
+    at http://localhost:13000/_next/static/chunks/0hrfgjx2ru56_.js:1:15642
+    at ay (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:63873)
+    at oJ (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:84130)
+    at iu (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:95732)
+    at sd (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:138972)
+    at http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:138817
+    at sf (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:138825)
+    at se (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:134746)
+    at sQ (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:160644)
+    at sU (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:158858) @ http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:0
+[ 1513673ms] [ERROR] [ErrorBoundary] Uncaught error: TypeError: (R ?? []).map is not a function
+    at http://localhost:13000/_next/static/chunks/0hrfgjx2ru56_.js:1:15642
+    at ay (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:63873)
+    at oJ (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:84130)
+    at iu (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:95732)
+    at sd (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:138972)
+    at http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:138817
+    at sf (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:138825)
+    at se (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:134746)
+    at sQ (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:160644)
+    at sU (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:158858) 
+    at http://localhost:13000/_next/static/chunks/0hrfgjx2ru56_.js:1:14739
+    at l (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:52971)
+    at S (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:5295)
+    at d (http://localhost:13000/_next/static/chunks/001r.28l~.7ld.js:1:29636)
+    at p (http://localhost:13000/_next/static/chunks/001r.28l~.7ld.js:1:30120)
+    at u (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:1872)
+    at C (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:6475)
+    at y (http://localhost:13000/_next/static/chunks/001r.28l~.7ld.js:1:28646)
+    at O (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:4041)
+    at w (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:4976)
+    at s (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:8709)
+    at A (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:6708)
+    at S (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:5295)
+    at d (http://localhost:13000/_next/static/chunks/001r.28l~.7ld.js:1:29636)
+    at p (http://localhost:13000/_next/static/chunks/001r.28l~.7ld.js:1:30120)
+    at c (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:912)
+    at u (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:1872)
+    at C (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:6475)
+    at y (http://localhost:13000/_next/static/chunks/001r.28l~.7ld.js:1:28646)
+    at O (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:4041)
+    at w (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:4976)
+    at s (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:8709)
+    at A (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:6708)
+    at tf (http://localhost:13000/_next/static/chunks/08buyjc2dxs5j.js:1:38528)
+    at main (<anonymous>)
+    at div (<anonymous>)
+    at div (<anonymous>)
+    at e4 (http://localhost:13000/_next/static/chunks/08buyjc2dxs5j.js:1:31693)
+    at ts (http://localhost:13000/_next/static/chunks/08buyjc2dxs5j.js:1:34501)
+    at http://localhost:13000/_next/static/chunks/0enn2y234nppv.js:1:18385
+    at tA (http://localhost:13000/_next/static/chunks/08buyjc2dxs5j.js:1:47848)
+    at http://localhost:13000/_next/static/chunks/08buyjc2dxs5j.js:1:62183
+    at i (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:53978)
+    at S (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:5295)
+    at d (http://localhost:13000/_next/static/chunks/001r.28l~.7ld.js:1:29636)
+    at p (http://localhost:13000/_next/static/chunks/001r.28l~.7ld.js:1:30120)
+    at c (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:912)
+    at u (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:1872)
+    at C (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:6475)
+    at y (http://localhost:13000/_next/static/chunks/001r.28l~.7ld.js:1:28646)
+    at O (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:4041)
+    at w (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:4976)
+    at s (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:8709)
+    at A (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:6708)
+    at http://localhost:13000/_next/static/chunks/0oolq_30bq~v9.js:1:44889
+    at d (http://localhost:13000/_next/static/chunks/0oolq_30bq~v9.js:1:40007)
+    at http://localhost:13000/_next/static/chunks/0oolq_30bq~v9.js:1:42477
+    at http://localhost:13000/_next/static/chunks/0oolq_30bq~v9.js:1:44006
+    at body (<anonymous>)
+    at html (<anonymous>)
+    at __next_root_layout_boundary__ (http://localhost:13000/_next/static/chunks/001r.28l~.7ld.js:1:31887)
+    at d (http://localhost:13000/_next/static/chunks/001r.28l~.7ld.js:1:29636)
+    at p (http://localhost:13000/_next/static/chunks/001r.28l~.7ld.js:1:30120)
+    at _ (http://localhost:13000/_next/static/chunks/001r.28l~.7ld.js:1:27834)
+    at y (http://localhost:13000/_next/static/chunks/001r.28l~.7ld.js:1:28646)
+    at s (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:215240)
+    at L (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:217042)
+    at _ (http://localhost:13000/_next/static/chunks/001r.28l~.7ld.js:1:27834)
+    at y (http://localhost:13000/_next/static/chunks/001r.28l~.7ld.js:1:28646)
+    at s (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:215240)
+    at R (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:220754)
+    at I (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:225687)
+    at F (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:225887) @ http://localhost:13000/_next/static/chunks/08buyjc2dxs5j.js:0
+[ 1515771ms] [ERROR] TypeError: (R ?? []).map is not a function
+    at http://localhost:13000/_next/static/chunks/0hrfgjx2ru56_.js:1:15642
+    at ay (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:63873)
+    at oJ (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:84130)
+    at iu (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:95732)
+    at sd (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:138972)
+    at http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:138817
+    at sf (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:138825)
+    at se (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:134746)
+    at sQ (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:160644)
+    at sU (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:158858) @ http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:0
+[ 1515771ms] [ERROR] [ErrorBoundary] Uncaught error: TypeError: (R ?? []).map is not a function
+    at http://localhost:13000/_next/static/chunks/0hrfgjx2ru56_.js:1:15642
+    at ay (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:63873)
+    at oJ (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:84130)
+    at iu (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:95732)
+    at sd (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:138972)
+    at http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:138817
+    at sf (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:138825)
+    at se (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:134746)
+    at sQ (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:160644)
+    at sU (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:158858) 
+    at http://localhost:13000/_next/static/chunks/0hrfgjx2ru56_.js:1:14739
+    at l (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:52971)
+    at S (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:5295)
+    at d (http://localhost:13000/_next/static/chunks/001r.28l~.7ld.js:1:29636)
+    at p (http://localhost:13000/_next/static/chunks/001r.28l~.7ld.js:1:30120)
+    at u (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:1872)
+    at C (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:6475)
+    at y (http://localhost:13000/_next/static/chunks/001r.28l~.7ld.js:1:28646)
+    at O (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:4041)
+    at w (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:4976)
+    at s (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:8709)
+    at A (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:6708)
+    at S (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:5295)
+    at d (http://localhost:13000/_next/static/chunks/001r.28l~.7ld.js:1:29636)
+    at p (http://localhost:13000/_next/static/chunks/001r.28l~.7ld.js:1:30120)
+    at c (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:912)
+    at u (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:1872)
+    at C (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:6475)
+    at y (http://localhost:13000/_next/static/chunks/001r.28l~.7ld.js:1:28646)
+    at O (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:4041)
+    at w (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:4976)
+    at s (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:8709)
+    at A (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:6708)
+    at tf (http://localhost:13000/_next/static/chunks/08buyjc2dxs5j.js:1:38528)
+    at main (<anonymous>)
+    at div (<anonymous>)
+    at div (<anonymous>)
+    at e4 (http://localhost:13000/_next/static/chunks/08buyjc2dxs5j.js:1:31693)
+    at ts (http://localhost:13000/_next/static/chunks/08buyjc2dxs5j.js:1:34501)
+    at http://localhost:13000/_next/static/chunks/0enn2y234nppv.js:1:18385
+    at tA (http://localhost:13000/_next/static/chunks/08buyjc2dxs5j.js:1:47848)
+    at http://localhost:13000/_next/static/chunks/08buyjc2dxs5j.js:1:62183
+    at i (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:53978)
+    at S (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:5295)
+    at d (http://localhost:13000/_next/static/chunks/001r.28l~.7ld.js:1:29636)
+    at p (http://localhost:13000/_next/static/chunks/001r.28l~.7ld.js:1:30120)
+    at c (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:912)
+    at u (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:1872)
+    at C (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:6475)
+    at y (http://localhost:13000/_next/static/chunks/001r.28l~.7ld.js:1:28646)
+    at O (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:4041)
+    at w (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:4976)
+    at s (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:8709)
+    at A (http://localhost:13000/_next/static/chunks/11_m0uwrf5nz8.js:1:6708)
+    at http://localhost:13000/_next/static/chunks/0oolq_30bq~v9.js:1:44889
+    at d (http://localhost:13000/_next/static/chunks/0oolq_30bq~v9.js:1:40007)
+    at http://localhost:13000/_next/static/chunks/0oolq_30bq~v9.js:1:42477
+    at http://localhost:13000/_next/static/chunks/0oolq_30bq~v9.js:1:44006
+    at body (<anonymous>)
+    at html (<anonymous>)
+    at __next_root_layout_boundary__ (http://localhost:13000/_next/static/chunks/001r.28l~.7ld.js:1:31887)
+    at d (http://localhost:13000/_next/static/chunks/001r.28l~.7ld.js:1:29636)
+    at p (http://localhost:13000/_next/static/chunks/001r.28l~.7ld.js:1:30120)
+    at _ (http://localhost:13000/_next/static/chunks/001r.28l~.7ld.js:1:27834)
+    at y (http://localhost:13000/_next/static/chunks/001r.28l~.7ld.js:1:28646)
+    at s (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:215240)
+    at L (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:217042)
+    at _ (http://localhost:13000/_next/static/chunks/001r.28l~.7ld.js:1:27834)
+    at y (http://localhost:13000/_next/static/chunks/001r.28l~.7ld.js:1:28646)
+    at s (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:215240)
+    at R (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:220754)
+    at I (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:225687)
+    at F (http://localhost:13000/_next/static/chunks/18bk7frf-n4g~.js:1:225887) @ http://localhost:13000/_next/static/chunks/08buyjc2dxs5j.js:0
+[ 1525554ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://localhost:13000/api/proxy/environments:0
+[ 1526578ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://localhost:13000/api/proxy/environments:0
+[ 1527202ms] [ERROR] Connecting to 'http://controlplane:8081/traffic/stream' violates the following Content Security Policy directive: "connect-src 'self'". The action has been blocked. @ http://localhost:13000/traffic:0
+[ 1528219ms] [ERROR] Connecting to 'http://controlplane:8081/traffic/stream' violates the following Content Security Policy directive: "connect-src 'self'". The action has been blocked. @ http://localhost:13000/traffic:0
+[ 1533678ms] [ERROR] Connecting to 'http://controlplane:8081/graph/dependencies/org?depth=3' violates the following Content Security Policy directive: "connect-src 'self'". The action has been blocked. @ http://localhost:13000/_next/static/chunks/0.__ho9vg0h15.js:0
+[ 1533678ms] [ERROR] Fetch API cannot load http://controlplane:8081/graph/dependencies/org?depth=3. Refused to connect because it violates the document's Content Security Policy. @ http://localhost:13000/_next/static/chunks/0.__ho9vg0h15.js:0
+[ 1535364ms] [ERROR] Failed to load resource: the server responded with a status of 503 (Service Unavailable) @ http://localhost:13000/api/proxy/billing/usage:0
+[ 1536395ms] [ERROR] Failed to load resource: the server responded with a status of 503 (Service Unavailable) @ http://localhost:13000/api/proxy/billing/usage:0
+[ 1536971ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:13000/api/proxy/logs?limit=50:0
+[ 1537992ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:13000/api/proxy/logs?limit=50:0
+[ 1540244ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:13000/api/v1/compliance/status:0
