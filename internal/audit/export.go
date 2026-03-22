@@ -60,6 +60,12 @@ func NewExporter(pool *pgxpool.Pool) *Exporter {
 	}
 }
 
+// NewTestExporter creates an Exporter backed by the given list function.
+// Intended for use in tests that cannot or should not use a real Postgres pool.
+func NewTestExporter(fn func(ctx context.Context, params ImmutableAuditListParams) (*ImmutableAuditPage, error)) *Exporter {
+	return &Exporter{listFn: fn}
+}
+
 // Stream writes all audit entries for the given org to w in the requested format.
 // Rows are fetched in pages of 500 from Postgres; no full result set is buffered
 // in memory. The caller is responsible for setting Content-Type headers before

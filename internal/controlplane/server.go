@@ -170,6 +170,10 @@ func (s *Server) Handler() http.Handler {
 			})
 			r.Route("/marketplace", partnerHandler.MarketplaceRoutes)
 
+			// Audit log export and chain verification.
+			auditHandler := s.newAuditHandler()
+			auditHandler.Routes(r)
+
 			// Security status endpoint.
 			securityHandler := s.newSecurityHandler()
 			securityHandler.Routes(r)
