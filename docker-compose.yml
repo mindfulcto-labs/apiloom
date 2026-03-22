@@ -77,5 +77,29 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  portal:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: "http://controlplane:8081"
+    depends_on:
+      controlplane:
+        condition: service_started
+    environment:
+      NODE_ENV: production
+      NEXT_PUBLIC_API_URL: "http://controlplane:8081"
+    ports:
+      - "13000:3000"
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
 volumes:
   flexgw-pgdata:
