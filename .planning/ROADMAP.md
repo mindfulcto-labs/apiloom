@@ -1,57 +1,65 @@
-# Roadmap — FlexGateway
+# Roadmap — Apiloom
 
-## v0.1.0 — Gateway Core (COMPLETE)
-## v0.2.0 — Unified Control Plane (COMPLETE)
-## v0.3.0 — Client Portal & Billing (COMPLETE)
-## v0.4.0 — Intelligence & Agents (COMPLETE)
+## v0.1.0-v0.5.0 (COMPLETE)
 
-## v0.5.0 — Ecosystem & Compliance (CURRENT)
+## v0.6.0 — Production-Ready Platform (CURRENT)
 
-### Phase 1: Security Hardening
-**Goal:** OWASP, DLP, secret scanning, immutable audit log.
-**Requirements:** SEC-1.1 through SEC-1.5
-**Plans:** 3 plans
+### Phase 1: Frontend Foundation
+**Goal:** SPA nav, wire ALL pages to real API, empty states, sandbox data seeding.
 
-Plans:
-- [ ] v05-01-01-PLAN.md — OWASP checks + DLP PII masking + secret scanning + security block
-- [ ] v05-01-02-PLAN.md — Immutable audit log with cryptographic hash chain
-- [ ] v05-01-03-PLAN.md — Vulnerability disclosure program + security status endpoint
+### Phase 2: Search & Filter
+**Goal:** Searchable audit/request logs, Cmd+K, cursor pagination.
 
-### Phase 2: Compliance Framework
-**Goal:** SOC 2, GDPR, compliance dashboard, encryption at rest.
-**Requirements:** COM-2.1 through COM-2.5
-**Plans:** 4/4 plans complete
+### Phase 3: NL Chat Interface
+**Goal:** Apiloom Brain chat panel.
 
-Plans:
-- [ ] v05-02-01-PLAN.md — SOC 2 controls + envelope encryption
-- [ ] v05-02-02-PLAN.md — GDPR residency routing + right to erasure
-- [ ] v05-02-03-PLAN.md — Compliance dashboard API + UI
+### Phase 4: Notifications
+**Goal:** Notification center, announcements.
 
-### Phase 3: Enterprise Identity
-**Goal:** SSO, SCIM, IP allowlisting, MFA.
-**Requirements:** ENT-3.1 through ENT-3.4
+### Phase 5: Settings UI
+**Goal:** JSON + form dual view.
+
+### Phase 6: Persona Entry Points
+**Goal:** Role-based routing, sidebar polish, missing pages.
+**Requirements:** [PERSONA-01, PERSONA-02, PERSONA-03]
 **Plans:** 2 plans
 
 Plans:
-- [ ] v05-03-01-PLAN.md — OIDC/SAML SSO via Zitadel + config API
-- [ ] v05-03-02-PLAN.md — SCIM provisioning + IP allowlisting + MFA enforcement
+- [ ] v06-06-01-PLAN.md — Role-based entry routing + settings page
+- [ ] v06-06-02-PLAN.md — Sidebar polish with section grouping
 
-### Phase 4: Partner Portal & Marketplace
-**Goal:** Partner onboarding, API listings, plugin marketplace, revenue sharing.
-**Requirements:** MKT-4.1 through MKT-4.6
-**Plans:** 3 plans
-
-Plans:
-- [ ] v05-04-01-PLAN.md — Partner registration + API product listings
-- [ ] v05-04-02-PLAN.md — Plugin marketplace + sandbox security
-- [ ] v05-04-03-PLAN.md — Revenue sharing engine + Stripe Connect + marketplace UI
-
-### Phase 5: Scale & Launch
-**Goal:** Multi-cluster, benchmarks, CNCF sandbox.
-**Requirements:** SCL-5.1 through SCL-5.5
-**Plans:** 3/3 plans complete
+### Phase 7: Visual API Canvas
+**Goal:** Drag-and-drop flow builder, live pulsing topology.
+**Requirements:** [CANVAS-01, CANVAS-02]
+**Plans:** 2 plans
 
 Plans:
-- [ ] v05-05-01-PLAN.md — Multi-cluster federation + A2A protocol
-- [ ] v05-05-02-PLAN.md — 100K+ RPS benchmark suite + published results
-- [ ] v05-05-03-PLAN.md — CNCF sandbox application + final docs + launch blog
+- [ ] v06-07-01-PLAN.md — API flow builder canvas (React Flow)
+- [ ] v06-07-02-PLAN.md — Live topology with RPS-pulsing nodes
+
+### Phase 8: Security Hardening
+**Goal:** Military-grade: CSP, CSRF, XSS, rate limiting, prompt injection defense.
+**Requirements:** [SEC-01, SEC-02, SEC-03, SEC-04, SEC-05]
+**Plans:** 2 plans
+
+Plans:
+- [ ] v06-08-01-PLAN.md — Security headers, CSP, CSRF, sanitization
+- [ ] v06-08-02-PLAN.md — Rate limiting, context menu, security provider
+
+### Phase 9: Docs & Help + Rebrand
+**Goal:** Complete rebrand to Apiloom, in-app help, onboarding tour.
+**Requirements:** [REBRAND-01, HELP-01, HELP-02]
+**Plans:** 2 plans
+
+Plans:
+- [ ] v06-09-01-PLAN.md — Rebrand FlexGateway to Apiloom everywhere
+- [ ] v06-09-02-PLAN.md — Help system + onboarding tour
+
+### Phase 10: Testing Pyramid
+**Goal:** Playwright E2E for all pages, CRUD flows, security tests.
+**Requirements:** [TEST-01, TEST-02, TEST-03, TEST-04]
+**Plans:** 2 plans
+
+Plans:
+- [ ] v06-10-01-PLAN.md — Sidebar navigation + CRUD flow E2E tests
+- [ ] v06-10-02-PLAN.md — Security + accessibility E2E tests
