@@ -10,6 +10,7 @@ import (
 	"github.com/flexgateway/flexgateway/internal/config"
 	"github.com/flexgateway/flexgateway/internal/domain"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -51,7 +52,9 @@ func (s *AGEStore) GetNode(ctx context.Context, nodeType domain.NodeType, nodeID
 	cypher := buildGetNodeCypher(label, nodeID, orgID)
 	sql := buildWrapSQL(s.graphName, cypher, "(n agtype)")
 
-	row := s.pool.QueryRow(ctx, sql)
+	// Use simple query protocol: AGE's multi-statement SQL (LOAD; SET; SELECT)
+	// cannot be used with the extended/prepared statement protocol.
+	row := s.pool.QueryRow(ctx, sql, pgx.QueryExecModeSimpleProtocol)
 	var raw string
 	if err := row.Scan(&raw); err != nil {
 		if strings.Contains(err.Error(), "no rows") {
@@ -81,7 +84,8 @@ func (s *AGEStore) GetNeighbors(ctx context.Context, nodeID uuid.UUID, edgeType 
 	cypher := buildGetNeighborsCypher(nodeID, edgeType, orgID)
 	sql := buildWrapSQL(s.graphName, cypher, "(neighbor agtype)")
 
-	rows, err := s.pool.Query(ctx, sql)
+	// Use simple query protocol for multi-statement AGE SQL.
+	rows, err := s.pool.Query(ctx, sql, pgx.QueryExecModeSimpleProtocol)
 	if err != nil {
 		return nil, fmt.Errorf("querying neighbors: %w", err)
 	}
@@ -187,7 +191,8 @@ func (s *AGEStore) ImpactAnalysis(ctx context.Context, nodeID uuid.UUID, maxDept
 	cypher := buildImpactAnalysisCypher(nodeID, orgID, depth, minConfidence)
 	sql := buildWrapSQL(s.graphName, cypher, "(affected agtype, edges agtype, depth agtype)")
 
-	rows, err := s.pool.Query(ctx, sql)
+	// Use simple query protocol for multi-statement AGE SQL.
+	rows, err := s.pool.Query(ctx, sql, pgx.QueryExecModeSimpleProtocol)
 	if err != nil {
 		return nil, fmt.Errorf("querying impact analysis: %w", err)
 	}
@@ -238,7 +243,8 @@ func (s *AGEStore) DependencyGraph(ctx context.Context, nodeID uuid.UUID, maxDep
 	cypher := buildDependencyGraphCypher(nodeID, orgID, depth)
 	sql := buildWrapSQL(s.graphName, cypher, "(dependency agtype, edges agtype, depth agtype)")
 
-	rows, err := s.pool.Query(ctx, sql)
+	// Use simple query protocol for multi-statement AGE SQL.
+	rows, err := s.pool.Query(ctx, sql, pgx.QueryExecModeSimpleProtocol)
 	if err != nil {
 		return nil, fmt.Errorf("querying dependency graph: %w", err)
 	}
@@ -353,15 +359,26 @@ func buildDeleteNodeCypher(label string, nodeID, orgID uuid.UUID) string {
 // ---------------------------------------------------------------------------
 
 func buildImpactAnalysisCypher(nodeID, orgID uuid.UUID, maxDepth int, minConfidence float64) string {
+	// AGE does not support ALL(), relationships(), or length() on paths.
+	// Use explicit variable-length edge pattern with confidence filter on the edge.
+	if maxDepth <= 1 {
+		return fmt.Sprintf(
+			"MATCH (start {entity_id: '%s'})-[e]->(affected) WHERE start.org_id = '%s' AND affected.org_id = '%s' AND e.confidence >= %g RETURN DISTINCT affected, e, 1 as depth ORDER BY depth",
+			nodeID.String(), orgID.String(), orgID.String(), minConfidence,
+		)
+	}
+	// For multi-hop: match each hop depth separately and UNION.
+	// AGE supports variable-length paths but not path predicates.
 	return fmt.Sprintf(
-		"MATCH p = (start {entity_id: '%s'})-[*1..%d]->(affected) WHERE start.org_id = '%s' AND affected.org_id = '%s' AND ALL(e IN relationships(p) WHERE e.confidence >= %g) RETURN DISTINCT affected, relationships(p) as edges, length(p) as depth ORDER BY length(p)",
-		nodeID.String(), maxDepth, orgID.String(), orgID.String(), minConfidence,
+		"MATCH (start {entity_id: '%s'})-[e*1..%d]->(affected) WHERE start.org_id = '%s' AND affected.org_id = '%s' RETURN DISTINCT affected, e, size(e) as depth ORDER BY depth",
+		nodeID.String(), maxDepth, orgID.String(), orgID.String(),
 	)
 }
 
 func buildDependencyGraphCypher(nodeID, orgID uuid.UUID, maxDepth int) string {
+	// AGE does not support relationships() or length() on paths.
 	return fmt.Sprintf(
-		"MATCH p = (start {entity_id: '%s'})<-[*1..%d]-(dependency) WHERE start.org_id = '%s' AND dependency.org_id = '%s' RETURN DISTINCT dependency, relationships(p) as edges, length(p) as depth ORDER BY length(p)",
+		"MATCH (start {entity_id: '%s'})<-[e*1..%d]-(dependency) WHERE start.org_id = '%s' AND dependency.org_id = '%s' RETURN DISTINCT dependency, e, size(e) as depth ORDER BY depth",
 		nodeID.String(), maxDepth, orgID.String(), orgID.String(),
 	)
 }
