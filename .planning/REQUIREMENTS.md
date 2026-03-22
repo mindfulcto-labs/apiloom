@@ -142,7 +142,9 @@
 
 ### Documentation (CE + Enterprise, Separate Sites)
 
-- [ ] **DOC-01**: CE docs site (public) — gateway core, routing, blocks, plugin dev (Go + gRPC SDK), Helm, Docker, CLI reference, contributing guide
+- [ ] **DOC-01**: CE docs site (public) — gateway core, routing, blocks, plugin dev (Go + gRPC SDK), CLI reference, contributing guide
+- [ ] **DOC-13**: CE install guides for every deployment option: Docker (one-command), Helm/K8s, AWS (ECS/EKS/EC2), GCP (GKE/Cloud Run), Azure (AKS), DigitalOcean, Hetzner, bare-metal Linux/macOS/Windows, VM (cloud-init script), docker-compose (full stack)
+- [ ] **DOC-14**: CE one-line install scripts per OS: `curl | sh` for Linux/macOS, PowerShell for Windows, brew tap, apt/yum repos, snap package
 - [ ] **DOC-02**: Enterprise docs site (authenticated) — ontology, intelligence, Graph RAG, NL queries, impact analysis, root cause
 - [ ] **DOC-03**: Enterprise docs — agentic gateway (MCP, A2A, agent identity, governance, budgets, behavioral profiling)
 - [ ] **DOC-04**: Enterprise docs — all 9 built-in platform agents with configuration and customization guides
@@ -348,8 +350,8 @@
 | DOC-12 | Phase 24: Platform Ops | Pending |
 
 **Coverage:**
-- v0.7.0 requirements: 106 total
-- Mapped to phases: 106
+- v0.7.0 requirements: 108 total
+- Mapped to phases: 108
 - Unmapped: 0
 
 ---
