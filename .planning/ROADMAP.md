@@ -41,10 +41,10 @@ Plans:
 ### Phase 5: Settings UI
 **Goal:** JSON + form dual view.
 **Requirements:** [ST-01, ST-02, ST-03]
-**Plans:** 1 plan
+**Plans:** 1/1 plans complete
 
 Plans:
-- [ ] v06-05-01-PLAN.md — Settings pages with JSON/Form toggle
+- [x] v06-05-01-PLAN.md — Settings pages with JSON/Form toggle
 
 ### Phase 6: Persona Entry Points
 **Goal:** Role-based routing, sidebar polish, missing pages.
