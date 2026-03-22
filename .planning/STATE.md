@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 status: planning
-stopped_at: Completed v07-02-06-PLAN.md (Gateway Wiring + Integration Tests)
-last_updated: "2026-03-22T22:38:17.465Z"
-last_activity: 2026-03-22 — v0.7.0 roadmap created (Phases 11–23)
+stopped_at: Completed v07-12-04-PLAN.md (SEC-12 Envelope Encryption at Rest)
+last_updated: "2026-03-22T22:41:00.000Z"
+last_activity: 2026-03-22 — Phase v07-12 (Zero-Trust Infra) all 4 plans complete
 progress:
   total_phases: 23
   completed_phases: 7
   total_plans: 32
-  completed_plans: 31
+  completed_plans: 35
   percent: 0
 ---
 
@@ -84,6 +84,15 @@ Progress: [░░░░░░░░░░] 0% (0/13 v0.7.0 phases complete)
 - [Phase v07-02-03]: relationships table uses organization_id column (not org_id) — matches TrafficPopulator query and migration 027
 - [Phase v07-02-06]: TraceCollector and SchemaFingerprintBlock registered first in block chain so they capture all traffic regardless of auth/ratelimit rejection
 - [Phase v07-02-06]: Worker intervals exposed via FLEXGW_AGGREGATOR_INTERVAL, FLEXGW_POPULATOR_INTERVAL, FLEXGW_DECAY_INTERVAL env vars for operational flexibility
+- [Phase v07-12-01]: mTLS hot-reload uses GetClientCertificate callback (not static tls.Config) — zero-downtime cert rotation without restart
+- [Phase v07-12-01]: SPIFFE URI SAN validation requires explicit spiffe:// scheme check before URI parsing — url.Parse accepts any scheme
+- [Phase v07-12-02]: StubAuthorizer fail-closed: denies on empty UserID or nil OrgID — explicit deny-by-default posture
+- [Phase v07-12-02]: PerRequestAuthzMiddleware only checks POST/PUT/PATCH/DELETE — GET/HEAD/OPTIONS are read-only and skip authz overhead
+- [Phase v07-12-03]: ExfiltrationBlock uses Middleware() proxy.Middleware pattern (not OnRequest/OnResponse Block interface) — consistent with existing security and mtls blocks
+- [Phase v07-12-03]: No block registry exists in codebase — Task 2 registry.Register() marked N/A deviation
+- [Phase v07-12-04]: Per-org KEK derived randomly (not HKDF) — each org gets truly independent key material
+- [Phase v07-12-04]: Nullable JSONB columns for encrypted blobs allow gradual migration of existing plaintext secrets
+- [Phase v07-12-04]: Migration numbers 030/031 used (026/027 already taken by materialized views and masking migrations)
 
 ### Pending Todos
 
@@ -97,6 +106,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-22T22:38:17.462Z
-Stopped at: Completed v07-02-06-PLAN.md (Gateway Wiring + Integration Tests)
+Last session: 2026-03-22T22:41:00.000Z
+Stopped at: Completed v07-12-04-PLAN.md (SEC-12 Envelope Encryption at Rest) — Phase v07-12 all 4 plans complete
 Resume file: None
