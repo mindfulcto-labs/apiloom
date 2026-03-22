@@ -2,10 +2,10 @@
 gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
-current_plan: 3 of 3 (complete)
-status: unknown
-stopped_at: Completed v05-04-03-PLAN.md
-last_updated: "2026-03-22T12:41:50.147Z"
+current_plan: 2 of 3 (complete)
+status: in-progress
+stopped_at: Completed v05-05-02-PLAN.md
+last_updated: "2026-03-22T12:44:20.933Z"
 progress:
   total_phases: 5
   completed_phases: 5
@@ -26,9 +26,9 @@ v0.5.0 — Ecosystem & Compliance (FINAL)
 - v0.4.0 — Intelligence & Agents (5 phases, 13 plans)
 
 ## Current Phase
-v05-04-marketplace — API Marketplace
+v05-05-scale-launch — Scale & Launch
 
-**Current Plan:** 3 of 3 (complete)
+**Current Plan:** 2 of 3 (complete)
 **Progress:** [██████████] 97%
 
 ## Decisions
@@ -51,9 +51,10 @@ v05-04-marketplace — API Marketplace
 - [Phase v05-02]: MultiEvaluator merges SOC2+GDPR into single report; in-memory TTL cache for evaluation results; ControlStatus JSON marshaling in compliance package
 - [Phase v05-05]: CNCF application covers all 19 required sections; changelog in Docusaurus site; blog post factual and technical
 - [Phase v05-04]: RevenueStore interface decouples calculator from persistence; StripeTransferClient abstracts Stripe Connect for testability
+- [Phase v05-05]: Proxy-layer benchmarking for middleware isolation; HMAC JWT block for JWKS-free benchmark; passthrough keeps full HTTP for E2E baseline
 
 ## Last Session
-- **Stopped at:** Completed v05-04-03-PLAN.md
+- **Stopped at:** Completed v05-05-02-PLAN.md
 - **Timestamp:** 2026-03-22T12:20:48Z
 
 ## Performance Metrics
@@ -73,6 +74,7 @@ v05-04-marketplace — API Marketplace
 | Phase v05-02 P03 | 5min | 2 tasks | 8 files |
 | Phase v05-05 P03 | 6min | 2 tasks | 7 files |
 | Phase v05-04 P03 | 6min | 2 tasks | 13 files |
+| Phase v05-05 P02 | 9min | 2 tasks | 4 files |
 
 ## Blockers
 None
