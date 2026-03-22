@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 status: unknown
-stopped_at: Completed v03-03-03-PLAN.md
-last_updated: "2026-03-22T08:53:00.000Z"
+stopped_at: Completed v03-03-04-PLAN.md
+last_updated: "2026-03-22T09:18:00.000Z"
 progress:
   total_phases: 5
   completed_phases: 5
@@ -18,7 +18,7 @@ progress:
 v0.3.0 — Client Portal & Billing
 
 ## Current Phase
-Phase 3: Advanced Self-Service (Plan 1/4 complete)
+Phase 3: Advanced Self-Service (Plan 4/4 complete)
 
 ## Completed Milestones
 - v0.1.0 — Gateway Core (8 phases, 32 plans)
@@ -62,10 +62,14 @@ Phase 3: Advanced Self-Service (Plan 1/4 complete)
 - Multipart file upload to temp file for ParseOpenAPI (reuses existing file-based parser)
 - Apply endpoint uses existing SaveRoute/SaveBackend, 409 conflicts counted as skipped
 - 3-step wizard dialog pattern: upload -> preview with checkboxes -> confirm
+- Renamed Store methods to ListAPIVersions/CreateAPIVersion/GetAPIVersion to avoid ConfigVersionStore collision
+- CanaryBlock fails open (non-security feature) -- routes to primary on errors
+- crypto/rand for canary weight selection per security rules
+- Version create endpoint accepts config in request body for handler testability
 
 ## Last Session
-- **Stopped at:** Completed v03-03-01-PLAN.md
-- **Timestamp:** 2026-03-22T09:00:09Z
+- **Stopped at:** Completed v03-03-04-PLAN.md
+- **Timestamp:** 2026-03-22T09:18:13Z
 
 ## Blockers
 None
