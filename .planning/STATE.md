@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 status: planning
-stopped_at: Completed v07-11-06-PLAN.md (Audit Log Export API)
-last_updated: "2026-03-22T22:12:24.583Z"
+stopped_at: Completed v07-01-03-PLAN.md (ONT-03 timing integration test and control plane wiring)
+last_updated: "2026-03-22T22:21:13.907Z"
 last_activity: 2026-03-22 — v0.7.0 roadmap created (Phases 11–23)
 progress:
   total_phases: 23
@@ -71,6 +71,7 @@ Progress: [░░░░░░░░░░] 0% (0/13 v0.7.0 phases complete)
 - [Phase v07-11-security-foundation]: MutationInterceptor MutationLogger interface for testability — ImmutableLogger and mock both satisfy it
 - [Phase v07-11-security-foundation]: NewTestExporter exported to allow cross-package handler tests without testcontainers
 - [Phase v07-11-security-foundation]: verifyResponse.entries_checked returns -1 for valid chains, brokenAt for broken chains
+- [Phase v07-01-ontology-core]: testDSN captured in TestMain (not ConnString() method) — pgx.ConnConfig.ConnString() not available in pgx v5.8.0
 
 ### Pending Todos
 
@@ -84,6 +85,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-22T22:06:22.406Z
-Stopped at: Completed v07-11-06-PLAN.md (Audit Log Export API)
+Last session: 2026-03-22T22:21:13.904Z
+Stopped at: Completed v07-01-03-PLAN.md (ONT-03 timing integration test and control plane wiring)
 Resume file: None

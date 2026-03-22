@@ -9,13 +9,13 @@
 
 - [ ] **ONT-01**: Platform stores typed object definitions (Route, Backend, Consumer, Agent, AIModel, Policy, Team, etc.) in Apache AGE graph
 - [ ] **ONT-02**: Platform stores typed link definitions (owns, subscribes_to, depends_on, routes_to, applies_to, consumes, authorizes, budgets) with confidence scores
-- [ ] **ONT-03**: Ontology auto-populates from config changes via LISTEN/NOTIFY within 1 second
+- [x] **ONT-03**: Ontology auto-populates from config changes via LISTEN/NOTIFY within 1 second
 - [ ] **ONT-04**: Ontology auto-populates from traffic patterns in 1-minute observation windows
 - [ ] **ONT-05**: Platform computes schema fingerprints (SHA-256) per endpoint and detects drift
 - [ ] **ONT-06**: Platform computes consumer behavioral profiles (endpoint frequency, time patterns)
 - [ ] **ONT-07**: Platform discovers relationship observations (source-destination, call count, latency) from traffic
 - [ ] **ONT-08**: Confidence scores on traffic-inferred edges decay over time without reinforcing observations
-- [ ] **ONT-09**: GraphStore interface abstracts AGE queries (escape hatch for future graph DB migration)
+- [x] **ONT-09**: GraphStore interface abstracts AGE queries (escape hatch for future graph DB migration)
 - [ ] **ONT-10**: 3-hop graph traversals complete in under 100ms at 50K nodes
 - [x] **ONT-11**: Materialized views refresh every 30 seconds for top 10 common queries
 - [ ] **ONT-12**: REST API exposes ontology queries (graph traversal, search, filter by type/confidence)
@@ -164,8 +164,8 @@
 |-------------|-------|--------|
 | ONT-01 | Phase 11: Ontology Core | Pending |
 | ONT-02 | Phase 11: Ontology Core | Pending |
-| ONT-03 | Phase 11: Ontology Core | Pending |
-| ONT-09 | Phase 11: Ontology Core | Pending |
+| ONT-03 | Phase 11: Ontology Core | Complete |
+| ONT-09 | Phase 11: Ontology Core | Complete |
 | ONT-10 | Phase 11: Ontology Core | Pending |
 | ONT-11 | Phase 11: Ontology Core | Complete |
 | ONT-04 | Phase 12: Traffic-Based Population | Pending |
