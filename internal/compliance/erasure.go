@@ -1,0 +1,173 @@
+package compliance
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/flexgateway/flexgateway/internal/domain"
+	"github.com/google/uuid"
+)
+
+// EntityRef identifies a single entity affected by an erasure operation.
+type EntityRef struct {
+	Table  string    `json:"table"`
+	ID     uuid.UUID `json:"id"`
+	Action string    `json:"action"` // "DELETE" or "ANONYMIZE"
+}
+
+// ErasureError records a single entity-level failure during erasure.
+type ErasureError struct {
+	Entity EntityRef `json:"entity"`
+	Err    string    `json:"error"`
+}
+
+// ErasureReport summarizes the outcome of an erasure operation.
+type ErasureReport struct {
+	ConsumerID uuid.UUID      `json:"consumer_id"`
+	DryRun     bool           `json:"dry_run"`
+	Deleted    []EntityRef    `json:"deleted,omitempty"`
+	Anonymized []EntityRef    `json:"anonymized,omitempty"`
+	Errors     []ErasureError `json:"errors,omitempty"`
+	ExecutedAt time.Time      `json:"executed_at"`
+}
+
+// ErasureGraphReader is the subset of graph operations needed for cascade discovery.
+type ErasureGraphReader interface {
+	GetNeighbors(ctx context.Context, nodeID uuid.UUID, edgeType domain.EdgeType) ([]domain.GraphNode, error)
+}
+
+// ErasureExecutor performs the actual data deletion/anonymization.
+// In production this wraps pgxpool transactions; tests use mocks.
+type ErasureExecutor interface {
+	DeleteEntity(ctx context.Context, table string, id uuid.UUID) error
+	AnonymizeEntity(ctx context.Context, table string, id uuid.UUID, replacement string) error
+}
+
+// ErasureAuditLogger logs erasure events to an immutable audit log.
+type ErasureAuditLogger interface {
+	LogErasure(ctx context.Context, report *ErasureReport) error
+}
+
+// ErasureService orchestrates right-to-erasure operations using the ontology
+// graph to discover all entities related to a consumer, then deleting or
+// anonymizing each one.
+type ErasureService struct {
+	graph    ErasureGraphReader
+	executor ErasureExecutor
+	audit    ErasureAuditLogger
+}
+
+// NewErasureService creates an ErasureService with the given dependencies.
+func NewErasureService(graph ErasureGraphReader, executor ErasureExecutor, audit ErasureAuditLogger) *ErasureService {
+	return &ErasureService{
+		graph:    graph,
+		executor: executor,
+		audit:    audit,
+	}
+}
+
+// erasureAction determines whether an entity should be deleted or anonymized
+// based on its type/name. Audit entries are anonymized; everything else is deleted.
+func erasureAction(node domain.GraphNode) string {
+	if node.Name == "audit_entries" || node.Name == "audit_logs" {
+		return "ANONYMIZE"
+	}
+	return "DELETE"
+}
+
+// ExecuteErasure discovers all entities related to the consumer via the ontology
+// graph and either deletes or anonymizes them.
+//
+// If dryRun is true, returns a report of what would be deleted without executing.
+// Each deletion is logged to the immutable audit log.
+func (es *ErasureService) ExecuteErasure(ctx context.Context, orgID, consumerID uuid.UUID, dryRun bool) (*ErasureReport, error) {
+	report := &ErasureReport{
+		ConsumerID: consumerID,
+		DryRun:     dryRun,
+		ExecutedAt: time.Now(),
+	}
+
+	// Discover all entities related to this consumer via the ontology graph.
+	neighbors, err := es.graph.GetNeighbors(ctx, consumerID, domain.EdgeTypeOwns)
+	if err != nil {
+		return nil, fmt.Errorf("discovering related entities for consumer %s: %w", consumerID, err)
+	}
+
+	// Classify each entity as DELETE or ANONYMIZE.
+	for _, node := range neighbors {
+		action := erasureAction(node)
+		ref := EntityRef{
+			Table:  node.Name,
+			ID:     node.ID,
+			Action: action,
+		}
+
+		switch action {
+		case "ANONYMIZE":
+			report.Anonymized = append(report.Anonymized, ref)
+		default:
+			report.Deleted = append(report.Deleted, ref)
+		}
+	}
+
+	// Dry run: return discovered plan without executing.
+	if dryRun {
+		return report, nil
+	}
+
+	// Execute deletions and anonymizations.
+	for i, ref := range report.Deleted {
+		if execErr := es.executor.DeleteEntity(ctx, ref.Table, ref.ID); execErr != nil {
+			report.Errors = append(report.Errors, ErasureError{
+				Entity: ref,
+				Err:    execErr.Error(),
+			})
+			// Mark as failed by clearing from the success list later
+			report.Deleted[i].Action = "FAILED"
+		}
+	}
+
+	// Remove failed entries from Deleted list.
+	report.Deleted = filterSuccessful(report.Deleted)
+
+	for i, ref := range report.Anonymized {
+		replacement := fmt.Sprintf("ERASED-%s", hashID(consumerID))
+		if execErr := es.executor.AnonymizeEntity(ctx, ref.Table, ref.ID, replacement); execErr != nil {
+			report.Errors = append(report.Errors, ErasureError{
+				Entity: ref,
+				Err:    execErr.Error(),
+			})
+			report.Anonymized[i].Action = "FAILED"
+		}
+	}
+
+	report.Anonymized = filterSuccessful(report.Anonymized)
+
+	// Log to immutable audit.
+	if auditErr := es.audit.LogErasure(ctx, report); auditErr != nil {
+		return report, fmt.Errorf("logging erasure audit for consumer %s: %w", consumerID, auditErr)
+	}
+
+	return report, nil
+}
+
+// filterSuccessful removes entries marked as FAILED.
+func filterSuccessful(refs []EntityRef) []EntityRef {
+	result := make([]EntityRef, 0, len(refs))
+	for _, ref := range refs {
+		if ref.Action != "FAILED" {
+			result = append(result, ref)
+		}
+	}
+	return result
+}
+
+// hashID produces a short hash prefix for anonymization replacement strings.
+func hashID(id uuid.UUID) string {
+	s := id.String()
+	if len(s) >= 8 {
+		return s[:8]
+	}
+	return s
+}
