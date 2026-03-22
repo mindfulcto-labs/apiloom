@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 status: unknown
-stopped_at: Completed v03-02-03-PLAN.md
-last_updated: "2026-03-22T08:31:00.000Z"
+stopped_at: Completed v03-02-04-PLAN.md
+last_updated: "2026-03-22T08:33:40.000Z"
 progress:
   total_phases: 5
   completed_phases: 5
@@ -18,7 +18,7 @@ progress:
 v0.3.0 — Client Portal & Billing
 
 ## Current Phase
-Phase 2: Billing Foundation (Plan 3/4 complete)
+Phase 2: Billing Foundation (Plan 4/4 complete)
 
 ## Completed Milestones
 - v0.1.0 — Gateway Core (8 phases, 32 plans)
@@ -48,10 +48,14 @@ Phase 2: Billing Foundation (Plan 3/4 complete)
 - Scope format api:{id}:read/write matches Go backend HasScope wildcard matching
 - OutboxStore interface defined in drain.go (consumer package) for testability
 - CloudEvents batch format for OpenMeter ingest with retry on 5xx only
+- Pure function CostForecast for easy testing without DB
+- CheckWithValues + FilterNewAlerts as pure functions for unit-testable threshold logic
+- SetUsageQuerier/SetAlertChecker setter pattern keeps NewBillingHandler backward compatible
+- Mock billing API module follows same pattern as mock-catalog.ts for frontend dev
 
 ## Last Session
-- **Stopped at:** Completed v03-02-03-PLAN.md
-- **Timestamp:** 2026-03-22T08:31:00Z
+- **Stopped at:** Completed v03-02-04-PLAN.md
+- **Timestamp:** 2026-03-22T08:33:40Z
 
 ## Blockers
 None
