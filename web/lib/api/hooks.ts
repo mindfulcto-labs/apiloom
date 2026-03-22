@@ -1,0 +1,356 @@
+import {
+  useQuery,
+  useMutation,
+  useQueryClient,
+  type UseQueryOptions,
+} from "@tanstack/react-query"
+import { apiClient, ApiError } from "./client"
+import type {
+  AIModel,
+  AIModelListResponse,
+  APIKeyCreateResponse,
+  APIKeyListResponse,
+  Backend,
+  BackendListResponse,
+  Consumer,
+  ConsumerListResponse,
+  CreateAIModelRequest,
+  CreateBackendRequest,
+  CreateConsumerRequest,
+  CreateRouteRequest,
+  CreateTokenBudgetRequest,
+  PaginationParams,
+  Route,
+  RouteListResponse,
+  StatusResponse,
+  TokenBudget,
+  TokenBudgetListResponse,
+  UpdateAIModelRequest,
+  UpdateBackendRequest,
+  UpdateConsumerRequest,
+  UpdateRouteRequest,
+  UpdateTokenBudgetRequest,
+} from "./types"
+
+// ---------------------------------------------------------------------------
+// Status
+// ---------------------------------------------------------------------------
+
+export function useStatus(
+  options?: Partial<UseQueryOptions<StatusResponse, ApiError>>
+) {
+  return useQuery<StatusResponse, ApiError>({
+    queryKey: ["status"],
+    queryFn: () => apiClient.status.get(),
+    ...options,
+  })
+}
+
+/** Convenience hook returning derived status values. */
+export function useApiStatus() {
+  const { data, isLoading, error } = useStatus()
+  return {
+    isHealthy: data?.database.status === "healthy",
+    routeCount: data?.resources.routes ?? 0,
+    consumerCount: data?.resources.consumers ?? 0,
+    backendCount: data?.resources.backends ?? 0,
+    version: data?.version,
+    isLoading,
+    error,
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Routes
+// ---------------------------------------------------------------------------
+
+export function useRoutes(params?: PaginationParams) {
+  return useQuery<RouteListResponse, ApiError>({
+    queryKey: ["routes", params],
+    queryFn: () => apiClient.routes.list(params),
+  })
+}
+
+export function useRoute(id: string | undefined) {
+  return useQuery<Route, ApiError>({
+    queryKey: ["routes", id],
+    queryFn: () => apiClient.routes.get(id!),
+    enabled: !!id,
+  })
+}
+
+export function useCreateRoute() {
+  const qc = useQueryClient()
+  return useMutation<Route, ApiError, CreateRouteRequest>({
+    mutationFn: (data) => apiClient.routes.create(data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["routes"] })
+      qc.invalidateQueries({ queryKey: ["status"] })
+    },
+  })
+}
+
+export function useUpdateRoute() {
+  const qc = useQueryClient()
+  return useMutation<Route, ApiError, { id: string; data: UpdateRouteRequest }>({
+    mutationFn: ({ id, data }) => apiClient.routes.update(id, data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["routes"] })
+    },
+  })
+}
+
+export function useDeleteRoute() {
+  const qc = useQueryClient()
+  return useMutation<void, ApiError, string>({
+    mutationFn: (id) => apiClient.routes.delete(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["routes"] })
+      qc.invalidateQueries({ queryKey: ["status"] })
+    },
+  })
+}
+
+// ---------------------------------------------------------------------------
+// Backends
+// ---------------------------------------------------------------------------
+
+export function useBackends(params?: PaginationParams) {
+  return useQuery<BackendListResponse, ApiError>({
+    queryKey: ["backends", params],
+    queryFn: () => apiClient.backends.list(params),
+  })
+}
+
+export function useBackend(id: string | undefined) {
+  return useQuery<Backend, ApiError>({
+    queryKey: ["backends", id],
+    queryFn: () => apiClient.backends.get(id!),
+    enabled: !!id,
+  })
+}
+
+export function useCreateBackend() {
+  const qc = useQueryClient()
+  return useMutation<Backend, ApiError, CreateBackendRequest>({
+    mutationFn: (data) => apiClient.backends.create(data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["backends"] })
+      qc.invalidateQueries({ queryKey: ["status"] })
+    },
+  })
+}
+
+export function useUpdateBackend() {
+  const qc = useQueryClient()
+  return useMutation<Backend, ApiError, { id: string; data: UpdateBackendRequest }>({
+    mutationFn: ({ id, data }) => apiClient.backends.update(id, data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["backends"] })
+    },
+  })
+}
+
+export function useDeleteBackend() {
+  const qc = useQueryClient()
+  return useMutation<void, ApiError, string>({
+    mutationFn: (id) => apiClient.backends.delete(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["backends"] })
+      qc.invalidateQueries({ queryKey: ["status"] })
+    },
+  })
+}
+
+// ---------------------------------------------------------------------------
+// Consumers
+// ---------------------------------------------------------------------------
+
+export function useConsumers(params?: PaginationParams) {
+  return useQuery<ConsumerListResponse, ApiError>({
+    queryKey: ["consumers", params],
+    queryFn: () => apiClient.consumers.list(params),
+  })
+}
+
+export function useConsumer(id: string | undefined) {
+  return useQuery<Consumer, ApiError>({
+    queryKey: ["consumers", id],
+    queryFn: () => apiClient.consumers.get(id!),
+    enabled: !!id,
+  })
+}
+
+export function useCreateConsumer() {
+  const qc = useQueryClient()
+  return useMutation<Consumer, ApiError, CreateConsumerRequest>({
+    mutationFn: (data) => apiClient.consumers.create(data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["consumers"] })
+      qc.invalidateQueries({ queryKey: ["status"] })
+    },
+  })
+}
+
+export function useUpdateConsumer() {
+  const qc = useQueryClient()
+  return useMutation<Consumer, ApiError, { id: string; data: UpdateConsumerRequest }>({
+    mutationFn: ({ id, data }) => apiClient.consumers.update(id, data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["consumers"] })
+    },
+  })
+}
+
+export function useDeleteConsumer() {
+  const qc = useQueryClient()
+  return useMutation<void, ApiError, string>({
+    mutationFn: (id) => apiClient.consumers.delete(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["consumers"] })
+      qc.invalidateQueries({ queryKey: ["status"] })
+    },
+  })
+}
+
+// ---------------------------------------------------------------------------
+// Consumer API Keys
+// ---------------------------------------------------------------------------
+
+export function useConsumerKeys(consumerId: string | undefined, params?: PaginationParams) {
+  return useQuery<APIKeyListResponse, ApiError>({
+    queryKey: ["consumers", consumerId, "keys", params],
+    queryFn: () => apiClient.consumers.keys.list(consumerId!, params),
+    enabled: !!consumerId,
+  })
+}
+
+export function useCreateKey(consumerId: string) {
+  const qc = useQueryClient()
+  return useMutation<APIKeyCreateResponse, ApiError, void>({
+    mutationFn: () => apiClient.consumers.keys.create(consumerId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["consumers", consumerId, "keys"] })
+    },
+  })
+}
+
+export function useRotateKey() {
+  const qc = useQueryClient()
+  return useMutation<APIKeyCreateResponse, ApiError, { consumerId: string; keyId: string }>({
+    mutationFn: ({ consumerId, keyId }) =>
+      apiClient.consumers.keys.rotate(consumerId, keyId),
+    onSuccess: (_data, { consumerId }) => {
+      qc.invalidateQueries({ queryKey: ["consumers", consumerId, "keys"] })
+    },
+  })
+}
+
+export function useRevokeKey() {
+  const qc = useQueryClient()
+  return useMutation<void, ApiError, { consumerId: string; keyId: string }>({
+    mutationFn: ({ consumerId, keyId }) =>
+      apiClient.consumers.keys.revoke(consumerId, keyId),
+    onSuccess: (_data, { consumerId }) => {
+      qc.invalidateQueries({ queryKey: ["consumers", consumerId, "keys"] })
+    },
+  })
+}
+
+// ---------------------------------------------------------------------------
+// AI Models
+// ---------------------------------------------------------------------------
+
+export function useAIModels(params?: PaginationParams) {
+  return useQuery<AIModelListResponse, ApiError>({
+    queryKey: ["ai-models", params],
+    queryFn: () => apiClient.ai.models.list(params),
+  })
+}
+
+export function useAIModel(id: string | undefined) {
+  return useQuery<AIModel, ApiError>({
+    queryKey: ["ai-models", id],
+    queryFn: () => apiClient.ai.models.get(id!),
+    enabled: !!id,
+  })
+}
+
+export function useCreateAIModel() {
+  const qc = useQueryClient()
+  return useMutation<AIModel, ApiError, CreateAIModelRequest>({
+    mutationFn: (data) => apiClient.ai.models.create(data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["ai-models"] })
+    },
+  })
+}
+
+export function useUpdateAIModel() {
+  const qc = useQueryClient()
+  return useMutation<AIModel, ApiError, { id: string; data: UpdateAIModelRequest }>({
+    mutationFn: ({ id, data }) => apiClient.ai.models.update(id, data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["ai-models"] })
+    },
+  })
+}
+
+export function useDeleteAIModel() {
+  const qc = useQueryClient()
+  return useMutation<void, ApiError, string>({
+    mutationFn: (id) => apiClient.ai.models.delete(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["ai-models"] })
+    },
+  })
+}
+
+// ---------------------------------------------------------------------------
+// Token Budgets
+// ---------------------------------------------------------------------------
+
+export function useTokenBudgets(params?: PaginationParams) {
+  return useQuery<TokenBudgetListResponse, ApiError>({
+    queryKey: ["token-budgets", params],
+    queryFn: () => apiClient.ai.budgets.list(params),
+  })
+}
+
+export function useTokenBudget(id: string | undefined) {
+  return useQuery<TokenBudget, ApiError>({
+    queryKey: ["token-budgets", id],
+    queryFn: () => apiClient.ai.budgets.get(id!),
+    enabled: !!id,
+  })
+}
+
+export function useCreateTokenBudget() {
+  const qc = useQueryClient()
+  return useMutation<TokenBudget, ApiError, CreateTokenBudgetRequest>({
+    mutationFn: (data) => apiClient.ai.budgets.create(data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["token-budgets"] })
+    },
+  })
+}
+
+export function useUpdateTokenBudget() {
+  const qc = useQueryClient()
+  return useMutation<TokenBudget, ApiError, { id: string; data: UpdateTokenBudgetRequest }>({
+    mutationFn: ({ id, data }) => apiClient.ai.budgets.update(id, data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["token-budgets"] })
+    },
+  })
+}
+
+export function useDeleteTokenBudget() {
+  const qc = useQueryClient()
+  return useMutation<void, ApiError, string>({
+    mutationFn: (id) => apiClient.ai.budgets.delete(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["token-budgets"] })
+    },
+  })
+}

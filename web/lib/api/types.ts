@@ -1,0 +1,218 @@
+// ---------------------------------------------------------------------------
+// API types mirroring OpenAPI spec at api/openapi/v1.yaml
+// ---------------------------------------------------------------------------
+
+// --- Pagination ---
+
+export interface PagedResponse<T> {
+  data: T[]
+  next_cursor?: string
+  has_more: boolean
+}
+
+export interface PaginationParams {
+  cursor?: string
+  limit?: number
+}
+
+// --- Error (RFC 7807) ---
+
+export interface ProblemDetails {
+  type: string
+  title: string
+  status: number
+  detail: string
+}
+
+// --- Status ---
+
+export interface DatabaseStatus {
+  status: "healthy" | "unhealthy"
+  latency_ms: number
+}
+
+export interface ResourceCounts {
+  routes: number
+  backends: number
+  consumers: number
+}
+
+export interface StatusResponse {
+  version: string
+  uptime_seconds: number
+  database: DatabaseStatus
+  resources: ResourceCounts
+}
+
+// --- Route ---
+
+export interface Route {
+  id: string
+  name: string
+  version: number
+  config: Record<string, unknown>
+  metadata?: Record<string, unknown>
+  checksum: string
+  is_active: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface CreateRouteRequest {
+  name: string
+  config: Record<string, unknown>
+  metadata?: Record<string, unknown>
+}
+
+export interface UpdateRouteRequest {
+  name: string
+  config: Record<string, unknown>
+  metadata?: Record<string, unknown>
+}
+
+export type RouteListResponse = PagedResponse<Route>
+
+// --- Backend ---
+
+export interface Backend {
+  id: string
+  name: string
+  config: Record<string, unknown>
+  metadata?: Record<string, unknown>
+  created_at: string
+  updated_at: string
+}
+
+export interface CreateBackendRequest {
+  name: string
+  config: Record<string, unknown>
+  metadata?: Record<string, unknown>
+}
+
+export interface UpdateBackendRequest {
+  name: string
+  config: Record<string, unknown>
+  metadata?: Record<string, unknown>
+}
+
+export type BackendListResponse = PagedResponse<Backend>
+
+// --- Consumer ---
+
+export interface Consumer {
+  id: string
+  name: string
+  metadata?: Record<string, unknown>
+  is_active: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface CreateConsumerRequest {
+  name: string
+  metadata?: Record<string, unknown>
+}
+
+export interface UpdateConsumerRequest {
+  name: string
+  metadata?: Record<string, unknown>
+}
+
+export type ConsumerListResponse = PagedResponse<Consumer>
+
+// --- API Key ---
+
+export interface APIKey {
+  id: string
+  consumer_id: string
+  key_prefix: string
+  is_active: boolean
+  deprecated_at?: string
+  expires_at?: string
+  last_used_at?: string
+  rate_limit_override?: Record<string, unknown>
+  created_at: string
+}
+
+export interface APIKeyCreateResponse {
+  key: string
+  api_key: APIKey
+}
+
+export type APIKeyListResponse = PagedResponse<APIKey>
+
+// --- AI Model ---
+
+export interface AIModel {
+  id: string
+  provider: string
+  model_name: string
+  display_name?: string
+  input_price_per_token?: number
+  output_price_per_token?: number
+  capabilities?: string[]
+  is_active: boolean
+  weight: number
+  created_at: string
+  updated_at: string
+}
+
+export interface CreateAIModelRequest {
+  provider: string
+  model_name: string
+  display_name?: string
+  input_price_per_token?: number
+  output_price_per_token?: number
+  capabilities?: string[]
+  weight?: number
+}
+
+export interface UpdateAIModelRequest {
+  provider: string
+  model_name: string
+  display_name?: string
+  input_price_per_token?: number
+  output_price_per_token?: number
+  capabilities?: string[]
+  is_active?: boolean
+  weight?: number
+}
+
+export type AIModelListResponse = PagedResponse<AIModel>
+
+// --- Token Budget ---
+
+export interface TokenBudget {
+  id: string
+  consumer_id?: string
+  team?: string
+  period: "hour" | "day" | "month"
+  max_tokens?: number
+  max_cost_usd?: number
+  current_tokens: number
+  current_cost_usd: number
+  period_start: string
+  enforcement: "hard" | "soft"
+  created_at: string
+  updated_at: string
+}
+
+export interface CreateTokenBudgetRequest {
+  consumer_id?: string
+  team?: string
+  period: "hour" | "day" | "month"
+  max_tokens?: number
+  max_cost_usd?: number
+  enforcement?: "hard" | "soft"
+}
+
+export interface UpdateTokenBudgetRequest {
+  consumer_id?: string
+  team?: string
+  period: "hour" | "day" | "month"
+  max_tokens?: number
+  max_cost_usd?: number
+  enforcement?: "hard" | "soft"
+}
+
+export type TokenBudgetListResponse = PagedResponse<TokenBudget>

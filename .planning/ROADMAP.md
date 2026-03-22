@@ -32,7 +32,15 @@ Plans:
 ### Phase 3: Internal Developer Portal
 **Goal:** Route/consumer CRUD, traffic dashboard, AI dashboard, request log viewer, audit log, plugin management.
 **Requirements:** IDP-3.1, IDP-3.2, IDP-3.3, IDP-3.4, IDP-3.5, IDP-3.6, IDP-3.7
+**Plans:** 5 plans
 **Weeks:** 5-8
+
+Plans:
+- [ ] v02-03-01-PLAN.md — API client, types, TanStack Query hooks, dashboard overview
+- [ ] v02-03-02-PLAN.md — Route management (list, CRUD, bulk actions, detail page)
+- [ ] v02-03-03-PLAN.md — Consumer management (list, CRUD, API key lifecycle)
+- [ ] v02-03-04-PLAN.md — Real-time traffic dashboard (SSE) + AI gateway dashboard
+- [ ] v02-03-05-PLAN.md — Request log viewer, audit log timeline, plugin management
 
 ### Phase 4: MCP Server & Platform API
 **Goal:** FlexGateway MCP server (15 tools), webhook events, config versioning.
