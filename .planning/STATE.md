@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 status: unknown
-stopped_at: Completed v06-10-01-PLAN.md
-last_updated: "2026-03-22T17:29:32.097Z"
+stopped_at: Completed v06-02-02-PLAN.md
+last_updated: "2026-03-22T17:48:01.115Z"
 progress:
   total_phases: 10
   completed_phases: 7
@@ -40,6 +40,7 @@ Phase 5: Settings UI
 - v06-08-01: Security Hardening (CSP, CSRF, Headers, Sanitize) -- COMPLETE (2026-03-22)
 - v06-09-01: Rebrand FlexGateway to Apiloom -- COMPLETE (2026-03-22)
 - v06-09-02: In-App Help & Onboarding Tour -- COMPLETE (2026-03-22)
+- v06-02-02: Cmd+K Entity Search with Recent Searches -- COMPLETE (2026-03-22)
 
 ## Key Decisions
 - Rebrand: FlexGateway → Apiloom
@@ -92,9 +93,10 @@ Phase 5: Settings UI
 | Phase v06-08 P02 | 3min | 2 tasks | 5 files |
 | Phase v06-09 P02 | 3min | 2 tasks | 7 files |
 | Phase v06-10 P01 | 3min | 2 tasks | 3 files |
+| Phase v06-02 P02 | 2min | 1 tasks | 2 files |
 
 ## Last Session
-- **Stopped at:** Completed v06-10-01-PLAN.md
+- **Stopped at:** Completed v06-02-02-PLAN.md
 - **Timestamp:** 2026-03-22T17:20:52Z
 
 ## Blockers
