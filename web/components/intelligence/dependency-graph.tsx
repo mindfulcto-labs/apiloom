@@ -147,7 +147,7 @@ export function DependencyGraph({
       ctx.fill()
 
       if (isSelected) {
-        ctx.strokeStyle = "#ffffff"
+        ctx.strokeStyle = document.documentElement.classList.contains("dark") ? "#ffffff" : "#000000"
         ctx.lineWidth = 2 / globalScale
         ctx.stroke()
       }
@@ -156,7 +156,10 @@ export function DependencyGraph({
       ctx.font = `${fontSize}px Inter, sans-serif`
       ctx.textAlign = "center"
       ctx.textBaseline = "top"
-      ctx.fillStyle = isSelected ? "#ffffff" : "rgba(255,255,255,0.8)"
+      const isDark = document.documentElement.classList.contains("dark")
+      ctx.fillStyle = isSelected
+        ? (isDark ? "#ffffff" : "#000000")
+        : (isDark ? "rgba(255,255,255,0.8)" : "rgba(0,0,0,0.7)")
       ctx.fillText(label, node.x ?? 0, (node.y ?? 0) + radius + 2)
     },
     [selectedNodeId]

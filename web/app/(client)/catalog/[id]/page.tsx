@@ -3,7 +3,7 @@
 import { use, useMemo, useState } from "react"
 import Link from "next/link"
 import dynamic from "next/dynamic"
-import { ArrowLeft, KeyRound } from "lucide-react"
+import { ArrowLeft, KeyRound, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
@@ -17,18 +17,18 @@ import { GettingStartedGuide } from "@/components/client/getting-started-guide"
 const ScalarDocs = dynamic(
   () =>
     import("@scalar/api-reference-react").then((mod) => mod.ApiReferenceReact),
-  { ssr: false, loading: () => <ScalarLoading /> }
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex items-center justify-center py-24">
+        <Loader2 className="size-5 animate-spin text-muted-foreground mr-2" />
+        <p className="text-sm text-muted-foreground">Loading API docs...</p>
+      </div>
+    ),
+  }
 )
 
-function ScalarLoading() {
-  return (
-    <div className="flex items-center justify-center py-24">
-      <p className="text-sm text-muted-foreground">Loading API docs...</p>
-    </div>
-  )
-}
-
-type Tab = "docs" | "overview" | "sdk" | "getting-started"
+type Tab = "overview" | "docs" | "sdk" | "getting-started"
 
 export default function APIDetailPage({
   params,
@@ -36,7 +36,7 @@ export default function APIDetailPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = use(params)
-  const [activeTab, setActiveTab] = useState<Tab>("docs")
+  const [activeTab, setActiveTab] = useState<Tab>("overview")
   const [justSubscribed, setJustSubscribed] = useState(false)
   const user = useAuthStore((s) => s.user)
 
@@ -158,8 +158,8 @@ export default function APIDetailPage({
       <div className="flex border-b border-border">
         {(
           [
-            { key: "docs", label: "Documentation" },
             { key: "overview", label: "Overview" },
+            { key: "docs", label: "Documentation" },
             { key: "sdk", label: "SDK" },
             { key: "getting-started", label: "Getting Started" },
           ] as const
@@ -180,13 +180,90 @@ export default function APIDetailPage({
       </div>
 
       {/* Tab content */}
+      {activeTab === "overview" && (
+        <div className="space-y-6">
+          <div className="grid gap-4 md:grid-cols-2">
+            <Card>
+              <CardContent className="pt-6 space-y-3">
+                <h3 className="text-sm font-medium text-foreground">
+                  Connection Details
+                </h3>
+                <dl className="space-y-2 text-sm">
+                  <div className="flex justify-between">
+                    <dt className="text-muted-foreground">Base URL</dt>
+                    <dd className="font-mono text-xs">{api.base_url}</dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-muted-foreground">Rate Limit</dt>
+                    <dd>{api.rate_limit}</dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-muted-foreground">Free Tier</dt>
+                    <dd>{api.is_free_tier ? "Yes" : "No"}</dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-muted-foreground">Auth</dt>
+                    <dd>Bearer Token</dd>
+                  </div>
+                </dl>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="pt-6 space-y-3">
+                <h3 className="text-sm font-medium text-foreground">
+                  API Info
+                </h3>
+                <dl className="space-y-2 text-sm">
+                  <div className="flex justify-between">
+                    <dt className="text-muted-foreground">Version</dt>
+                    <dd>{api.version}</dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-muted-foreground">Category</dt>
+                    <dd>{api.category}</dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-muted-foreground">Created</dt>
+                    <dd>{new Date(api.created_at).toLocaleDateString()}</dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-muted-foreground">Updated</dt>
+                    <dd>{new Date(api.updated_at).toLocaleDateString()}</dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-muted-foreground">Health Score</dt>
+                    <dd className={healthColor}>{api.health_score}%</dd>
+                  </div>
+                </dl>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Quick example snippet on overview */}
+          <Card>
+            <CardContent className="pt-6 space-y-3">
+              <h3 className="text-sm font-medium text-foreground">
+                Quick Example
+              </h3>
+              <pre className="rounded-md bg-zinc-950 p-4 overflow-x-auto">
+                <code className="text-xs font-mono text-zinc-300 whitespace-pre">{`curl -X GET ${api.base_url}/resource \\
+  -H "Authorization: Bearer ${testApiKey || "YOUR_API_KEY"}" \\
+  -H "Content-Type: application/json"`}</code>
+              </pre>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
       {activeTab === "docs" && (
-        <div className="rounded-lg border border-border overflow-hidden min-h-[600px]">
+        <div className="rounded-lg border border-border overflow-hidden bg-background" style={{ minHeight: 400 }}>
           <ScalarDocs
             configuration={
               {
                 spec: { url: api.openapi_spec_url },
                 darkMode: true,
+                layout: "modern",
+                hideDownloadButton: false,
                 authentication: {
                   preferredSecurityScheme: "ApiKeyAuth",
                   apiKey: { token: testApiKey },
@@ -195,61 +272,6 @@ export default function APIDetailPage({
               } as Record<string, unknown>
             }
           />
-        </div>
-      )}
-
-      {activeTab === "overview" && (
-        <div className="grid gap-4 md:grid-cols-2">
-          <Card>
-            <CardContent className="pt-6 space-y-3">
-              <h3 className="text-sm font-medium text-foreground">
-                Connection Details
-              </h3>
-              <dl className="space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <dt className="text-muted-foreground">Base URL</dt>
-                  <dd className="font-mono text-xs">{api.base_url}</dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-muted-foreground">Rate Limit</dt>
-                  <dd>{api.rate_limit}</dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-muted-foreground">Free Tier</dt>
-                  <dd>{api.is_free_tier ? "Yes" : "No"}</dd>
-                </div>
-              </dl>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="pt-6 space-y-3">
-              <h3 className="text-sm font-medium text-foreground">
-                API Info
-              </h3>
-              <dl className="space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <dt className="text-muted-foreground">Version</dt>
-                  <dd>{api.version}</dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-muted-foreground">Category</dt>
-                  <dd>{api.category}</dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-muted-foreground">Created</dt>
-                  <dd>{new Date(api.created_at).toLocaleDateString()}</dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-muted-foreground">Updated</dt>
-                  <dd>{new Date(api.updated_at).toLocaleDateString()}</dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt className="text-muted-foreground">Health Score</dt>
-                  <dd className={healthColor}>{api.health_score}%</dd>
-                </div>
-              </dl>
-            </CardContent>
-          </Card>
         </div>
       )}
 

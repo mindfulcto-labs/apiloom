@@ -107,17 +107,21 @@ export function paintTopologyNode(
   if (isSelected) {
     ctx.beginPath()
     ctx.arc(x, y, baseRadius + 3 / globalScale, 0, 2 * Math.PI)
-    ctx.strokeStyle = "#ffffff"
+    const isDark = document.documentElement.classList.contains("dark")
+    ctx.strokeStyle = isDark ? "#ffffff" : "#000000"
     ctx.lineWidth = 2 / globalScale
     ctx.stroke()
   }
 
   // Label
+  const isDark = document.documentElement.classList.contains("dark")
   const fontSize = Math.max(10, 12 / globalScale)
   ctx.font = `${fontSize}px Inter, sans-serif`
   ctx.textAlign = "center"
   ctx.textBaseline = "top"
-  ctx.fillStyle = isSelected ? "#ffffff" : "rgba(255,255,255,0.85)"
+  ctx.fillStyle = isSelected
+    ? (isDark ? "#ffffff" : "#000000")
+    : (isDark ? "rgba(255,255,255,0.85)" : "rgba(0,0,0,0.7)")
   ctx.fillText(label, x, y + baseRadius + 3)
 
   // RPS badge
@@ -125,7 +129,7 @@ export function paintTopologyNode(
     const rpsText = rps >= 1000 ? `${(rps / 1000).toFixed(1)}k` : `${rps}`
     const badgeFontSize = Math.max(8, 10 / globalScale)
     ctx.font = `${badgeFontSize}px Inter, sans-serif`
-    ctx.fillStyle = "rgba(255,255,255,0.6)"
+    ctx.fillStyle = isDark ? "rgba(255,255,255,0.6)" : "rgba(0,0,0,0.5)"
     ctx.fillText(`${rpsText} rps`, x, y + baseRadius + 3 + fontSize + 1)
   }
 }
