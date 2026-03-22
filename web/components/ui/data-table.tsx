@@ -5,6 +5,7 @@ import {
   type ColumnDef,
   type SortingState,
   type ColumnFiltersState,
+  type RowSelectionState,
   flexRender,
   getCoreRowModel,
   getFilteredRowModel,
@@ -68,6 +69,8 @@ interface DataTableProps<TData, TValue> {
   searchKey?: string
   searchPlaceholder?: string
   pageSize?: number
+  /** Called with selected row data when row selection changes. */
+  onRowSelectionChange?: (rows: TData[]) => void
 }
 
 function DataTable<TData, TValue>({
@@ -76,18 +79,34 @@ function DataTable<TData, TValue>({
   searchKey,
   searchPlaceholder,
   pageSize = 10,
+  onRowSelectionChange,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([])
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
     []
   )
+  const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({})
+
+  // Notify parent of row selection changes
+  React.useEffect(() => {
+    if (!onRowSelectionChange) return
+    const selectedIndices = Object.keys(rowSelection).filter(
+      (key) => rowSelection[key]
+    )
+    const selectedData = selectedIndices
+      .map((idx) => data[Number(idx)])
+      .filter(Boolean)
+    onRowSelectionChange(selectedData)
+  }, [rowSelection, data, onRowSelectionChange])
 
   const table = useReactTable({
     data,
     columns,
-    state: { sorting, columnFilters },
+    state: { sorting, columnFilters, rowSelection },
+    enableRowSelection: !!onRowSelectionChange,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
+    onRowSelectionChange: setRowSelection,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
