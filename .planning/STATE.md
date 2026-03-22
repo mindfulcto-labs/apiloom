@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 status: unknown
-stopped_at: Completed v03-03-04-PLAN.md
-last_updated: "2026-03-22T09:18:00.000Z"
+stopped_at: Completed v03-04-02-PLAN.md
+last_updated: "2026-03-22T09:27:02.813Z"
 progress:
   total_phases: 5
   completed_phases: 5
@@ -18,7 +18,7 @@ progress:
 v0.3.0 — Client Portal & Billing
 
 ## Current Phase
-Phase 3: Advanced Self-Service (Plan 4/4 complete)
+Phase 4: GitOps & IaC (Plan 1/3 complete)
 
 ## Completed Milestones
 - v0.1.0 — Gateway Core (8 phases, 32 plans)
@@ -66,10 +66,13 @@ Phase 3: Advanced Self-Service (Plan 4/4 complete)
 - CanaryBlock fails open (non-security feature) -- routes to primary on errors
 - crypto/rand for canary weight selection per security rules
 - Version create endpoint accepts config in request body for handler testability
+- DriftReport wraps DiffResult with timestamp rather than duplicating diff logic
+- Injectable planConfirmFn variable for testing interactive prompts without stdin
+- Drift categories mapped from DiffActions: create=missing, delete=extra, update=modified
 
 ## Last Session
-- **Stopped at:** Completed v03-03-04-PLAN.md
-- **Timestamp:** 2026-03-22T09:18:13Z
+- **Stopped at:** Completed v03-04-02-PLAN.md
+- **Timestamp:** 2026-03-22T09:25:39Z
 
 ## Blockers
 None
