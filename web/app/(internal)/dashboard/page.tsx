@@ -25,6 +25,8 @@ import { MetricCard } from "@/components/ui/metric-card"
 import { LineChart, BarChart } from "@/components/ui/charts"
 import { useApiStatus } from "@/lib/api/hooks"
 import { useAuthStore } from "@/lib/stores/auth-store"
+import { FirstRunWizard } from "@/components/portal/first-run-wizard"
+import { OnboardingChecklist } from "@/components/portal/onboarding-checklist"
 
 // ---------------------------------------------------------------------------
 // Mock data — TODO: Replace with real-time data from SSE in Plan 04
@@ -69,11 +71,17 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
+      {/* First-run wizard (self-manages visibility) */}
+      <FirstRunWizard />
+
       {/* Page header */}
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
         <p className="text-muted-foreground">{orgName} overview</p>
       </div>
+
+      {/* Onboarding checklist (visible until dismissed or all complete) */}
+      <OnboardingChecklist />
 
       {/* Top row — 4 MetricCards */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
