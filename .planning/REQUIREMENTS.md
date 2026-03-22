@@ -89,8 +89,8 @@
 - [ ] **SEC-01**: WASM sandbox (Wasmtime) executes plugins with no host memory, filesystem, or unapproved network access
 - [ ] **SEC-02**: DLP/PII scanning pipeline (Presidio) detects PII in requests/responses with under 50ms overhead
 - [ ] **SEC-03**: Data masking engine supports per-consumer, per-field masking (mask, redact, synthetic replacement)
-- [ ] **SEC-04**: Credential vaulting ensures agents never receive raw secrets in logs or responses
-- [ ] **SEC-05**: Gateway acts as credential broker (agent authenticates to gateway, gateway injects credentials to upstream)
+- [x] **SEC-04**: Credential vaulting ensures agents never receive raw secrets in logs or responses
+- [x] **SEC-05**: Gateway acts as credential broker (agent authenticates to gateway, gateway injects credentials to upstream)
 - [ ] **SEC-06**: Immutable audit log uses SHA-256 hash chain (append-only, tamper-evident)
 - [ ] **SEC-07**: Before/after config diffs logged on every mutation
 - [ ] **SEC-08**: Audit log exportable (JSON, CSV) with SIEM integration support
@@ -226,8 +226,8 @@
 | SEC-01 | Phase 21: Security Foundation | Pending |
 | SEC-02 | Phase 21: Security Foundation | Pending |
 | SEC-03 | Phase 21: Security Foundation | Pending |
-| SEC-04 | Phase 21: Security Foundation | Pending |
-| SEC-05 | Phase 21: Security Foundation | Pending |
+| SEC-04 | Phase 21: Security Foundation | Complete |
+| SEC-05 | Phase 21: Security Foundation | Complete |
 | SEC-06 | Phase 21: Security Foundation | Pending |
 | SEC-07 | Phase 21: Security Foundation | Pending |
 | SEC-08 | Phase 21: Security Foundation | Pending |
