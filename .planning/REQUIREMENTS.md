@@ -140,6 +140,16 @@
 - [ ] **LCT-03**: User can view lifecycle dashboard showing all APIs by stage with transition history
 - [ ] **LCT-04**: Platform enforces stage-specific policies (draft: internal only; beta: limited consumers; GA: full access)
 
+### Support & Ticketing (Agent-Triaged)
+
+- [ ] **SUP-01**: Client can create support tickets from the portal with category, priority, and description
+- [ ] **SUP-02**: SupportAgent auto-triages tickets — classifies category, assigns priority based on ontology context (is this a critical API? high-revenue consumer?)
+- [ ] **SUP-03**: SupportAgent auto-resolves common issues — "why am I getting 429?" checks rate limits, suggests plan upgrade or config change
+- [ ] **SUP-04**: SupportAgent escalates unresolvable tickets to human with full context (consumer profile, recent errors, ontology relationships, attempted auto-fixes)
+- [ ] **SUP-05**: Client can view ticket status, history, and resolution in the portal
+- [ ] **SUP-06**: Platform owner can view all tickets with agent triage status, resolution rate, MTTR metrics
+- [ ] **SUP-07**: Knowledge base auto-populated from resolved tickets — common issues become self-service FAQ entries
+
 ### Documentation (CE + Enterprise, Separate Sites)
 
 - [ ] **DOC-01**: CE docs site (public) — gateway core, routing, blocks, plugin dev (Go + gRPC SDK), CLI reference, contributing guide
@@ -351,10 +361,22 @@
 | DOC-10 | Phase 24: Platform Ops | Pending |
 | DOC-11 | Phase 24: Platform Ops | Pending |
 | DOC-12 | Phase 24: Platform Ops | Pending |
+| DOC-13 | Phase 24: Platform Ops | Pending |
+| DOC-14 | Phase 24: Platform Ops | Pending |
+| DOC-15 | Phase 24: Platform Ops | Pending |
+| DOC-16 | Phase 24: Platform Ops | Pending |
+| DOC-17 | Phase 24: Platform Ops | Pending |
+| SUP-01 | Phase 24: Platform Ops | Pending |
+| SUP-02 | Phase 24: Platform Ops | Pending |
+| SUP-03 | Phase 24: Platform Ops | Pending |
+| SUP-04 | Phase 24: Platform Ops | Pending |
+| SUP-05 | Phase 24: Platform Ops | Pending |
+| SUP-06 | Phase 24: Platform Ops | Pending |
+| SUP-07 | Phase 24: Platform Ops | Pending |
 
 **Coverage:**
-- v0.7.0 requirements: 111 total
-- Mapped to phases: 111
+- v0.7.0 requirements: 118 total
+- Mapped to phases: 118
 - Unmapped: 0
 
 ---

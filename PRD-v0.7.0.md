@@ -512,6 +512,7 @@ These agents are Go code + ontology queries + rule engine. No external API key r
 | **DeprecationAgent** | Manage API sunset | Scheduled + on traffic | Graduated warnings, migration tracking |
 | **CompatibilityAgent** | Prevent breaking changes | On every deploy | Compare specs, check consumer compatibility, auto-rollback |
 | **OnboardingAgent** | Guide new clients | On signup/first login | Suggest APIs, auto-configure, personalized setup |
+| **SupportAgent** | Triage & resolve tickets | On ticket creation | Auto-classify, auto-resolve common issues, escalate with context |
 
 Each agent is a Go struct implementing a simple interface:
 ```go
