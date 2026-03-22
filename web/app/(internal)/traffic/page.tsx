@@ -13,6 +13,7 @@ import {
 
 import { useTrafficStream } from "@/lib/api/sse"
 import type { TrafficPoint } from "@/lib/api/sse"
+import { useTopRoutes } from "@/lib/api/hooks"
 import { MetricCard } from "@/components/ui/metric-card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -77,23 +78,6 @@ function formatTime(iso: string): string {
 }
 
 // ---------------------------------------------------------------------------
-// Mock top routes data (TODO: connect to real metrics aggregation)
-// ---------------------------------------------------------------------------
-
-const MOCK_TOP_ROUTES = [
-  { route: "/api/v1/users", rps: 420, avg_latency: 14, error_rate: 0.3, status: "healthy" as const },
-  { route: "/api/v1/orders", rps: 310, avg_latency: 28, error_rate: 1.1, status: "healthy" as const },
-  { route: "/api/v1/products", rps: 280, avg_latency: 18, error_rate: 0.5, status: "healthy" as const },
-  { route: "/api/v1/auth/token", rps: 195, avg_latency: 45, error_rate: 2.3, status: "degraded" as const },
-  { route: "/api/v1/search", rps: 175, avg_latency: 92, error_rate: 0.8, status: "healthy" as const },
-  { route: "/api/v1/notifications", rps: 120, avg_latency: 22, error_rate: 0.2, status: "healthy" as const },
-  { route: "/api/v1/analytics", rps: 85, avg_latency: 156, error_rate: 3.5, status: "degraded" as const },
-  { route: "/api/v1/payments", rps: 72, avg_latency: 67, error_rate: 0.9, status: "healthy" as const },
-  { route: "/api/v1/webhooks", rps: 45, avg_latency: 34, error_rate: 1.8, status: "healthy" as const },
-  { route: "/api/v1/files/upload", rps: 28, avg_latency: 230, error_rate: 4.2, status: "degraded" as const },
-]
-
-// ---------------------------------------------------------------------------
 // Traffic Page
 // ---------------------------------------------------------------------------
 
@@ -102,6 +86,7 @@ export default function TrafficPage() {
   const [timeRange, setTimeRange] = React.useState<TimeRange>("5m")
 
   const { metrics, history, isLive } = useTrafficStream({ enabled: !paused })
+  const { data: topRoutes } = useTopRoutes()
 
   // Filter history by time range and format timestamps for charts
   const chartData = React.useMemo(() => {
@@ -162,7 +147,7 @@ export default function TrafficPage() {
         </div>
       </div>
 
-      {/* Top row — metric cards */}
+      {/* Top row -- metric cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <MetricCard
           title="Requests / sec"
@@ -205,36 +190,36 @@ export default function TrafficPage() {
           <CardTitle>Top Routes</CardTitle>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Route</TableHead>
-                <TableHead className="text-right">RPS</TableHead>
-                <TableHead className="text-right">Avg Latency</TableHead>
-                <TableHead className="text-right">Error Rate</TableHead>
-                <TableHead>Status</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {MOCK_TOP_ROUTES.map((row) => (
-                <TableRow key={row.route}>
-                  <TableCell className="font-mono text-sm">
-                    {row.route}
-                  </TableCell>
-                  <TableCell className="text-right">{row.rps}</TableCell>
-                  <TableCell className="text-right">{row.avg_latency}ms</TableCell>
-                  <TableCell className="text-right">{row.error_rate}%</TableCell>
-                  <TableCell>
-                    <Badge
-                      variant={row.status === "healthy" ? "success" : "warning"}
-                    >
-                      {row.status}
-                    </Badge>
-                  </TableCell>
+          {!topRoutes || topRoutes.length === 0 ? (
+            <div className="flex h-24 items-center justify-center text-sm text-muted-foreground">
+              No route traffic data available yet. Data appears when requests flow through your routes.
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Route</TableHead>
+                  <TableHead className="text-right">Requests</TableHead>
+                  <TableHead className="text-right">Avg Latency</TableHead>
+                  <TableHead className="text-right">Errors</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {topRoutes.map((row) => (
+                  <TableRow key={row.route_id}>
+                    <TableCell className="font-mono text-sm">
+                      {row.route_name}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {row.request_count.toLocaleString()}
+                    </TableCell>
+                    <TableCell className="text-right">{row.avg_latency_ms}ms</TableCell>
+                    <TableCell className="text-right">{row.error_count}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
         </CardContent>
       </Card>
     </div>

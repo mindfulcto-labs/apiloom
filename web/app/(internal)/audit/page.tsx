@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { AlertCircle, RefreshCw } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -12,138 +13,32 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { cn } from "@/lib/utils"
-
-// ---------------------------------------------------------------------------
-// Types (local until real audit endpoint exists)
-// TODO: Connect to real audit log endpoint
-// ---------------------------------------------------------------------------
-
-type AuditAction =
-  | "created"
-  | "updated"
-  | "deleted"
-  | "enabled"
-  | "disabled"
-  | "rotated"
-  | "revoked"
-
-type ResourceType =
-  | "route"
-  | "consumer"
-  | "api_key"
-  | "plugin"
-  | "budget"
-  | "model"
-
-interface AuditEntry {
-  id: string
-  timestamp: string
-  actor_name: string
-  actor_email: string
-  action: AuditAction
-  resource_type: ResourceType
-  resource_name: string
-  details?: string
-  ip?: string
-}
-
-// ---------------------------------------------------------------------------
-// Mock data
-// ---------------------------------------------------------------------------
-
-const ACTORS = [
-  { name: "Alice Chen", email: "alice@flexgateway.io" },
-  { name: "Bob Park", email: "bob@flexgateway.io" },
-  { name: "Carlos Ruiz", email: "carlos@flexgateway.io" },
-  { name: "Dana Kim", email: "dana@flexgateway.io" },
-]
-
-const MOCK_EVENTS: Array<{
-  action: AuditAction
-  resource_type: ResourceType
-  resource_name: string
-  details?: string
-}> = [
-  { action: "created", resource_type: "route", resource_name: "user-service" },
-  { action: "updated", resource_type: "route", resource_name: "order-service", details: "Changed timeout from 30s to 60s" },
-  { action: "deleted", resource_type: "route", resource_name: "legacy-proxy" },
-  { action: "created", resource_type: "consumer", resource_name: "mobile-app" },
-  { action: "updated", resource_type: "consumer", resource_name: "web-dashboard", details: "Updated rate limit to 1000 req/min" },
-  { action: "enabled", resource_type: "plugin", resource_name: "rate-limit" },
-  { action: "disabled", resource_type: "plugin", resource_name: "cors" },
-  { action: "rotated", resource_type: "api_key", resource_name: "mobile-app/key-001" },
-  { action: "revoked", resource_type: "api_key", resource_name: "deprecated-client/key-003" },
-  { action: "created", resource_type: "budget", resource_name: "team-ml-monthly" },
-  { action: "updated", resource_type: "budget", resource_name: "team-analytics-daily", details: "Increased max_tokens from 100K to 500K" },
-  { action: "created", resource_type: "model", resource_name: "gpt-4o" },
-  { action: "updated", resource_type: "model", resource_name: "claude-3-opus", details: "Weight changed from 50 to 30" },
-  { action: "disabled", resource_type: "model", resource_name: "gpt-3.5-turbo" },
-  { action: "created", resource_type: "route", resource_name: "ai-completions" },
-  { action: "updated", resource_type: "plugin", resource_name: "auth", details: "Switched from API key to JWT validation" },
-  { action: "deleted", resource_type: "consumer", resource_name: "test-client" },
-  { action: "enabled", resource_type: "plugin", resource_name: "circuit-breaker" },
-  { action: "created", resource_type: "consumer", resource_name: "partner-acme" },
-  { action: "rotated", resource_type: "api_key", resource_name: "partner-acme/key-001" },
-  { action: "updated", resource_type: "route", resource_name: "product-search", details: "Added caching headers" },
-  { action: "created", resource_type: "budget", resource_name: "org-global-monthly" },
-  { action: "revoked", resource_type: "api_key", resource_name: "old-internal/key-002" },
-  { action: "updated", resource_type: "plugin", resource_name: "transform", details: "Added response header injection" },
-  { action: "created", resource_type: "route", resource_name: "webhooks-ingest" },
-]
-
-function generateMockAuditEntries(): AuditEntry[] {
-  const entries: AuditEntry[] = []
-  const now = new Date()
-
-  for (let i = 0; i < MOCK_EVENTS.length; i++) {
-    const event = MOCK_EVENTS[i]
-    const actor = ACTORS[Math.floor(Math.random() * ACTORS.length)]
-    // Spread entries across 3 days
-    const hoursAgo = i * 3 + Math.floor(Math.random() * 2)
-    const timestamp = new Date(now.getTime() - hoursAgo * 3600000)
-
-    entries.push({
-      id: `audit-${i + 1}`,
-      timestamp: timestamp.toISOString(),
-      actor_name: actor.name,
-      actor_email: actor.email,
-      action: event.action,
-      resource_type: event.resource_type,
-      resource_name: event.resource_name,
-      details: event.details,
-      ip: `10.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}`,
-    })
-  }
-
-  return entries.sort(
-    (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
-  )
-}
+import { useAuditLog } from "@/lib/api/hooks"
+import type { AuditEntry } from "@/lib/api/types"
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
-function actionDotColor(action: AuditAction) {
+function actionDotColor(action: string) {
   switch (action) {
     case "created":
+    case "enabled":
       return "bg-emerald-500"
     case "updated":
       return "bg-blue-500"
     case "deleted":
-      return "bg-red-500"
-    case "enabled":
-      return "bg-emerald-500"
-    case "disabled":
-      return "bg-amber-500"
-    case "rotated":
-      return "bg-amber-500"
     case "revoked":
       return "bg-red-500"
+    case "disabled":
+    case "rotated":
+      return "bg-amber-500"
+    default:
+      return "bg-muted-foreground"
   }
 }
 
-function actionBadgeVariant(action: AuditAction) {
+function actionBadgeVariant(action: string) {
   switch (action) {
     case "created":
     case "enabled":
@@ -156,6 +51,8 @@ function actionBadgeVariant(action: AuditAction) {
     case "disabled":
     case "rotated":
       return "warning" as const
+    default:
+      return "secondary" as const
   }
 }
 
@@ -166,10 +63,6 @@ function initials(name: string) {
     .join("")
     .toUpperCase()
     .slice(0, 2)
-}
-
-function formatActionDescription(entry: AuditEntry) {
-  return `${entry.actor_email} ${entry.action} ${entry.resource_type.replace("_", " ")} ${entry.resource_name}`
 }
 
 function getDateLabel(date: Date) {
@@ -240,31 +133,26 @@ function TimelineSkeleton() {
 type TimeFilter = "24h" | "7d" | "30d"
 
 export default function AuditPage() {
-  const [entries, setEntries] = React.useState<AuditEntry[]>([])
-  const [isLoading, setIsLoading] = React.useState(true)
   const [timeFilter, setTimeFilter] = React.useState<TimeFilter>("7d")
   const [visibleCount, setVisibleCount] = React.useState(15)
 
-  React.useEffect(() => {
-    const timer = setTimeout(() => {
-      setEntries(generateMockAuditEntries())
-      setIsLoading(false)
-    }, 400)
-    return () => clearTimeout(timer)
-  }, [])
-
-  const filteredEntries = React.useMemo(() => {
+  const startDate = React.useMemo(() => {
     const rangeMs: Record<TimeFilter, number> = {
       "24h": 24 * 60 * 60_000,
       "7d": 7 * 24 * 60 * 60_000,
       "30d": 30 * 24 * 60 * 60_000,
     }
-    const cutoff = Date.now() - rangeMs[timeFilter]
-    return entries.filter((e) => new Date(e.timestamp).getTime() > cutoff)
-  }, [entries, timeFilter])
+    return new Date(Date.now() - rangeMs[timeFilter]).toISOString()
+  }, [timeFilter])
 
-  const visibleEntries = filteredEntries.slice(0, visibleCount)
-  const hasMore = visibleCount < filteredEntries.length
+  const { data, isLoading, error, refetch } = useAuditLog({
+    limit: 50,
+    start_date: startDate,
+  })
+
+  const entries = data?.data ?? []
+  const visibleEntries = entries.slice(0, visibleCount)
+  const hasMore = visibleCount < entries.length
   const grouped = groupByDate(visibleEntries)
 
   return (
@@ -292,13 +180,27 @@ export default function AuditPage() {
       {/* Timeline */}
       {isLoading ? (
         <TimelineSkeleton />
-      ) : filteredEntries.length === 0 ? (
+      ) : error ? (
         <div className="flex flex-col items-center justify-center rounded-lg border border-border py-16">
+          <AlertCircle className="mb-2 h-8 w-8 text-destructive" />
           <p className="text-lg font-medium text-muted-foreground">
-            No audit events found
+            Failed to load audit events
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Events will appear here as changes are made.
+            {error.detail || "An unexpected error occurred."}
+          </p>
+          <Button variant="outline" size="sm" className="mt-4" onClick={() => refetch()}>
+            <RefreshCw className="mr-2 h-3.5 w-3.5" />
+            Retry
+          </Button>
+        </div>
+      ) : entries.length === 0 ? (
+        <div className="flex flex-col items-center justify-center rounded-lg border border-border py-16">
+          <p className="text-lg font-medium text-muted-foreground">
+            No audit events yet
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Events appear as changes are made to your gateway configuration.
           </p>
         </div>
       ) : (
@@ -335,7 +237,7 @@ export default function AuditPage() {
                       <div className="flex items-start gap-2 flex-wrap">
                         {/* Avatar */}
                         <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-medium">
-                          {initials(entry.actor_name)}
+                          {initials(entry.actor_name || entry.actor_email || "?")}
                         </div>
 
                         {/* Description */}
@@ -377,7 +279,7 @@ export default function AuditPage() {
                 size="sm"
                 onClick={() => setVisibleCount((c) => c + 15)}
               >
-                Load more ({filteredEntries.length - visibleCount} remaining)
+                Load more ({entries.length - visibleCount} remaining)
               </Button>
             </div>
           )}

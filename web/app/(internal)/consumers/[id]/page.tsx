@@ -40,6 +40,7 @@ import {
   useConsumerKeys,
   useUpdateConsumer,
   useDeleteConsumer,
+  useTrafficMetrics,
 } from "@/lib/api/hooks"
 import { useAuthStore } from "@/lib/stores/auth-store"
 import { hasPermission } from "@/lib/auth/types"
@@ -47,20 +48,6 @@ import type { CreateConsumerRequest } from "@/lib/api/types"
 
 import { ConsumerForm } from "../consumer-form"
 import { KeysTable } from "./keys-table"
-
-// ---------------------------------------------------------------------------
-// Mock usage data — TODO: connect to real metrics
-// ---------------------------------------------------------------------------
-
-const mockUsageData = [
-  { day: "Mar 1", requests: 3200, errors: 12 },
-  { day: "Mar 5", requests: 4100, errors: 18 },
-  { day: "Mar 10", requests: 3800, errors: 9 },
-  { day: "Mar 15", requests: 5200, errors: 24 },
-  { day: "Mar 20", requests: 4700, errors: 15 },
-  { day: "Mar 25", requests: 5900, errors: 21 },
-  { day: "Mar 30", requests: 6100, errors: 27 },
-]
 
 // ---------------------------------------------------------------------------
 // Consumer Detail Page
@@ -75,6 +62,12 @@ export default function ConsumerDetailPage() {
   const { data: keysData } = useConsumerKeys(consumerId)
   const updateConsumer = useUpdateConsumer()
   const deleteConsumer = useDeleteConsumer()
+
+  // Usage data from real API
+  const { data: trafficData, isLoading: trafficLoading } = useTrafficMetrics({
+    consumer_id: consumerId,
+    period: "30d",
+  })
 
   const user = useAuthStore((s) => s.user)
   const canWrite = user ? hasPermission(user.role, "consumers:write") : false
@@ -133,6 +126,13 @@ export default function ConsumerDetailPage() {
   const plan = (consumer.metadata?.plan as string) ?? null
   const team = (consumer.metadata?.team as string) ?? null
   const keyCount = keysData?.data?.length ?? 0
+
+  // Transform traffic data for chart
+  const usageChartData = (trafficData?.time_series ?? []).map((point) => ({
+    day: new Date(point.timestamp).toLocaleDateString([], { month: "short", day: "numeric" }),
+    requests: point.requests,
+    errors: point.errors,
+  }))
 
   return (
     <div className="space-y-6">
@@ -212,7 +212,7 @@ export default function ConsumerDetailPage() {
         </CardContent>
       </Card>
 
-      {/* Usage section — mock data */}
+      {/* Usage section -- real data */}
       <Card>
         <CardHeader>
           <CardTitle>Usage (30d)</CardTitle>
@@ -224,35 +224,39 @@ export default function ConsumerDetailPage() {
           <div className="mb-4 grid gap-4 sm:grid-cols-3">
             <MetricCard
               title="Total Requests"
-              value="32.9K"
+              value={trafficLoading ? "..." : (trafficData?.total_requests?.toLocaleString() ?? "--")}
               icon={Zap}
-              trend={{ value: 8.2, direction: "up" }}
             />
             <MetricCard
               title="Avg Latency"
-              value="142ms"
+              value={trafficLoading ? "..." : (trafficData ? `${trafficData.avg_latency_ms}ms` : "--")}
               icon={Clock}
-              trend={{ value: -3.1, direction: "down" }}
             />
             <MetricCard
               title="Error Rate"
-              value="0.38%"
+              value={trafficLoading ? "..." : (trafficData ? `${trafficData.error_rate}%` : "--")}
               icon={AlertTriangle}
-              trend={{ value: 0.05, direction: "up" }}
             />
           </div>
-          {/* TODO: Connect to real metrics API */}
-          <LineChart
-            data={mockUsageData}
-            dataKeys={["requests", "errors"]}
-            xAxisKey="day"
-            height={250}
-            labels={{ requests: "Requests", errors: "Errors" }}
-          />
+          {trafficLoading ? (
+            <div className="animate-pulse rounded-lg bg-muted h-[250px]" />
+          ) : usageChartData.length === 0 ? (
+            <div className="flex h-[250px] items-center justify-center text-sm text-muted-foreground">
+              No usage data available yet. Data appears when this consumer sends requests.
+            </div>
+          ) : (
+            <LineChart
+              data={usageChartData}
+              dataKeys={["requests", "errors"]}
+              xAxisKey="day"
+              height={250}
+              labels={{ requests: "Requests", errors: "Errors" }}
+            />
+          )}
         </CardContent>
       </Card>
 
-      {/* Subscriptions section — placeholder */}
+      {/* Subscriptions section -- placeholder */}
       <Card>
         <CardHeader>
           <CardTitle>Route Subscriptions</CardTitle>

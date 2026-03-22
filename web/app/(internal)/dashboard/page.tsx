@@ -7,13 +7,11 @@ import {
   Zap,
   AlertTriangle,
   ArrowRight,
-  GitBranch,
-  Key,
-  Shield,
-  Settings,
   Activity,
   Lightbulb,
   CheckCircle2,
+  AlertCircle,
+  RefreshCw,
 } from "lucide-react"
 
 import {
@@ -23,88 +21,23 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
 import { MetricCard } from "@/components/ui/metric-card"
 import { LineChart, BarChart } from "@/components/ui/charts"
-import { useApiStatus } from "@/lib/api/hooks"
+import {
+  useApiStatus,
+  useTrafficMetrics,
+  useTopRoutes,
+  useAuditLog,
+  useInsights,
+  useDismissInsight,
+} from "@/lib/api/hooks"
 import { useAuthStore } from "@/lib/stores/auth-store"
 import { FirstRunWizard } from "@/components/portal/first-run-wizard"
 import { OnboardingChecklist } from "@/components/portal/onboarding-checklist"
-import { InsightCard, type Insight } from "@/components/insights/insight-card"
-
-// ---------------------------------------------------------------------------
-// Mock data — TODO: Replace with real-time data from SSE in Plan 04
-// ---------------------------------------------------------------------------
-
-const mockTrafficData = [
-  { day: "Mon", requests: 12400, errors: 45 },
-  { day: "Tue", requests: 14200, errors: 62 },
-  { day: "Wed", requests: 13800, errors: 38 },
-  { day: "Thu", requests: 15600, errors: 71 },
-  { day: "Fri", requests: 16200, errors: 55 },
-  { day: "Sat", requests: 9800, errors: 22 },
-  { day: "Sun", requests: 8400, errors: 18 },
-]
-
-const mockTopRoutes = [
-  { name: "user-service", requests: 45200 },
-  { name: "order-api", requests: 32100 },
-  { name: "auth-token", requests: 28700 },
-  { name: "product-catalog", requests: 19400 },
-  { name: "webhook-handler", requests: 12300 },
-]
-
-// TODO: Replace with real insight data from /api/v1/insights?status=active&limit=3
-const mockInsights: Insight[] = [
-  {
-    id: "ins-1",
-    org_id: "org-1",
-    type: "budget_approaching",
-    severity: "warning",
-    title: "Agent data-pipeline approaching budget limit",
-    description: "Agent data-pipeline has used 87% of its budget with 5 hours remaining.",
-    recommendation: "Consider increasing budget or reviewing agent activity.",
-    action_url: "/agents/data-pipeline",
-    node_id: "agent-data-pipeline",
-    node_type: "agent",
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: "ins-2",
-    org_id: "org-1",
-    type: "high_error_rate",
-    severity: "critical",
-    title: "Route 'payment-api' has 8.2% error rate",
-    description: "Route payment-api has sustained an 8.2% error rate over the past hour.",
-    recommendation: "Check backend health and recent changes.",
-    action_url: "/routes/payment-api",
-    node_id: "route-payment-api",
-    node_type: "route",
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: "ins-3",
-    org_id: "org-1",
-    type: "cert_expiry",
-    severity: "warning",
-    title: "Certificate for api.example.com expires in 5 days",
-    description: "TLS certificate for api.example.com will expire on 2026-03-27.",
-    recommendation: "Rotate certificate or check cert-manager.",
-    action_url: "/certificates/cert-api",
-    node_id: "cert-api",
-    node_type: "certificate",
-    created_at: new Date().toISOString(),
-  },
-]
-
-// TODO: Replace with real audit log data from API in Plan 04
-const mockActivity = [
-  { icon: GitBranch, text: "Route user-service created", time: "2m ago" },
-  { icon: Key, text: "Consumer acme-corp key rotated", time: "15m ago" },
-  { icon: Shield, text: "Plugin rate-limit enabled on order-api", time: "32m ago" },
-  { icon: Settings, text: "Backend payment-svc config updated", time: "1h ago" },
-  { icon: Users, text: "Consumer dev-team added", time: "2h ago" },
-  { icon: GitBranch, text: "Route webhook-handler updated", time: "3h ago" },
-]
+import { InsightCard } from "@/components/insights/insight-card"
+import type { Insight as InsightCardType } from "@/components/insights/insight-card"
+import { Badge } from "@/components/ui/badge"
 
 // ---------------------------------------------------------------------------
 // Dashboard Page
@@ -113,7 +46,49 @@ const mockActivity = [
 export default function DashboardPage() {
   const { routeCount, consumerCount, backendCount, isLoading } = useApiStatus()
   const user = useAuthStore((s) => s.user)
-  const orgName = user?.currentOrg?.name ?? "FlexGateway"
+  const orgName = user?.currentOrg?.name ?? "Apiloom"
+
+  // Real API hooks
+  const { data: trafficData, isLoading: trafficLoading, error: trafficError, refetch: refetchTraffic } = useTrafficMetrics({ period: "7d" })
+  const { data: topRoutes, isLoading: topRoutesLoading } = useTopRoutes({ period: "7d" })
+  const { data: auditData, isLoading: auditLoading } = useAuditLog({ limit: 5 })
+  const { data: insightsData } = useInsights({ status: "active", limit: 3 })
+  const dismissInsight = useDismissInsight()
+
+  // Transform traffic time_series for charts
+  const trafficChartData = (trafficData?.time_series ?? []).map((point) => ({
+    day: new Date(point.timestamp).toLocaleDateString([], { weekday: "short" }),
+    requests: point.requests,
+    errors: point.errors,
+  }))
+
+  // Transform top routes for bar chart
+  const topRoutesChartData = (topRoutes ?? []).slice(0, 5).map((r) => ({
+    name: r.route_name,
+    requests: r.request_count,
+  }))
+
+  // Transform audit entries for activity list
+  const recentActivity = (auditData?.data ?? []).map((entry) => ({
+    icon: Activity,
+    text: `${entry.actor_email} ${entry.action} ${entry.resource_type} ${entry.resource_name}`,
+    time: formatRelativeTime(entry.timestamp),
+  }))
+
+  // Map insights to InsightCard type (it has its own local interface)
+  const insights: InsightCardType[] = (insightsData ?? []).map((i) => ({
+    id: i.id,
+    org_id: i.org_id,
+    type: i.type,
+    severity: i.severity,
+    title: i.title,
+    description: i.description,
+    recommendation: i.recommendation,
+    action_url: i.action_url ?? "",
+    node_id: i.node_id ?? "",
+    node_type: i.node_type ?? "",
+    created_at: i.created_at,
+  }))
 
   return (
     <div className="space-y-6">
@@ -129,7 +104,7 @@ export default function DashboardPage() {
       {/* Onboarding checklist (visible until dismissed or all complete) */}
       <OnboardingChecklist />
 
-      {/* Top row — 4 MetricCards */}
+      {/* Top row -- 4 MetricCards */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard
           title="Total Routes"
@@ -143,25 +118,22 @@ export default function DashboardPage() {
           icon={Users}
           description="registered consumers"
         />
-        {/* TODO: Connect to real-time SSE in Plan 04 */}
         <MetricCard
           title="Requests / sec"
-          value="1,247"
+          value={trafficLoading ? "..." : (trafficData?.requests_per_second?.toLocaleString() ?? "--")}
           icon={Zap}
-          trend={{ value: 12.5, direction: "up" }}
-          description="Live"
+          description="current"
         />
         <MetricCard
           title="Error Rate"
-          value="0.34%"
+          value={trafficLoading ? "..." : (trafficData ? `${trafficData.error_rate}%` : "--")}
           icon={AlertTriangle}
-          trend={{ value: -0.12, direction: "down" }}
-          description="vs last hour"
+          description="current period"
         />
       </div>
 
-      {/* Insights — proactive issue detection */}
-      {mockInsights.length > 0 ? (
+      {/* Insights -- proactive issue detection */}
+      {insights.length > 0 ? (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -174,14 +146,13 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="space-y-2">
-              {mockInsights.slice(0, 3).map((insight) => (
+              {insights.slice(0, 3).map((insight) => (
                 <InsightCard
                   key={insight.id}
                   insight={insight}
                   compact
                   onDismiss={(id) => {
-                    // TODO: Call POST /api/v1/insights/:id/dismiss
-                    console.log("Dismiss insight:", id)
+                    dismissInsight.mutate(id)
                   }}
                 />
               ))}
@@ -202,13 +173,13 @@ export default function DashboardPage() {
           <CardContent className="flex items-center gap-3 p-4">
             <CheckCircle2 className="size-5 text-green-500" />
             <p className="text-sm text-muted-foreground">
-              All clear — no active insights detected.
+              All clear -- no active insights detected.
             </p>
           </CardContent>
         </Card>
       )}
 
-      {/* Middle row — Charts */}
+      {/* Middle row -- Charts */}
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
@@ -216,14 +187,28 @@ export default function DashboardPage() {
             <CardDescription>Requests and errors over the past week</CardDescription>
           </CardHeader>
           <CardContent>
-            {/* TODO: Connect to real traffic metrics in Plan 04 */}
-            <LineChart
-              data={mockTrafficData}
-              dataKeys={["requests", "errors"]}
-              xAxisKey="day"
-              height={250}
-              labels={{ requests: "Requests", errors: "Errors" }}
-            />
+            {trafficError ? (
+              <div className="flex flex-col items-center justify-center py-8">
+                <AlertCircle className="mb-2 h-6 w-6 text-destructive" />
+                <p className="text-sm text-muted-foreground mb-2">Failed to load traffic data</p>
+                <Button variant="outline" size="sm" onClick={() => refetchTraffic()}>
+                  <RefreshCw className="mr-2 h-3.5 w-3.5" />
+                  Retry
+                </Button>
+              </div>
+            ) : trafficChartData.length === 0 ? (
+              <div className="flex h-[250px] items-center justify-center text-sm text-muted-foreground">
+                No traffic data available yet. Data appears when requests flow through your routes.
+              </div>
+            ) : (
+              <LineChart
+                data={trafficChartData}
+                dataKeys={["requests", "errors"]}
+                xAxisKey="day"
+                height={250}
+                labels={{ requests: "Requests", errors: "Errors" }}
+              />
+            )}
           </CardContent>
         </Card>
 
@@ -233,19 +218,24 @@ export default function DashboardPage() {
             <CardDescription>Most active routes this week</CardDescription>
           </CardHeader>
           <CardContent>
-            {/* TODO: Connect to real route traffic stats in Plan 04 */}
-            <BarChart
-              data={mockTopRoutes}
-              dataKeys={["requests"]}
-              xAxisKey="name"
-              height={250}
-              labels={{ requests: "Requests" }}
-            />
+            {topRoutesChartData.length === 0 ? (
+              <div className="flex h-[250px] items-center justify-center text-sm text-muted-foreground">
+                No route traffic data yet. Create some routes and send traffic to see stats.
+              </div>
+            ) : (
+              <BarChart
+                data={topRoutesChartData}
+                dataKeys={["requests"]}
+                xAxisKey="name"
+                height={250}
+                labels={{ requests: "Requests" }}
+              />
+            )}
           </CardContent>
         </Card>
       </div>
 
-      {/* Bottom row — Recent Activity */}
+      {/* Bottom row -- Recent Activity */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -255,17 +245,33 @@ export default function DashboardPage() {
           <CardDescription>Latest changes across your gateway</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
-            {mockActivity.map((item, i) => (
-              <div key={i} className="flex items-center gap-3">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted">
-                  <item.icon className="h-4 w-4 text-muted-foreground" />
+          {auditLoading ? (
+            <div className="space-y-4">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <div key={i} className="flex items-center gap-3">
+                  <div className="h-8 w-8 animate-pulse rounded-md bg-muted" />
+                  <div className="flex-1 h-4 animate-pulse rounded bg-muted" />
+                  <div className="h-3 w-12 animate-pulse rounded bg-muted" />
                 </div>
-                <div className="flex-1 text-sm">{item.text}</div>
-                <div className="text-xs text-muted-foreground">{item.time}</div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          ) : recentActivity.length === 0 ? (
+            <div className="flex h-24 items-center justify-center text-sm text-muted-foreground">
+              No recent activity. Events appear as changes are made to your gateway.
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {recentActivity.map((item, i) => (
+                <div key={i} className="flex items-center gap-3">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted">
+                    <item.icon className="h-4 w-4 text-muted-foreground" />
+                  </div>
+                  <div className="flex-1 text-sm">{item.text}</div>
+                  <div className="text-xs text-muted-foreground">{item.time}</div>
+                </div>
+              ))}
+            </div>
+          )}
           <div className="mt-4 border-t border-border pt-4">
             <Link
               href="/audit"
@@ -322,4 +328,19 @@ export default function DashboardPage() {
       </div>
     </div>
   )
+}
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+function formatRelativeTime(dateStr: string) {
+  const diff = Date.now() - new Date(dateStr).getTime()
+  const mins = Math.floor(diff / 60000)
+  if (mins < 1) return "just now"
+  if (mins < 60) return `${mins}m ago`
+  const hrs = Math.floor(mins / 60)
+  if (hrs < 24) return `${hrs}h ago`
+  const days = Math.floor(hrs / 24)
+  return `${days}d ago`
 }

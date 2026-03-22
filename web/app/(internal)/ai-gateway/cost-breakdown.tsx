@@ -7,60 +7,65 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { BarChart } from "@/components/ui/charts"
-
-// ---------------------------------------------------------------------------
-// Mock cost data (TODO: connect to real aggregation)
-// ---------------------------------------------------------------------------
-
-const MOCK_COST_BY_MODEL = [
-  { name: "GPT-4o", cost: 142.50 },
-  { name: "Claude 3.5", cost: 98.20 },
-  { name: "GPT-4o-mini", cost: 45.80 },
-  { name: "Gemini Pro", cost: 32.10 },
-  { name: "Llama 3.1", cost: 12.40 },
-]
-
-const MOCK_COST_BY_CONSUMER = [
-  { name: "Team Alpha", cost: 89.50 },
-  { name: "Team Beta", cost: 72.30 },
-  { name: "Bot Service", cost: 65.80 },
-  { name: "Team Gamma", cost: 54.20 },
-  { name: "Internal Tools", cost: 49.20 },
-]
+import { useBillingUsage } from "@/lib/api/hooks"
 
 // ---------------------------------------------------------------------------
 // Cost Breakdown Section
 // ---------------------------------------------------------------------------
 
 export default function CostBreakdownSection() {
+  const { data, isLoading } = useBillingUsage()
+
+  const dailyChartData = (data?.daily_breakdown ?? []).slice(-14).map((d) => ({
+    name: new Date(d.date).toLocaleDateString([], { month: "short", day: "numeric" }),
+    requests: d.requests,
+    errors: d.errors,
+  }))
+
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <Card>
         <CardHeader>
-          <CardTitle>Cost by Model</CardTitle>
+          <CardTitle>Usage by Day</CardTitle>
         </CardHeader>
         <CardContent>
-          <BarChart
-            data={MOCK_COST_BY_MODEL}
-            dataKeys={["cost"]}
-            xAxisKey="name"
-            height={250}
-            labels={{ cost: "Cost ($)" }}
-          />
+          {isLoading ? (
+            <div className="animate-pulse rounded-lg bg-muted h-[250px]" />
+          ) : dailyChartData.length === 0 ? (
+            <div className="flex h-[250px] items-center justify-center text-sm text-muted-foreground">
+              No usage data available yet. Data appears when AI requests are processed.
+            </div>
+          ) : (
+            <BarChart
+              data={dailyChartData}
+              dataKeys={["requests"]}
+              xAxisKey="name"
+              height={250}
+              labels={{ requests: "Requests" }}
+            />
+          )}
         </CardContent>
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>Cost by Consumer</CardTitle>
+          <CardTitle>Errors by Day</CardTitle>
         </CardHeader>
         <CardContent>
-          <BarChart
-            data={MOCK_COST_BY_CONSUMER}
-            dataKeys={["cost"]}
-            xAxisKey="name"
-            height={250}
-            labels={{ cost: "Cost ($)" }}
-          />
+          {isLoading ? (
+            <div className="animate-pulse rounded-lg bg-muted h-[250px]" />
+          ) : dailyChartData.length === 0 ? (
+            <div className="flex h-[250px] items-center justify-center text-sm text-muted-foreground">
+              No error data available yet.
+            </div>
+          ) : (
+            <BarChart
+              data={dailyChartData}
+              dataKeys={["errors"]}
+              xAxisKey="name"
+              height={250}
+              labels={{ errors: "Errors" }}
+            />
+          )}
         </CardContent>
       </Card>
     </div>

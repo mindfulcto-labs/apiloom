@@ -3,11 +3,11 @@
 import * as React from "react"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
-import { ArrowLeft, Pencil, Trash2 } from "lucide-react"
+import { ArrowLeft, Pencil, Trash2, AlertCircle, RefreshCw } from "lucide-react"
 import { toast } from "sonner"
 
 import type { UpdateRouteRequest, CreateRouteRequest } from "@/lib/api/types"
-import { useRoute, useUpdateRoute, useDeleteRoute } from "@/lib/api/hooks"
+import { useRoute, useUpdateRoute, useDeleteRoute, useTrafficMetrics } from "@/lib/api/hooks"
 import { useAuthStore } from "@/lib/stores/auth-store"
 import { hasPermission } from "@/lib/auth/types"
 import { Badge } from "@/components/ui/badge"
@@ -31,20 +31,6 @@ import {
 } from "@/components/ui/dialog"
 import { RouteForm } from "../route-form"
 import { extractEndpoint, formatRelativeTime } from "../columns"
-
-// ---------------------------------------------------------------------------
-// Mock traffic data — TODO: connect to real metrics endpoint
-// ---------------------------------------------------------------------------
-
-const mockTraffic7d = [
-  { day: "Mon", rps: 142, p99: 45, errors: 2 },
-  { day: "Tue", rps: 168, p99: 38, errors: 5 },
-  { day: "Wed", rps: 155, p99: 42, errors: 1 },
-  { day: "Thu", rps: 189, p99: 51, errors: 8 },
-  { day: "Fri", rps: 201, p99: 47, errors: 3 },
-  { day: "Sat", rps: 98, p99: 35, errors: 0 },
-  { day: "Sun", rps: 87, p99: 32, errors: 1 },
-]
 
 // ---------------------------------------------------------------------------
 // Loading skeleton
@@ -82,6 +68,12 @@ export default function RouteDetailPage() {
   const { data: route, isLoading, error } = useRoute(routeId)
   const updateMutation = useUpdateRoute()
   const deleteMutation = useDeleteRoute()
+
+  // Real traffic data
+  const { data: trafficData, isLoading: trafficLoading, error: trafficError, refetch: refetchTraffic } = useTrafficMetrics({
+    route_id: routeId,
+    period: "7d",
+  })
 
   const [editOpen, setEditOpen] = React.useState(false)
   const [deleteOpen, setDeleteOpen] = React.useState(false)
@@ -164,6 +156,14 @@ export default function RouteDetailPage() {
   const backendHosts = Array.isArray(route.config.backend)
     ? (route.config.backend as string[])
     : []
+
+  // Transform traffic data for chart
+  const trafficChartData = (trafficData?.time_series ?? []).map((point) => ({
+    day: new Date(point.timestamp).toLocaleDateString([], { weekday: "short" }),
+    rps: point.requests,
+    latency: point.latency_ms,
+    errors: point.errors,
+  }))
 
   return (
     <div className="space-y-6">
@@ -289,20 +289,48 @@ export default function RouteDetailPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {/* Mock metric cards */}
+          {/* Metric cards */}
           <div className="grid gap-4 sm:grid-cols-3">
-            <MetricCard title="Avg RPS" value="149" description="requests/sec" />
-            <MetricCard title="p99 Latency" value="51ms" description="milliseconds" />
-            <MetricCard title="Error Rate" value="0.28%" description="of total requests" />
+            <MetricCard
+              title="Total Requests"
+              value={trafficLoading ? "..." : (trafficData?.total_requests?.toLocaleString() ?? "--")}
+              description="this week"
+            />
+            <MetricCard
+              title="p99 Latency"
+              value={trafficLoading ? "..." : (trafficData ? `${trafficData.p99_latency_ms}ms` : "--")}
+              description="milliseconds"
+            />
+            <MetricCard
+              title="Error Rate"
+              value={trafficLoading ? "..." : (trafficData ? `${trafficData.error_rate}%` : "--")}
+              description="of total requests"
+            />
           </div>
-          {/* TODO: Connect to real metrics endpoint */}
-          <LineChart
-            data={mockTraffic7d}
-            dataKeys={["rps", "p99", "errors"]}
-            xAxisKey="day"
-            height={250}
-            labels={{ rps: "RPS", p99: "p99 (ms)", errors: "Errors" }}
-          />
+          {trafficError ? (
+            <div className="flex flex-col items-center justify-center py-8">
+              <AlertCircle className="mb-2 h-6 w-6 text-destructive" />
+              <p className="text-sm text-muted-foreground mb-2">Failed to load traffic data</p>
+              <Button variant="outline" size="sm" onClick={() => refetchTraffic()}>
+                <RefreshCw className="mr-2 h-3.5 w-3.5" />
+                Retry
+              </Button>
+            </div>
+          ) : trafficLoading ? (
+            <div className="animate-pulse rounded-lg bg-muted h-[250px]" />
+          ) : trafficChartData.length === 0 ? (
+            <div className="flex h-[250px] items-center justify-center text-sm text-muted-foreground">
+              No traffic data available yet. Data appears when requests flow through this route.
+            </div>
+          ) : (
+            <LineChart
+              data={trafficChartData}
+              dataKeys={["rps", "latency", "errors"]}
+              xAxisKey="day"
+              height={250}
+              labels={{ rps: "Requests", latency: "Latency (ms)", errors: "Errors" }}
+            />
+          )}
         </CardContent>
       </Card>
 

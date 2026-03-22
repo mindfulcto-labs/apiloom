@@ -3,10 +3,17 @@
 import * as React from "react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
-import { ArrowLeft, GitCompare, Plus, AlertTriangle, Gauge } from "lucide-react"
+import { ArrowLeft, GitCompare, Plus, AlertTriangle, Gauge, AlertCircle, RefreshCw } from "lucide-react"
 import { toast } from "sonner"
 
-import { useAPIVersionStore } from "@/lib/api/mock-api-versions"
+import {
+  useRouteVersions,
+  useCreateVersion,
+  useVersionDiff,
+  useCanaryConfig,
+  useSetCanary,
+  useClearCanary,
+} from "@/lib/api/hooks"
 import type { APIVersion, DiffResponse } from "@/lib/api/types"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -212,11 +219,10 @@ function CanarySection({
   routeId: string
   versions: APIVersion[]
 }) {
-  const getCanary = useAPIVersionStore((s) => s.getCanary)
-  const setCanary = useAPIVersionStore((s) => s.setCanary)
-  const clearCanary = useAPIVersionStore((s) => s.clearCanary)
+  const { data: canary } = useCanaryConfig(routeId)
+  const setCanaryMutation = useSetCanary(routeId)
+  const clearCanaryMutation = useClearCanary(routeId)
 
-  const canary = getCanary(routeId)
   const [weight, setWeight] = React.useState(canary?.canary_weight ?? 0)
   const [selectedCanaryId, setSelectedCanaryId] = React.useState(
     canary?.canary_version_id ?? ""
@@ -234,27 +240,33 @@ function CanarySection({
       toast.error("Select a canary version first")
       return
     }
-    setCanary(routeId, {
-      canary_version_id: selectedCanaryId,
-      weight,
-    })
-    toast.success(`Canary enabled at ${weight}%`)
+    setCanaryMutation.mutate(
+      { canary_version_id: selectedCanaryId, weight },
+      {
+        onSuccess: () => toast.success(`Canary enabled at ${weight}%`),
+        onError: (err) => toast.error(err.detail || "Failed to enable canary"),
+      }
+    )
   }
 
   function handleDisable() {
-    clearCanary(routeId)
-    setWeight(0)
-    setSelectedCanaryId("")
-    toast.success("Canary disabled")
+    clearCanaryMutation.mutate(undefined, {
+      onSuccess: () => {
+        setWeight(0)
+        setSelectedCanaryId("")
+        toast.success("Canary disabled")
+      },
+      onError: (err) => toast.error(err.detail || "Failed to disable canary"),
+    })
   }
 
   function handleWeightChange(newWeight: number) {
     setWeight(newWeight)
     if (canary) {
-      setCanary(routeId, {
-        canary_version_id: selectedCanaryId,
-        weight: newWeight,
-      })
+      setCanaryMutation.mutate(
+        { canary_version_id: selectedCanaryId, weight: newWeight },
+        { onError: (err) => toast.error(err.detail || "Failed to update canary weight") }
+      )
     }
   }
 
@@ -274,11 +286,11 @@ function CanarySection({
             <CardTitle>Canary Routing</CardTitle>
           </div>
           {canary ? (
-            <Button variant="outline" size="sm" onClick={handleDisable}>
+            <Button variant="outline" size="sm" onClick={handleDisable} disabled={clearCanaryMutation.isPending}>
               Disable Canary
             </Button>
           ) : (
-            <Button size="sm" onClick={handleEnable} disabled={versions.length < 2}>
+            <Button size="sm" onClick={handleEnable} disabled={versions.length < 2 || setCanaryMutation.isPending}>
               Enable Canary
             </Button>
           )}
@@ -362,11 +374,10 @@ export default function VersionsPage() {
   const params = useParams<{ id: string }>()
   const routeId = params.id
 
-  const listVersions = useAPIVersionStore((s) => s.listVersions)
-  const createVersion = useAPIVersionStore((s) => s.createVersion)
-  const diffVersions = useAPIVersionStore((s) => s.diffVersions)
+  const { data: versions, isLoading, error, refetch } = useRouteVersions(routeId)
+  const createVersionMutation = useCreateVersion(routeId)
 
-  const versions = listVersions(routeId)
+  const versionList = versions ?? []
 
   const [createOpen, setCreateOpen] = React.useState(false)
   const [diffOpen, setDiffOpen] = React.useState(false)
@@ -374,10 +385,20 @@ export default function VersionsPage() {
   const [compareFrom, setCompareFrom] = React.useState("")
   const [compareTo, setCompareTo] = React.useState("")
 
+  // Diff query -- only runs when both are set and diff dialog is open
+  const { data: fetchedDiff } = useVersionDiff(routeId, compareFrom, compareTo)
+
   function handleCreate(tag: string, changelog: string) {
-    createVersion(routeId, { version_tag: tag, changelog })
-    setCreateOpen(false)
-    toast.success(`Version ${tag} created`)
+    createVersionMutation.mutate(
+      { version_tag: tag, changelog },
+      {
+        onSuccess: () => {
+          setCreateOpen(false)
+          toast.success(`Version ${tag} created`)
+        },
+        onError: (err) => toast.error(err.detail || "Failed to create version"),
+      }
+    )
   }
 
   function handleCompare() {
@@ -385,10 +406,18 @@ export default function VersionsPage() {
       toast.error("Select two versions to compare")
       return
     }
-    const result = diffVersions(compareFrom, compareTo)
-    setDiffData(result)
+    if (fetchedDiff) {
+      setDiffData(fetchedDiff)
+    }
     setDiffOpen(true)
   }
+
+  // Update diff data when it arrives
+  React.useEffect(() => {
+    if (fetchedDiff && diffOpen) {
+      setDiffData(fetchedDiff)
+    }
+  }, [fetchedDiff, diffOpen])
 
   function formatDate(iso: string) {
     return new Date(iso).toLocaleDateString("en-US", {
@@ -398,6 +427,47 @@ export default function VersionsPage() {
       hour: "2-digit",
       minute: "2-digit",
     })
+  }
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <Link
+          href={`/routes/${routeId}`}
+          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Route Detail
+        </Link>
+        <div className="space-y-4">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="h-16 animate-pulse rounded-xl bg-muted" />
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="space-y-6">
+        <Link
+          href={`/routes/${routeId}`}
+          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Route Detail
+        </Link>
+        <div className="flex flex-col items-center justify-center rounded-lg border border-border py-16">
+          <AlertCircle className="mb-2 h-8 w-8 text-destructive" />
+          <p className="text-lg font-medium text-muted-foreground">Failed to load versions</p>
+          <Button variant="outline" size="sm" className="mt-4" onClick={() => refetch()}>
+            <RefreshCw className="mr-2 h-3.5 w-3.5" />
+            Retry
+          </Button>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -428,10 +498,10 @@ export default function VersionsPage() {
       </div>
 
       {/* Canary section */}
-      <CanarySection routeId={routeId} versions={versions} />
+      <CanarySection routeId={routeId} versions={versionList} />
 
       {/* Compare controls */}
-      {versions.length >= 2 && (
+      {versionList.length >= 2 && (
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
@@ -449,7 +519,7 @@ export default function VersionsPage() {
                   className="w-full rounded-md border bg-background px-3 py-2 text-sm"
                 >
                   <option value="">Select version...</option>
-                  {versions.map((v) => (
+                  {versionList.map((v) => (
                     <option key={v.id} value={v.id}>
                       {v.version_tag}
                     </option>
@@ -464,7 +534,7 @@ export default function VersionsPage() {
                   className="w-full rounded-md border bg-background px-3 py-2 text-sm"
                 >
                   <option value="">Select version...</option>
-                  {versions.map((v) => (
+                  {versionList.map((v) => (
                     <option key={v.id} value={v.id}>
                       {v.version_tag}
                     </option>
@@ -488,11 +558,11 @@ export default function VersionsPage() {
         <CardHeader>
           <CardTitle>Versions</CardTitle>
           <CardDescription>
-            {versions.length} version{versions.length !== 1 ? "s" : ""} recorded
+            {versionList.length} version{versionList.length !== 1 ? "s" : ""} recorded
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {versions.length === 0 ? (
+          {versionList.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">
               No versions yet. Create your first version to start tracking
               configuration changes.
@@ -509,7 +579,7 @@ export default function VersionsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {versions.map((v) => (
+                {versionList.map((v) => (
                   <TableRow key={v.id}>
                     <TableCell>
                       <span className="font-mono text-sm font-medium">
@@ -545,7 +615,7 @@ export default function VersionsPage() {
         open={createOpen}
         onOpenChange={setCreateOpen}
         onSubmit={handleCreate}
-        isLoading={false}
+        isLoading={createVersionMutation.isPending}
       />
 
       {/* Diff dialog */}

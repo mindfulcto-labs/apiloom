@@ -13,29 +13,10 @@ import {
   SheetDescription,
 } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
+import type { RequestLog } from "@/lib/api/types"
 
-// ---------------------------------------------------------------------------
-// Types (local until real logs endpoint exists)
-// ---------------------------------------------------------------------------
-
-export interface RequestLog {
-  id: string
-  timestamp: string
-  method: string
-  path: string
-  status_code: number
-  latency_ms: number
-  route_name: string
-  consumer_name?: string
-  request_id: string
-  ip: string
-  user_agent?: string
-  request_headers?: Record<string, string>
-  request_body?: unknown
-  response_headers?: Record<string, string>
-  response_body?: unknown
-  error?: string
-}
+// Re-export so existing imports from other files still work
+export type { RequestLog }
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -123,6 +104,8 @@ interface LogDetailSheetProps {
 export function LogDetailSheet({ log, open, onOpenChange }: LogDetailSheetProps) {
   if (!log) return null
 
+  const statusCode = log.status
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="sm:max-w-xl w-full overflow-y-auto">
@@ -140,7 +123,7 @@ export function LogDetailSheet({ log, open, onOpenChange }: LogDetailSheetProps)
               {log.method}
             </span>
             <span className="font-mono text-sm truncate max-w-[200px]">{log.path}</span>
-            <Badge variant={statusVariant(log.status_code)}>{log.status_code}</Badge>
+            <Badge variant={statusVariant(statusCode)}>{statusCode}</Badge>
             <span className="text-xs text-muted-foreground">{log.latency_ms}ms</span>
             <span className="text-xs text-muted-foreground ml-auto">
               {new Date(log.timestamp).toLocaleString()}
@@ -153,27 +136,33 @@ export function LogDetailSheet({ log, open, onOpenChange }: LogDetailSheetProps)
               Metadata
             </h3>
             <div className="grid grid-cols-2 gap-2 text-xs">
-              <div>
-                <span className="text-muted-foreground">Request ID</span>
-                <div className="flex items-center gap-1 font-mono">
-                  <span className="truncate">{log.request_id}</span>
-                  <CopyButton value={log.request_id} />
+              {log.request_id && (
+                <div>
+                  <span className="text-muted-foreground">Request ID</span>
+                  <div className="flex items-center gap-1 font-mono">
+                    <span className="truncate">{log.request_id}</span>
+                    <CopyButton value={log.request_id} />
+                  </div>
                 </div>
-              </div>
-              <div>
-                <span className="text-muted-foreground">Route</span>
-                <p className="font-mono">{log.route_name}</p>
-              </div>
+              )}
+              {log.route_name && (
+                <div>
+                  <span className="text-muted-foreground">Route</span>
+                  <p className="font-mono">{log.route_name}</p>
+                </div>
+              )}
               {log.consumer_name && (
                 <div>
                   <span className="text-muted-foreground">Consumer</span>
                   <p className="font-mono">{log.consumer_name}</p>
                 </div>
               )}
-              <div>
-                <span className="text-muted-foreground">IP</span>
-                <p className="font-mono">{log.ip}</p>
-              </div>
+              {log.ip && (
+                <div>
+                  <span className="text-muted-foreground">IP</span>
+                  <p className="font-mono">{log.ip}</p>
+                </div>
+              )}
               {log.user_agent && (
                 <div className="col-span-2">
                   <span className="text-muted-foreground">User Agent</span>
