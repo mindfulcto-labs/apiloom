@@ -44,10 +44,13 @@ function SectionNav({
                 pathname.startsWith(`${item.href}/`)
               const Icon = item.icon
 
+              const tourId = item.href.replace("/", "nav-").replace(/\//g, "-")
+
               return (
                 <Link
                   key={item.href}
                   href={item.href}
+                  data-tour={tourId}
                   className={cn(
                     "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150",
                     "hover:bg-accent/50 hover:text-accent-foreground",
@@ -106,6 +109,7 @@ export function Sidebar() {
 
   return (
     <aside
+      data-tour="sidebar"
       className={cn(
         "hidden xl:flex flex-col border-r border-border bg-sidebar text-sidebar-foreground transition-[width] duration-200 ease-in-out",
         isCollapsed ? "w-[60px]" : "w-[240px]"
