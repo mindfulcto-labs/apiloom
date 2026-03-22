@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 status: unknown
-stopped_at: Completed v02-06-02-PLAN.md
-last_updated: "2026-03-22T01:24:37Z"
+stopped_at: Completed v02-06-01-PLAN.md
+last_updated: "2026-03-22T01:31:00Z"
 progress:
   total_phases: 6
   completed_phases: 6
@@ -105,6 +105,9 @@ Plan 2 of 2 complete | [====================] 100%
 - ErrorBoundary uses class component (React requirement for error boundaries)
 - Onboarding state persisted in localStorage with fg- prefixed keys
 - what/why/action pattern for all error display components (ApiError, ErrorBoundary fallback)
+- fumadocs-mdx v14 uses defineDocs + source.config.ts (not deprecated createMDXSource)
+- RootProvider from fumadocs-ui/provider/next required for framework integration
+- Import from @/.source/server for generated type-safe content bindings
 
 ## Blockers
 None
