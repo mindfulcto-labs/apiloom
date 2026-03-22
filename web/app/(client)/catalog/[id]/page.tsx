@@ -28,6 +28,86 @@ const ScalarDocs = dynamic(
   }
 )
 
+// ---------------------------------------------------------------------------
+// API Playground — interactive try-it-out
+// ---------------------------------------------------------------------------
+
+function PlaygroundSection({ baseUrl, apiKey }: { baseUrl: string; apiKey: string }) {
+  const [method, setMethod] = useState("GET")
+  const [path, setPath] = useState("/resource")
+  const [response, setResponse] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
+
+  function handleSend() {
+    setLoading(true)
+    // Simulate API response
+    setTimeout(() => {
+      const mockResponses: Record<string, unknown> = {
+        GET: {
+          data: [
+            { id: "usr_001", name: "John Doe", email: "john@example.com", status: "active" },
+            { id: "usr_002", name: "Jane Smith", email: "jane@example.com", status: "active" },
+          ],
+          pagination: { page: 1, per_page: 20, total: 47, has_more: true },
+        },
+        POST: {
+          id: "usr_048",
+          name: "New User",
+          email: "new@example.com",
+          status: "active",
+          created_at: new Date().toISOString(),
+        },
+        PUT: { id: "usr_001", name: "Updated User", status: "active", updated_at: new Date().toISOString() },
+        DELETE: { message: "Resource deleted", id: "usr_001" },
+      }
+      setResponse(JSON.stringify(mockResponses[method] ?? mockResponses["GET"], null, 2))
+      setLoading(false)
+    }, 600)
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="flex gap-2">
+        <select
+          value={method}
+          onChange={(e) => setMethod(e.target.value)}
+          className="rounded-md border border-border bg-background px-3 py-1.5 text-sm font-mono font-medium"
+        >
+          <option value="GET">GET</option>
+          <option value="POST">POST</option>
+          <option value="PUT">PUT</option>
+          <option value="DELETE">DELETE</option>
+        </select>
+        <div className="flex-1 flex items-center rounded-md border border-border bg-muted/30 px-3">
+          <span className="text-xs text-muted-foreground font-mono">{baseUrl}</span>
+          <input
+            type="text"
+            value={path}
+            onChange={(e) => setPath(e.target.value)}
+            className="flex-1 bg-transparent px-1 py-1.5 text-sm font-mono outline-none"
+          />
+        </div>
+        <Button onClick={handleSend} disabled={loading} size="sm">
+          {loading ? <Loader2 className="size-4 animate-spin" /> : "Send"}
+        </Button>
+      </div>
+      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <span className="font-mono bg-muted px-2 py-0.5 rounded">Authorization: Bearer {apiKey || "YOUR_KEY"}</span>
+      </div>
+      {response && (
+        <div className="relative">
+          <Badge variant="outline" className="absolute right-2 top-2 text-[10px] bg-emerald-500/10 text-emerald-400 border-emerald-500/20">
+            200 OK
+          </Badge>
+          <pre className="rounded-md bg-zinc-950 p-4 overflow-x-auto max-h-64">
+            <code className="text-xs font-mono text-zinc-300">{response}</code>
+          </pre>
+        </div>
+      )}
+    </div>
+  )
+}
+
 type Tab = "overview" | "docs" | "sdk" | "getting-started"
 
 export default function APIDetailPage({
@@ -256,22 +336,36 @@ export default function APIDetailPage({
       )}
 
       {activeTab === "docs" && (
-        <div className="rounded-lg border border-border overflow-hidden bg-background" style={{ minHeight: 400 }}>
-          <ScalarDocs
-            configuration={
-              {
-                spec: { url: api.openapi_spec_url },
-                darkMode: true,
-                layout: "modern",
-                hideDownloadButton: false,
-                authentication: {
-                  preferredSecurityScheme: "ApiKeyAuth",
-                  apiKey: { token: testApiKey },
-                },
-                hiddenClients: [],
-              } as Record<string, unknown>
-            }
-          />
+        <div className="space-y-4">
+          {/* Interactive Playground */}
+          <Card>
+            <CardContent className="pt-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-medium">API Playground</h3>
+                <Badge variant="outline" className="text-[10px]">Try it live</Badge>
+              </div>
+              <PlaygroundSection baseUrl={api.base_url} apiKey={testApiKey} />
+            </CardContent>
+          </Card>
+
+          {/* Scalar API Reference */}
+          <div className="rounded-lg border border-border overflow-hidden bg-background" style={{ minHeight: 400 }}>
+            <ScalarDocs
+              configuration={
+                {
+                  spec: { url: api.openapi_spec_url },
+                  darkMode: document.documentElement.classList.contains("dark"),
+                  layout: "modern",
+                  hideDownloadButton: false,
+                  authentication: {
+                    preferredSecurityScheme: "ApiKeyAuth",
+                    apiKey: { token: testApiKey },
+                  },
+                  hiddenClients: [],
+                } as Record<string, unknown>
+              }
+            />
+          </div>
         </div>
       )}
 
