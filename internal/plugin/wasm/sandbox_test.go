@@ -12,26 +12,22 @@ import (
 )
 
 // minimalWASM returns a minimal valid WASM module binary that exports a _start function.
-// This is a WAT (WebAssembly Text) compiled to bytes:
+// Equivalent WAT:
 //
-//	(module
-//	  (func (export "_start"))
-//	)
+//	(module (func (export "_start")))
 //
-// The magic bytes are: 0x00 0x61 0x73 0x6D (WASM magic) + 0x01 0x00 0x00 0x00 (version 1)
+// Byte layout validated against wazero v1.11.0.
 func minimalWASM() []byte {
-	// Minimal WASM module with _start export, no-op function body.
-	// Generated from: (module (func (export "_start")))
 	return []byte{
 		0x00, 0x61, 0x73, 0x6D, // magic
 		0x01, 0x00, 0x00, 0x00, // version
-		// type section: one function type () -> ()
-		0x01, 0x05, 0x01, 0x60, 0x00, 0x00,
-		// function section: one function of type 0
+		// Type section (id=1): size=4, count=1, func type () -> ()
+		0x01, 0x04, 0x01, 0x60, 0x00, 0x00,
+		// Function section (id=3): size=2, count=1, type_idx=0
 		0x03, 0x02, 0x01, 0x00,
-		// export section: "_start" -> func 0
+		// Export section (id=7): size=10, count=1, name_len=6, "_start", kind=func(0), idx=0
 		0x07, 0x0A, 0x01, 0x06, 0x5F, 0x73, 0x74, 0x61, 0x72, 0x74, 0x00, 0x00,
-		// code section: one function, empty body
+		// Code section (id=10): size=4, count=1, body_size=2, local_count=0, end=0x0B
 		0x0A, 0x04, 0x01, 0x02, 0x00, 0x0B,
 	}
 }
@@ -91,28 +87,25 @@ func TestSandbox_Execute(t *testing.T) {
 func TestSandbox_FuelExhausted(t *testing.T) {
 	t.Parallel()
 
-	// Build a WASM module with an infinite loop.
-	// WAT: (module (func (export "_start") (loop $l br $l)))
+	// Infinite loop WASM: (module (func (export "_start") (loop (br 0))))
+	// Byte layout validated against wazero v1.11.0.
 	infiniteLoopWASM := []byte{
 		0x00, 0x61, 0x73, 0x6D, // magic
 		0x01, 0x00, 0x00, 0x00, // version
-		// type section: () -> ()
-		0x01, 0x05, 0x01, 0x60, 0x00, 0x00,
-		// function section
+		// Type section (id=1): size=4, count=1, func type () -> ()
+		0x01, 0x04, 0x01, 0x60, 0x00, 0x00,
+		// Function section (id=3): size=2, count=1, type_idx=0
 		0x03, 0x02, 0x01, 0x00,
-		// export section: "_start" -> func 0
+		// Export section (id=7): size=10, count=1, "_start" -> func 0
 		0x07, 0x0A, 0x01, 0x06, 0x5F, 0x73, 0x74, 0x61, 0x72, 0x74, 0x00, 0x00,
-		// code section: loop + br 0
-		0x0A, 0x08, 0x01, 0x06, 0x00,
-		0x03, 0x40, // loop block type void
-		0x0C, 0x00, // br 0 (back to loop top)
-		0x0B, // end loop
-		0x0B, // end func
+		// Code section (id=10): size=9, count=1, body_size=7
+		// 0x00=local_count, 0x03 0x40=loop void, 0x0C 0x00=br 0, 0x0B=end loop, 0x0B=end func
+		0x0A, 0x09, 0x01, 0x07, 0x00, 0x03, 0x40, 0x0C, 0x00, 0x0B, 0x0B,
 	}
 
 	ctx := context.Background()
 	caps := wasm.NewCapabilitySet(nil)
-	// Very low fuel limit to trigger termination quickly.
+	// Very short timeout to trigger fuel exhaustion quickly.
 	sb, err := wasm.NewSandbox(ctx, caps, 1000)
 	require.NoError(t, err)
 	defer sb.Close(ctx) //nolint:errcheck

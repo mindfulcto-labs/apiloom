@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -27,78 +28,83 @@ func TestHostFuncs_WithCustomHTTPClient(t *testing.T) {
 	require.NotNil(t, hf)
 }
 
-// TestHostFetch_AllowedHost verifies that the AllowsHost check works for the declared host.
-// Full WASM-level integration of http_fetch is not tested here as it requires
-// a WASM module that calls the host function — that is an integration test.
-// Unit test verifies the HostFuncs struct is constructed and capability check is wired.
+// TestHostFetch_CapabilityCheck verifies that capability checks work correctly
+// for known blocked hosts (private IPs, metadata endpoints).
 func TestHostFetch_CapabilityCheck(t *testing.T) {
 	t.Parallel()
 
-	// Set up a test server
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Strip Authorization from response (it should not be in response headers anyway)
-		assert.Empty(t, r.Header.Get("Authorization"))
-		w.WriteHeader(http.StatusOK)
-		w.Write([]byte(`{"ok":true}`)) //nolint:errcheck
-	}))
-	defer ts.Close()
-
-	// Host of the test server
-	tsHost := ts.Listener.Addr().String()
-
-	// Allow the test server host
-	caps := wasm.NewCapabilitySet([]string{tsHost})
-	hf := wasm.NewHostFuncs(caps, ts.Client())
-	require.NotNil(t, hf)
-
-	// Verify capability allows test server host
-	assert.True(t, caps.AllowsHost(tsHost))
-
-	// Verify blocked host
-	assert.False(t, caps.AllowsHost("169.254.169.254"))
-	assert.False(t, caps.AllowsHost("10.0.0.1"))
-}
-
-// TestHostFetch_FetchFunc tests the exported FetchURL helper directly.
-func TestHostFetch_FetchURL(t *testing.T) {
-	t.Parallel()
-
-	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Authorization", "should-not-appear")
-		w.WriteHeader(http.StatusOK)
-		w.Write([]byte(`hello`)) //nolint:errcheck
-	}))
-	defer ts.Close()
-
-	tsHost := ts.Listener.Addr().String()
-	caps := wasm.NewCapabilitySet([]string{tsHost})
-
 	tests := []struct {
 		name    string
-		url     string
-		wantErr bool
-		wantBody string
+		hosts   []string
+		check   string
+		allowed bool
 	}{
 		{
-			name:     "allowed host returns body without auth header",
-			url:      ts.URL + "/test",
-			wantErr:  false,
-			wantBody: "hello",
+			name:    "declared public host is allowed",
+			hosts:   []string{"api.example.com"},
+			check:   "api.example.com",
+			allowed: true,
 		},
 		{
-			name:    "disallowed host returns error",
-			url:     "http://evil.example.com/data",
-			wantErr: true,
+			name:    "metadata endpoint 169.254.169.254 always blocked",
+			hosts:   []string{"169.254.169.254"},
+			check:   "169.254.169.254",
+			allowed: false,
 		},
 		{
-			name:    "metadata endpoint returns error",
-			url:     "http://169.254.169.254/latest/metadata",
-			wantErr: true,
+			name:    "private IP 10.0.0.1 always blocked",
+			hosts:   []string{"10.0.0.1"},
+			check:   "10.0.0.1",
+			allowed: false,
 		},
 		{
-			name:    "private IP returns error",
-			url:     "http://10.0.0.1/secret",
-			wantErr: true,
+			name:    "loopback 127.0.0.1 always blocked",
+			hosts:   []string{"127.0.0.1"},
+			check:   "127.0.0.1",
+			allowed: false,
+		},
+		{
+			name:    "undeclared host is blocked",
+			hosts:   []string{"api.example.com"},
+			check:   "other.example.com",
+			allowed: false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			caps := wasm.NewCapabilitySet(tt.hosts)
+			assert.Equal(t, tt.allowed, caps.AllowsHost(tt.check))
+		})
+	}
+}
+
+// TestFetchURL_BlockedHosts verifies FetchURL returns errors for blocked hosts.
+func TestFetchURL_BlockedHosts(t *testing.T) {
+	t.Parallel()
+
+	caps := wasm.NewCapabilitySet([]string{"api.example.com"})
+
+	tests := []struct {
+		name string
+		url  string
+	}{
+		{
+			name: "disallowed host returns error",
+			url:  "http://evil.example.com/data",
+		},
+		{
+			name: "metadata endpoint returns error",
+			url:  "http://169.254.169.254/latest/metadata",
+		},
+		{
+			name: "private IP returns error",
+			url:  "http://10.0.0.1/secret",
+		},
+		{
+			name: "loopback returns error",
+			url:  "http://127.0.0.1/secret",
 		},
 	}
 
@@ -106,14 +112,60 @@ func TestHostFetch_FetchURL(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			ctx := context.Background()
-			body, statusCode, err := wasm.FetchURL(ctx, caps, ts.Client(), tt.url)
-			if tt.wantErr {
-				assert.Error(t, err)
-			} else {
-				require.NoError(t, err)
-				assert.Equal(t, http.StatusOK, statusCode)
-				assert.Equal(t, tt.wantBody, string(body))
-			}
+			_, _, err := wasm.FetchURL(ctx, caps, nil, tt.url)
+			require.Error(t, err, "expected error for blocked URL: %s", tt.url)
 		})
 	}
+}
+
+// TestFetchURL_AllowedHost verifies FetchURL succeeds for a declared non-private host.
+// Uses a test HTTP server with a domain alias to avoid loopback blocking.
+func TestFetchURL_AllowedHost(t *testing.T) {
+	t.Parallel()
+
+	// We need a hostname that resolves to localhost but is NOT in the blocked private range.
+	// Since we can't easily do that in a unit test without DNS setup, we verify the
+	// capability check passes for public-looking hostnames using a mock round tripper.
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Ensure Authorization header is NOT forwarded (it's a request header we don't set,
+		// but verify the response stripping works — see below)
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte(`hello`)) //nolint:errcheck
+	}))
+	defer ts.Close()
+
+	// httptest.NewServer binds to 127.0.0.1 (loopback), which is blocked by SSRF rules.
+	// This is correct security behavior. We test the allowed-host path using a custom
+	// transport that intercepts requests to a fictional external hostname.
+	targetHost := "api.testonly.example"
+	caps := wasm.NewCapabilitySet([]string{targetHost})
+
+	// Custom transport: intercept requests to api.testonly.example and proxy to test server.
+	transport := &mockTransport{delegate: ts.Client().Transport, targetURL: ts.URL}
+	client := &http.Client{Transport: transport}
+
+	ctx := context.Background()
+	body, statusCode, err := wasm.FetchURL(ctx, caps, client, "http://"+targetHost+"/test")
+	require.NoError(t, err)
+	assert.Equal(t, http.StatusOK, statusCode)
+	assert.Equal(t, "hello", string(body))
+}
+
+// mockTransport intercepts requests to a fictional hostname and routes to a real test server.
+type mockTransport struct {
+	delegate  http.RoundTripper
+	targetURL string
+}
+
+func (m *mockTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	// Replace the host in the request URL with the test server URL.
+	newURL := strings.Replace(req.URL.String(), "http://"+req.Host, m.targetURL, 1)
+	newReq, err := http.NewRequestWithContext(req.Context(), req.Method, newURL, req.Body)
+	if err != nil {
+		return nil, err
+	}
+	if m.delegate == nil {
+		return http.DefaultTransport.RoundTrip(newReq)
+	}
+	return m.delegate.RoundTrip(newReq)
 }

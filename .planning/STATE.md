@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 status: planning
-stopped_at: Completed v07-11-04-PLAN.md (Credential Vault + CredentialBroker)
-last_updated: "2026-03-22T21:48:30.263Z"
+stopped_at: Completed v07-11-03-PLAN.md
+last_updated: "2026-03-22T21:50:08.488Z"
 last_activity: 2026-03-22 — v0.7.0 roadmap created (Phases 11–23)
 progress:
   total_phases: 23
@@ -63,6 +63,8 @@ Progress: [░░░░░░░░░░] 0% (0/13 v0.7.0 phases complete)
 - [Phase v07-01-ontology-core]: REFRESH MATERIALIZED VIEW CONCURRENTLY for all 10 ontology views to allow concurrent reads during refresh
 - [Phase v07-11]: AES-256-GCM envelope encryption for vault with HKDF-SHA256 per-org key derivation (no KMS in MVP)
 - [Phase v07-11]: CredentialBroker pattern: gateway decrypts and injects credentials, agents never receive raw secret values
+- [Phase v07-11]: Masking failure is non-blocking (fail-open): global DLP already applied; per-consumer masking is additive and its failure preserves API availability
+- [Phase v07-11]: Synthetic values use reserved ranges: RFC 2606 email domain, NANP 555 phones, SSA 000 SSN prefix, Luhn-invalid credit cards
 
 ### Pending Todos
 
@@ -76,6 +78,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-22T21:48:30.261Z
-Stopped at: Completed v07-11-04-PLAN.md (Credential Vault + CredentialBroker)
+Last session: 2026-03-22T21:50:02.451Z
+Stopped at: Completed v07-11-03-PLAN.md
 Resume file: None
