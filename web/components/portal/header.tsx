@@ -1,6 +1,6 @@
 "use client"
 
-import { Bell, Sparkles } from "lucide-react"
+import { Sparkles } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { CommandPalette } from "./command-palette"
 import { OrgSwitcher } from "./org-switcher"
@@ -8,6 +8,7 @@ import { UserMenu } from "./user-menu"
 import { MobileSidebar } from "./sidebar"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { useChatContext } from "@/components/chat/chat-provider"
+import { NotificationDropdown } from "@/components/notifications/notification-dropdown"
 
 export function Header() {
   const { isOpen, toggleChat } = useChatContext()
@@ -39,11 +40,7 @@ export function Header() {
         >
           <Sparkles className="size-4" />
         </Button>
-        <Button variant="ghost" size="icon-sm" className="relative">
-          <Bell className="size-4" />
-          <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-primary" />
-          <span className="sr-only">Notifications</span>
-        </Button>
+        <NotificationDropdown />
         <OrgSwitcher />
         <UserMenu />
       </div>
