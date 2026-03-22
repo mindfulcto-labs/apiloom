@@ -12,9 +12,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/flexgateway/flexgateway/internal/audit"
-	"github.com/flexgateway/flexgateway/internal/identity"
 	"github.com/flexgateway/flexgateway/internal/billing"
 	"github.com/flexgateway/flexgateway/internal/config"
+	"github.com/flexgateway/flexgateway/internal/identity"
+	"github.com/flexgateway/flexgateway/internal/marketplace"
 	"github.com/flexgateway/flexgateway/internal/plugin"
 	"github.com/flexgateway/flexgateway/internal/webhook"
 )
@@ -72,6 +73,13 @@ func (s *Server) Handler() http.Handler {
 				r.Get("/billing/plans", s.billingHandler.HandleListPlans)
 			})
 		}
+
+		// SCIM 2.0 provisioning: uses OrgContext + SCIM bearer token auth (not standard API auth).
+		r.Group(func(r chi.Router) {
+			r.Use(OrgContextMiddleware)
+			scimHandler := s.newSCIMHandler()
+			r.Route("/scim/v2", scimHandler.Routes)
+		})
 
 		// All other endpoints require org context.
 		r.Group(func(r chi.Router) {
@@ -263,6 +271,51 @@ func (s *Server) newAgentHandler() *AgentHandler {
 	}
 	return NewAgentHandler(&nopAgentStore{}, &nopAuditLogger{})
 }
+
+// newSCIMHandler creates a SCIMHandler with nop stores (production wiring will use real stores).
+func (s *Server) newSCIMHandler() *SCIMHandler {
+	scimServer := identity.NewSCIMServer(&nopSCIMUserStore{}, &nopSCIMGroupStore{}, &nopSCIMTokenValidator{})
+	return NewSCIMHandler(scimServer)
+}
+
+// nopSCIMUserStore is a no-op SCIM user store for testing.
+type nopSCIMUserStore struct{}
+
+func (n *nopSCIMUserStore) ListUsers(_ uuid.UUID, _ *identity.SCIMFilter, _ int, _ int) ([]identity.SCIMUser, int, error) {
+	return nil, 0, nil
+}
+func (n *nopSCIMUserStore) GetUser(_ uuid.UUID, _ string) (*identity.SCIMUser, error) {
+	return nil, ErrSSONotConfigured
+}
+func (n *nopSCIMUserStore) CreateUser(_ uuid.UUID, u identity.SCIMUser) (*identity.SCIMUser, error) {
+	return &u, nil
+}
+func (n *nopSCIMUserStore) ReplaceUser(_ uuid.UUID, _ string, u identity.SCIMUser) (*identity.SCIMUser, error) {
+	return &u, nil
+}
+func (n *nopSCIMUserStore) DeleteUser(_ uuid.UUID, _ string) error { return nil }
+
+// nopSCIMGroupStore is a no-op SCIM group store for testing.
+type nopSCIMGroupStore struct{}
+
+func (n *nopSCIMGroupStore) ListGroups(_ uuid.UUID, _ *identity.SCIMFilter, _ int, _ int) ([]identity.SCIMGroup, int, error) {
+	return nil, 0, nil
+}
+func (n *nopSCIMGroupStore) GetGroup(_ uuid.UUID, _ string) (*identity.SCIMGroup, error) {
+	return nil, ErrSSONotConfigured
+}
+func (n *nopSCIMGroupStore) CreateGroup(_ uuid.UUID, g identity.SCIMGroup) (*identity.SCIMGroup, error) {
+	return &g, nil
+}
+func (n *nopSCIMGroupStore) ReplaceGroup(_ uuid.UUID, _ string, g identity.SCIMGroup) (*identity.SCIMGroup, error) {
+	return &g, nil
+}
+func (n *nopSCIMGroupStore) DeleteGroup(_ uuid.UUID, _ string) error { return nil }
+
+// nopSCIMTokenValidator always rejects tokens.
+type nopSCIMTokenValidator struct{}
+
+func (n *nopSCIMTokenValidator) ValidateSCIMToken(_ uuid.UUID, _ string) bool { return false }
 
 // newSSOHandler creates an SSOHandler wired to a config store.
 func (s *Server) newSSOHandler() *SSOHandler {
