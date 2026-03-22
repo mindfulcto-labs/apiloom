@@ -11,22 +11,22 @@ import (
 
 // mockProber implements SystemProber for testing.
 type mockProber struct {
-	authEnabled          bool
-	jwtConfigured        bool
-	rbacActive           bool
-	otelConfigured       bool
-	anomalyActive        bool
-	configVersioning     bool
-	auditLogEnabled      bool
+	authEnabled      bool
+	jwtConfigured    bool
+	rbacActive       bool
+	otelConfigured   bool
+	anomalyActive    bool
+	configVersioning bool
+	auditLogEnabled  bool
 }
 
-func (m *mockProber) AuthBlockEnabled(_ context.Context) bool          { return m.authEnabled }
-func (m *mockProber) JWTOrAPIKeyConfigured(_ context.Context) bool     { return m.jwtConfigured }
-func (m *mockProber) RBACActive(_ context.Context) bool                { return m.rbacActive }
-func (m *mockProber) OTelExportersConfigured(_ context.Context) bool   { return m.otelConfigured }
-func (m *mockProber) AnomalyDetectionActive(_ context.Context) bool    { return m.anomalyActive }
-func (m *mockProber) ConfigVersioningEnabled(_ context.Context) bool   { return m.configVersioning }
-func (m *mockProber) AuditLogForConfigChanges(_ context.Context) bool  { return m.auditLogEnabled }
+func (m *mockProber) AuthBlockEnabled(_ context.Context) bool         { return m.authEnabled }
+func (m *mockProber) JWTOrAPIKeyConfigured(_ context.Context) bool    { return m.jwtConfigured }
+func (m *mockProber) RBACActive(_ context.Context) bool               { return m.rbacActive }
+func (m *mockProber) OTelExportersConfigured(_ context.Context) bool  { return m.otelConfigured }
+func (m *mockProber) AnomalyDetectionActive(_ context.Context) bool   { return m.anomalyActive }
+func (m *mockProber) ConfigVersioningEnabled(_ context.Context) bool  { return m.configVersioning }
+func (m *mockProber) AuditLogForConfigChanges(_ context.Context) bool { return m.auditLogEnabled }
 
 func TestSOC2Controls_AllPass(t *testing.T) {
 	prober := &mockProber{
