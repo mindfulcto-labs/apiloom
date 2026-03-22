@@ -1,6 +1,7 @@
 package marketplace
 
 import (
+	"fmt"
 	"time"
 
 	"github.com/google/uuid"
@@ -71,4 +72,101 @@ type PluginRating struct {
 	Score     int       `json:"score"`
 	Review    string    `json:"review"`
 	CreatedAt time.Time `json:"created_at"`
+}
+
+// maxReviewLength is the maximum allowed length for a plugin review.
+const maxReviewLength = 2000
+
+// validPluginTransitions maps current status to allowed next statuses.
+var validPluginTransitions = map[PluginStatus][]PluginStatus{
+	PluginStatusDraft:     {PluginStatusSubmitted},
+	PluginStatusSubmitted: {PluginStatusApproved, PluginStatusRejected},
+	PluginStatusApproved:  {PluginStatusPublished},
+	PluginStatusPublished: {PluginStatusDeprecated},
+	PluginStatusRejected:  {PluginStatusDraft},
+}
+
+// NewMarketplacePlugin validates and creates a new plugin in draft status.
+func NewMarketplacePlugin(partnerID uuid.UUID, name, description, version, category, grpcInterface string, manifest PluginManifest) (*MarketplacePlugin, error) {
+	if name == "" {
+		return nil, fmt.Errorf("creating plugin: %w: name is required", ErrValidation)
+	}
+	if description == "" {
+		return nil, fmt.Errorf("creating plugin: %w: description is required", ErrValidation)
+	}
+	if version == "" {
+		return nil, fmt.Errorf("creating plugin: %w: version is required", ErrValidation)
+	}
+	if category == "" {
+		return nil, fmt.Errorf("creating plugin: %w: category is required", ErrValidation)
+	}
+	if grpcInterface == "" {
+		return nil, fmt.Errorf("creating plugin: %w: grpc_interface is required", ErrValidation)
+	}
+	if manifest.TimeoutSeconds <= 0 {
+		return nil, fmt.Errorf("creating plugin: %w: timeout_seconds must be positive", ErrValidation)
+	}
+	if manifest.MaxMemoryMB <= 0 {
+		return nil, fmt.Errorf("creating plugin: %w: max_memory_mb must be positive", ErrValidation)
+	}
+
+	now := time.Now().UTC()
+	return &MarketplacePlugin{
+		ID:            uuid.New(),
+		PartnerID:     partnerID,
+		Name:          name,
+		Description:   description,
+		Version:       version,
+		Category:      category,
+		Status:        PluginStatusDraft,
+		GRPCInterface: grpcInterface,
+		Manifest:      manifest,
+		CreatedAt:     now,
+		UpdatedAt:     now,
+	}, nil
+}
+
+// CanTransitionTo checks if a plugin can move to the target status.
+func (p *MarketplacePlugin) CanTransitionTo(target PluginStatus) bool {
+	allowed, ok := validPluginTransitions[p.Status]
+	if !ok {
+		return false
+	}
+	for _, s := range allowed {
+		if s == target {
+			return true
+		}
+	}
+	return false
+}
+
+// NewPluginRating validates and creates a new plugin rating.
+func NewPluginRating(orgID, pluginID uuid.UUID, score int, review string) (*PluginRating, error) {
+	if score < 1 || score > 5 {
+		return nil, fmt.Errorf("rating plugin: %w: score must be between 1 and 5", ErrValidation)
+	}
+	if len(review) > maxReviewLength {
+		return nil, fmt.Errorf("rating plugin: %w: review must be at most %d characters", ErrValidation, maxReviewLength)
+	}
+
+	return &PluginRating{
+		ID:        uuid.New(),
+		OrgID:     orgID,
+		PluginID:  pluginID,
+		Score:     score,
+		Review:    review,
+		CreatedAt: time.Now().UTC(),
+	}, nil
+}
+
+// ComputeAvgRating computes the average rating from a slice of ratings.
+func ComputeAvgRating(ratings []PluginRating) float64 {
+	if len(ratings) == 0 {
+		return 0
+	}
+	var sum int
+	for _, r := range ratings {
+		sum += r.Score
+	}
+	return float64(sum) / float64(len(ratings))
 }
