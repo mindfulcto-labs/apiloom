@@ -747,6 +747,79 @@ export function useMarkAllRead() {
 }
 
 // ---------------------------------------------------------------------------
+// Entity Search (Command Palette)
+// ---------------------------------------------------------------------------
+
+export interface SearchResult {
+  type: "route" | "consumer" | "backend"
+  id: string
+  name: string
+  subtitle?: string
+  href: string
+}
+
+export function useSearchEntities(query: string) {
+  const routesQuery = useQuery<RouteListResponse, ApiError>({
+    queryKey: ["routes", { search: query }],
+    queryFn: () => apiClient.routes.list({ limit: 50 }),
+    enabled: query.length >= 2,
+    staleTime: 30_000,
+  })
+
+  const consumersQuery = useQuery<ConsumerListResponse, ApiError>({
+    queryKey: ["consumers", { search: query }],
+    queryFn: () => apiClient.consumers.list({ limit: 50 }),
+    enabled: query.length >= 2,
+    staleTime: 30_000,
+  })
+
+  const backendsQuery = useQuery<BackendListResponse, ApiError>({
+    queryKey: ["backends", { search: query }],
+    queryFn: () => apiClient.backends.list({ limit: 50 }),
+    enabled: query.length >= 2,
+    staleTime: 30_000,
+  })
+
+  const lowerQuery = query.toLowerCase()
+
+  const routes: SearchResult[] = (routesQuery.data?.data ?? [])
+    .filter((r) => r.name.toLowerCase().includes(lowerQuery))
+    .map((r) => ({
+      type: "route" as const,
+      id: r.id,
+      name: r.name,
+      subtitle: `v${r.version}`,
+      href: `/routes/${r.id}`,
+    }))
+
+  const consumers: SearchResult[] = (consumersQuery.data?.data ?? [])
+    .filter((c) => c.name.toLowerCase().includes(lowerQuery))
+    .map((c) => ({
+      type: "consumer" as const,
+      id: c.id,
+      name: c.name,
+      href: `/consumers/${c.id}`,
+    }))
+
+  const backends: SearchResult[] = (backendsQuery.data?.data ?? [])
+    .filter((b) => b.name.toLowerCase().includes(lowerQuery))
+    .map((b) => ({
+      type: "backend" as const,
+      id: b.id,
+      name: b.name,
+      href: `/backends/${b.id}`,
+    }))
+
+  return {
+    routes,
+    consumers,
+    backends,
+    isLoading:
+      routesQuery.isLoading || consumersQuery.isLoading || backendsQuery.isLoading,
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Announcements
 // ---------------------------------------------------------------------------
 
