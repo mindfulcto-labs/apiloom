@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 status: unknown
-stopped_at: Completed v02-03-05-PLAN.md (Logs, Audit & Plugin Management)
-last_updated: "2026-03-22T00:17:00.000Z"
+stopped_at: Completed v02-04-01-PLAN.md (Config Version History)
+last_updated: "2026-03-22T00:34:40.938Z"
 progress:
   total_phases: 6
   completed_phases: 6
@@ -18,19 +18,20 @@ progress:
 v0.2.0 — Unified Control Plane
 
 ## Current Phase
-Phase 3: Internal Portal (In Progress)
+Phase 4: MCP Server (In Progress)
 
 ## Progress
-Plan 5 of 5 complete | [====================] 100%
+Plan 1 of 4 complete | [=====_______________] 25%
 
 ## Last Session
-- **Timestamp:** 2026-03-22T00:09:01Z
-- **Stopped At:** Completed v02-03-05-PLAN.md (Logs, Audit & Plugin Management)
+- **Timestamp:** 2026-03-22T00:33:11Z
+- **Stopped At:** Completed v02-04-01-PLAN.md (Config Version History)
 
 ## Completed Phases (v0.2.0)
 - Phase 1: Multi-Tenancy Foundation (4 plans, complete)
 - Phase 2: Design System Foundation (3 plans, complete)
 - Phase 3: Internal Portal (5/5 plans complete)
+- Phase 4: MCP Server (1/4 plans complete)
 
 ## Completed Milestones
 - v0.1.0 — Gateway Core (8 phases, 32 plans, all complete)
@@ -80,6 +81,9 @@ Plan 5 of 5 complete | [====================] 100%
 - Audit timeline uses flexbox vertical layout with colored dots, not a third-party timeline library
 - Plugins rendered as cards (not DataTable) for richer visual layout with toggle/reorder controls
 - Switch component built from @base-ui/react/switch to match project's base-ui conventions
+- Rollback is append-only: creates new version with old snapshot, never deletes history
+- Config version numbers auto-increment per org via COALESCE(MAX(version), 0) + 1 subquery
+- List endpoint strips snapshot JSONB for bandwidth, get endpoint returns full version
 
 ## Blockers
 None
