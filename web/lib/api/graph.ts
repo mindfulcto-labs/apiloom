@@ -46,6 +46,39 @@ export interface ShadowAPI {
   requestCount: number
 }
 
+// New types for search and node detail (Plan 01 API contract)
+
+export interface SearchResult {
+  id: string
+  type: string
+  label: string
+  metadata: Record<string, unknown>
+}
+
+export interface SearchResponse {
+  data: SearchResult[]
+  next_cursor: string
+  has_more: boolean
+}
+
+export interface NodeDetailEdge {
+  direction: "outbound" | "inbound"
+  relationship: string
+  confidence: number
+  peer_id: string
+  peer_type: string
+  peer_label: string
+}
+
+export interface NodeDetail {
+  id: string
+  type: string
+  label: string
+  metadata: Record<string, unknown>
+  edges: NodeDetailEdge[]
+  actions: string[]
+}
+
 // ---------------------------------------------------------------------------
 // Base helpers (mirrors client.ts pattern)
 // ---------------------------------------------------------------------------
@@ -84,21 +117,27 @@ async function graphRequest<T>(path: string): Promise<T> {
 
 export async function fetchDependencyGraph(
   nodeId: string,
-  depth?: number
+  depth?: number,
+  types?: string[],
+  minConfidence?: number
 ): Promise<GraphData> {
-  const depthParam = depth ? `?depth=${depth}` : ""
+  const params = new URLSearchParams()
+  if (depth) params.set("depth", String(depth))
+  if (types?.length) params.set("types", types.join(","))
+  if (minConfidence !== undefined && minConfidence > 0) params.set("min_confidence", String(minConfidence))
+  const qs = params.toString()
   return graphRequest<GraphData>(
-    `/graph/dependencies/${encodeURIComponent(nodeId)}${depthParam}`
+    `/graph/dependencies/${encodeURIComponent(nodeId)}${qs ? "?" + qs : ""}`
   )
 }
 
 export async function fetchImpactAnalysis(
   nodeId: string
 ): Promise<ImpactResult[]> {
-  const result = await graphRequest<{ impacted: ImpactResult[] }>(
+  const result = await graphRequest<{ items: ImpactResult[] }>(
     `/graph/impact/${encodeURIComponent(nodeId)}`
   )
-  return result.impacted
+  return result.items ?? []
 }
 
 export async function fetchDrift(): Promise<DriftItem[]> {
@@ -107,6 +146,26 @@ export async function fetchDrift(): Promise<DriftItem[]> {
 
 export async function fetchShadowAPIs(): Promise<ShadowAPI[]> {
   return graphRequest<ShadowAPI[]>("/graph/shadow-apis")
+}
+
+export async function searchNodes(
+  q: string,
+  types?: string[],
+  minConfidence?: number,
+  limit = 20,
+  cursor = ""
+): Promise<SearchResponse> {
+  const params = new URLSearchParams()
+  if (q) params.set("q", q)
+  if (types?.length) params.set("types", types.join(","))
+  if (minConfidence !== undefined) params.set("min_confidence", String(minConfidence))
+  params.set("limit", String(limit))
+  if (cursor) params.set("cursor", cursor)
+  return graphRequest<SearchResponse>(`/graph/search?${params}`)
+}
+
+export async function fetchNodeDetail(nodeId: string): Promise<NodeDetail> {
+  return graphRequest<NodeDetail>(`/graph/nodes/${encodeURIComponent(nodeId)}`)
 }
 
 // ---------------------------------------------------------------------------
