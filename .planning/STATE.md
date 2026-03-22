@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 status: unknown
-stopped_at: Completed v02-04-02-PLAN.md
-last_updated: "2026-03-22T00:37:53.884Z"
+stopped_at: Completed v02-04-03-PLAN.md
+last_updated: "2026-03-22T00:44:57.066Z"
 progress:
   total_phases: 6
   completed_phases: 6
@@ -21,17 +21,17 @@ v0.2.0 — Unified Control Plane
 Phase 4: MCP Server (In Progress)
 
 ## Progress
-Plan 2 of 4 complete | [==========__________] 50%
+Plan 3 of 4 complete | [===============_____] 75%
 
 ## Last Session
 - **Timestamp:** 2026-03-22T00:36:07Z
-- **Stopped At:** Completed v02-04-02-PLAN.md
+- **Stopped At:** Completed v02-04-03-PLAN.md
 
 ## Completed Phases (v0.2.0)
 - Phase 1: Multi-Tenancy Foundation (4 plans, complete)
 - Phase 2: Design System Foundation (3 plans, complete)
 - Phase 3: Internal Portal (5/5 plans complete)
-- Phase 4: MCP Server (1/4 plans complete)
+- Phase 4: MCP Server (3/4 plans complete)
 
 ## Completed Milestones
 - v0.1.0 — Gateway Core (8 phases, 32 plans, all complete)
@@ -87,6 +87,9 @@ Plan 2 of 4 complete | [==========__________] 50%
 - Webhook signing secrets generated server-side with crypto/rand (whsec_ prefix), shown once on creation
 - SSRF prevention blocks private IPs, localhost, and cloud metadata endpoints at webhook URL validation
 - Webhook emitter uses non-blocking buffered channel (256) -- drops events rather than blocking request handlers
+- Newline-delimited JSON for MCP stdio transport (simpler than Content-Length framing)
+- MCP budget exceeded returns tool isError result (not JSON-RPC error) for clear client feedback
+- MCP search does client-side keyword filtering (no server-side search endpoint yet)
 
 ## Blockers
 None
