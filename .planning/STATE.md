@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 status: unknown
-stopped_at: Completed v03-01-04-PLAN.md
-last_updated: "2026-03-22T08:03:35.879Z"
+stopped_at: Completed v03-02-01-PLAN.md
+last_updated: "2026-03-22T08:19:38Z"
 progress:
   total_phases: 5
   completed_phases: 5
@@ -18,13 +18,16 @@ progress:
 v0.3.0 — Client Portal & Billing
 
 ## Current Phase
-Phase 1: Full Client Portal (Plan 4/4 complete)
+Phase 2: Billing Foundation (Plan 1/4 complete)
 
 ## Completed Milestones
 - v0.1.0 — Gateway Core (8 phases, 32 plans)
 - v0.2.0 — Unified Control Plane (6 phases, 21 plans)
 
 ## Key Decisions
+- UUID generation before pool-nil check in Outbox.Insert for consistent event IDs
+- Fire-and-forget goroutine with detached context in UsageBlock (metering never blocks requests)
+- NoopEmitter for testing/billing-disabled mode instead of nil checks at every call site
 - OpenMeter for usage metering (Apache 2.0, replaces Lago)
 - Stripe for payment processing + Stripe Connect for partner payouts
 - Terraform provider auto-generated from OpenAPI spec
@@ -41,8 +44,8 @@ Phase 1: Full Client Portal (Plan 4/4 complete)
 - Scope format api:{id}:read/write matches Go backend HasScope wildcard matching
 
 ## Last Session
-- **Stopped at:** Completed v03-01-04-PLAN.md
-- **Timestamp:** 2026-03-22T08:03:00Z
+- **Stopped at:** Completed v03-02-01-PLAN.md
+- **Timestamp:** 2026-03-22T08:19:38Z
 
 ## Blockers
 None
