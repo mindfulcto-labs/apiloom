@@ -8,6 +8,7 @@ import { apiClient, ApiError } from "./client"
 import type {
   AIModel,
   AIModelListResponse,
+  Announcement,
   APIKeyCreateResponse,
   APIKeyListResponse,
   APIVersion,
@@ -37,6 +38,8 @@ import type {
   ImportApplyResponse,
   ImportPreviewResponse,
   Insight,
+  NotificationListParams,
+  NotificationListResponse,
   PagedResponse,
   PaginationParams,
   PromoteResponse,
@@ -679,6 +682,97 @@ export function useDismissInsight() {
     mutationFn: (id) => apiClient.insights.dismiss(id),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["insights"] })
+    },
+  })
+}
+
+// ---------------------------------------------------------------------------
+// Notifications
+// ---------------------------------------------------------------------------
+
+export function useNotifications(params?: NotificationListParams) {
+  return useQuery<NotificationListResponse, ApiError>({
+    queryKey: ["notifications", params],
+    queryFn: async () => {
+      try {
+        return await apiClient.notifications.list(params)
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 404) {
+          return { data: [], has_more: false }
+        }
+        throw err
+      }
+    },
+    refetchInterval: 30_000,
+  })
+}
+
+export function useUnreadCount() {
+  return useQuery<{ count: number }, ApiError>({
+    queryKey: ["unread-count"],
+    queryFn: async () => {
+      try {
+        return await apiClient.notifications.unreadCount()
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 404) {
+          return { count: 0 }
+        }
+        throw err
+      }
+    },
+    refetchInterval: 15_000,
+  })
+}
+
+export function useMarkRead() {
+  const qc = useQueryClient()
+  return useMutation<void, ApiError, string>({
+    mutationFn: (id) => apiClient.notifications.markRead(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["notifications"] })
+      qc.invalidateQueries({ queryKey: ["unread-count"] })
+    },
+  })
+}
+
+export function useMarkAllRead() {
+  const qc = useQueryClient()
+  return useMutation<void, ApiError, void>({
+    mutationFn: () => apiClient.notifications.markAllRead(),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["notifications"] })
+      qc.invalidateQueries({ queryKey: ["unread-count"] })
+    },
+  })
+}
+
+// ---------------------------------------------------------------------------
+// Announcements
+// ---------------------------------------------------------------------------
+
+export function useActiveAnnouncements() {
+  return useQuery<Announcement[], ApiError>({
+    queryKey: ["announcements"],
+    queryFn: async () => {
+      try {
+        return await apiClient.announcements.active()
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 404) {
+          return []
+        }
+        throw err
+      }
+    },
+    refetchInterval: 60_000,
+  })
+}
+
+export function useDismissAnnouncement() {
+  const qc = useQueryClient()
+  return useMutation<void, ApiError, string>({
+    mutationFn: (id) => apiClient.announcements.dismiss(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["announcements"] })
     },
   })
 }

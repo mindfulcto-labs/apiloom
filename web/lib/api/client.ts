@@ -2,6 +2,7 @@ import { useAuthStore } from "@/lib/stores/auth-store"
 import type {
   AIModel,
   AIModelListResponse,
+  Announcement,
   APIKeyCreateResponse,
   APIKeyListResponse,
   APIVersion,
@@ -33,6 +34,8 @@ import type {
   ImportApplyResponse,
   ImportPreviewResponse,
   Insight,
+  NotificationListParams,
+  NotificationListResponse,
   PagedResponse,
   PaginationParams,
   ProblemDetails,
@@ -348,5 +351,23 @@ export const apiClient = {
       request<Insight[]>(buildUrl("/insights", params)),
     dismiss: (id: string) =>
       request<void>(buildUrl(`/insights/${id}/dismiss`), { method: "POST" }),
+  },
+
+  notifications: {
+    list: (params?: NotificationListParams) =>
+      request<NotificationListResponse>(buildUrl("/notifications", params)),
+    markRead: (id: string) =>
+      request<void>(buildUrl(`/notifications/${id}/read`), { method: "POST" }),
+    markAllRead: () =>
+      request<void>(buildUrl("/notifications/read-all"), { method: "POST" }),
+    unreadCount: () =>
+      request<{ count: number }>(buildUrl("/notifications/unread-count")),
+  },
+
+  announcements: {
+    active: () =>
+      request<Announcement[]>(buildUrl("/announcements/active")),
+    dismiss: (id: string) =>
+      request<void>(buildUrl(`/announcements/${id}/dismiss`), { method: "POST" }),
   },
 }

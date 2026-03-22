@@ -592,6 +592,41 @@ export interface GraphQueryResponse {
   sources?: string[]
 }
 
+// --- Notifications ---
+
+export type NotificationCategory = "system" | "billing" | "security"
+export type NotificationPriority = "low" | "medium" | "high" | "critical"
+
+export interface Notification {
+  id: string
+  category: NotificationCategory
+  priority: NotificationPriority
+  title: string
+  message: string
+  read: boolean
+  created_at: string
+  action_url?: string
+  action_label?: string
+}
+
+export type NotificationListResponse = PagedResponse<Notification>
+
+export interface NotificationListParams extends PaginationParams {
+  category?: NotificationCategory
+}
+
+// --- Announcements ---
+
+export interface Announcement {
+  id: string
+  title: string
+  message: string
+  type: "info" | "warning" | "success"
+  active: boolean
+  created_at: string
+  expires_at?: string
+}
+
 // --- Insights ---
 
 export interface Insight {
