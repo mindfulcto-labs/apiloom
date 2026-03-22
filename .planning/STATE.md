@@ -18,7 +18,7 @@ progress:
 v0.3.0 — Client Portal & Billing
 
 ## Current Phase
-Phase 1: Full Client Portal (Plan 1/4 complete)
+Phase 1: Full Client Portal (Plan 2/4 complete)
 
 ## Completed Milestones
 - v0.1.0 — Gateway Core (8 phases, 32 plans)
@@ -34,10 +34,12 @@ Phase 1: Full Client Portal (Plan 1/4 complete)
 - Native checkboxes for webhook event type selection (no extra component dependency)
 - React context for per-org branding with CSS variable injection
 - Zustand store pattern for org/team/member mock data
+- NULL permissions = unrestricted API keys (backward compatible), non-null array = restricted
+- Key cache added alongside consumer cache for scope checks on cache hits
 
 ## Last Session
-- **Stopped at:** Completed v03-01-03-PLAN.md
-- **Timestamp:** 2026-03-22T07:50:31Z
+- **Stopped at:** Completed v03-01-02-PLAN.md
+- **Timestamp:** 2026-03-22T07:54:55Z
 
 ## Blockers
 None

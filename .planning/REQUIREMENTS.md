@@ -1,48 +1,39 @@
-# Requirements — FlexGateway v0.2.0 Unified Control Plane
+# Requirements — FlexGateway v0.3.0 Client Portal & Billing
 
-Source: PRD-PLATFORM.md (March 21, 2026, revised post-review)
+Source: PRD-PLATFORM.md
 
-## Phase 1: Multi-Tenancy Foundation (Weeks 1-3)
-- MT-1.1: Organizations and teams schema (orgs, teams, members, roles) [P0]
-- MT-1.2: Add organization_id to all v0.1.0 tables with Postgres RLS [P0]
-- [x] MT-1.3: Update all stores and queries for org-scoping (~30+ methods) [P0]
-- MT-1.4: Bulk import from OpenAPI specs (fgctl import openapi) [P0]
-- MT-1.5: Declarative config CLI (fgctl apply/export/diff) [P0]
+## Phase 1: Full Client Portal (Weeks 1-4)
+- CP-1.1: Organization creation and team management in client portal [P0]
+- CP-1.2: Per-org branding (logo, accent color) [P1]
+- CP-1.3: API key permissions (restricted keys with granular scopes) [P0]
+- CP-1.4: Webhook subscription management (register, view delivery logs, test) [P0]
+- CP-1.5: SDK generation from OpenAPI specs [P1]
+- CP-1.6: Getting started guides per API (auto-generated + custom) [P0]
 
-## Phase 2: Design System & Portal Shell (Weeks 3-5)
-- DS-2.1: Design tokens, theme (dark-first, Inter+JBMono, CSS vars) [P0]
-- DS-2.2: 15 core components (DataTable, Chart, CommandPalette, Form, etc.) [P0]
-- DS-2.3: Portal shell (Zitadel auth, OpenFGA RBAC, Cmd+K, role-based sidebar) [P0]
+## Phase 2: OpenMeter Billing (Weeks 3-6)
+- BIL-2.1: OpenMeter deployment configuration [P0]
+- BIL-2.2: Usage event emission from gateway (every API call → OpenMeter) [P0]
+- BIL-2.3: Durable event outbox (Postgres WAL-backed, never lose events) [P0]
+- BIL-2.4: Subscription plans (free/Pro/Business/Enterprise) [P0]
+- BIL-2.5: Stripe integration for payment processing [P0]
+- BIL-2.6: Billing dashboard in client portal [P0]
+- BIL-2.7: Budget alerts (80%, 90%, 100%) [P1]
 
-## Phase 3: Internal Developer Portal (Weeks 5-8)
-- IDP-3.1: API/route management (list, create, edit, delete, bulk actions) [P0]
-- IDP-3.2: Consumer management (list, detail, keys, usage) [P0]
-- IDP-3.3: Real-time traffic dashboard (RPS, latency, errors, auto-refresh SSE) [P0]
-- IDP-3.4: AI gateway dashboard (tokens, cost, budget utilization) [P0]
-- IDP-3.5: Request log viewer / debugging workbench [P0]
-- IDP-3.6: Audit log timeline [P0]
-- IDP-3.7: Plugin management (enable/disable/configure/reorder) [P1]
+## Phase 3: Advanced Self-Service (Weeks 4-7)
+- SS-3.1: API onboarding wizard (OpenAPI → auto-configure) [P0]
+- SS-3.2: Bulk import from Postman/Kong [P1]
+- SS-3.3: Environment management (dev/staging/prod) [P0]
+- SS-3.4: API versioning with migration guides [P1]
+- SS-3.5: Canary deployments [P2]
 
-## Phase 4: MCP Server & Platform API (Weeks 6-9)
-- MCP-4.1: FlexGateway MCP server (15 tools for Claude Code) [P0]
-- MCP-4.2: Webhook event system (route/consumer/plugin/budget events) [P0]
-- MCP-4.3: Config versioning and rollback [P1]
+## Phase 4: GitOps & Declarative (Weeks 5-8)
+- GIT-4.1: fgctl plan (Terraform-style) [P0]
+- GIT-4.2: GitOps workflow guide [P0]
+- GIT-4.3: K8s CRDs for platform resources [P1]
+- GIT-4.4: Drift detection [P1]
+- GIT-4.5: Terraform provider [P1]
 
-## Phase 5: Minimal Client Experience (Weeks 8-11)
-- CLI-5.1: Scalar API documentation embed with Try It sandbox [P0]
-- CLI-5.2: Minimal client portal (sign up, catalog, subscribe, key, usage) [P0]
-
-## Phase 6: Documentation & Polish (Weeks 10-13)
-- DOC-6.1: Fumadocs site (getting started, architecture, API ref, MCP guide) [P0]
-- DOC-6.2: Onboarding flows (first-run wizard, empty states, tooltips) [P0]
-- DOC-6.3: Error design (what/why/action on every error) [P0]
-- [x] DOC-6.4: E2E testing (Playwright, multi-tenant isolation, performance) [P0]
-
-## Day 1 Data Capture (Continuous)
-- DATA-1: Request trace pairs [P0]
-- DATA-2: Schema fingerprints [P0]
-- DATA-3: Consumer behavioral profiles [P1]
-- DATA-4: Latency percentile baselines [P0]
-- DATA-5: Config change events [P0]
-- DATA-6: Cost attribution tuples [P0]
-- DATA-7: Relationship observations [P0]
+## Phase 5: Polish & Ship (Weeks 7-10)
+- POL-5.1: Wire portal mock data to real API calls [P0]
+- POL-5.2: Integration testing [P0]
+- POL-5.3: Performance optimization [P1]
