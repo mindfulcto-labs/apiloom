@@ -2,6 +2,8 @@ package anomaly
 
 import (
 	"context"
+	"fmt"
+	"strings"
 	"sync"
 	"time"
 
@@ -36,21 +38,38 @@ func DefaultDetectorConfig() DetectorConfig {
 // Detector continuously monitors Prometheus metrics for traffic anomalies
 // using z-score based statistical detection.
 type Detector struct {
-	prom    PromQuerier
-	cfg     DetectorConfig
-	recent  map[string]time.Time // key: type+nodeID, prevents re-fire within cooldown
-	mu      sync.Mutex
-	nowFunc func() time.Time // for testing
+	prom      PromQuerier
+	cfg       DetectorConfig
+	baselines BaselineStore // optional; uses stored stats when present and fresh
+	recent    map[string]time.Time // key: type+nodeID, prevents re-fire within cooldown
+	mu        sync.Mutex
+	nowFunc   func() time.Time // for testing
+}
+
+// Option configures a Detector after construction.
+type Option func(*Detector)
+
+// WithBaselineStore sets an optional baseline store on the detector.
+// When set, the detector uses pre-computed baselines instead of live QueryStats calls
+// when the baseline is fresh (not stale).
+func WithBaselineStore(s BaselineStore) Option {
+	return func(d *Detector) {
+		d.baselines = s
+	}
 }
 
 // NewDetector creates a Detector with the given Prometheus querier and config.
-func NewDetector(prom PromQuerier, cfg DetectorConfig) *Detector {
-	return &Detector{
+func NewDetector(prom PromQuerier, cfg DetectorConfig, opts ...Option) *Detector {
+	d := &Detector{
 		prom:    prom,
 		cfg:     cfg,
 		recent:  make(map[string]time.Time),
 		nowFunc: time.Now,
 	}
+	for _, opt := range opts {
+		opt(d)
+	}
+	return d
 }
 
 // metricCheck defines a single anomaly detection check.
@@ -127,14 +146,46 @@ func (d *Detector) DetectAnomalies(ctx context.Context) ([]Anomaly, error) {
 
 // checkMetric evaluates a single metric check and returns an anomaly if detected.
 func (d *Detector) checkMetric(ctx context.Context, chk *metricCheck) (*Anomaly, error) {
+	return d.checkMetricForOrg(ctx, chk, uuid.Nil)
+}
+
+// checkMetricForOrg evaluates a single metric check using stored baselines when
+// orgID and nodeID are provided. Falls back to live QueryStats when no fresh baseline exists.
+func (d *Detector) checkMetricForOrg(ctx context.Context, chk *metricCheck, orgID uuid.UUID) (*Anomaly, error) {
 	current, err := d.prom.QueryInstant(ctx, chk.instantQL)
 	if err != nil {
 		return nil, err
 	}
 
-	stats, err := d.prom.QueryStats(ctx, chk.statsQL, chk.window)
-	if err != nil {
-		return nil, err
+	var stats *MetricSnapshot
+
+	// Attempt to use a stored baseline when BaselineStore is configured.
+	if d.baselines != nil && orgID != uuid.Nil && chk.nodeID != "" {
+		nodeID, parseErr := uuid.Parse(chk.nodeID)
+		if parseErr == nil {
+			bm := kindToBaselineMetric(chk.anomalyType)
+			entityType := strings.ToLower(chk.nodeType)
+			if entityType == "" {
+				entityType = "route"
+			}
+			baseline, getErr := d.baselines.Get(ctx, orgID, entityType, nodeID, bm)
+			if getErr == nil && !baseline.IsStale(d.now()) {
+				stats = &MetricSnapshot{
+					Current: current,
+					Mean:    baseline.Mean,
+					StdDev:  baseline.StdDev,
+				}
+			}
+		}
+	}
+
+	// Fall back to live QueryStats if no fresh baseline was found.
+	if stats == nil {
+		var qErr error
+		stats, qErr = d.prom.QueryStats(ctx, chk.statsQL, chk.window)
+		if qErr != nil {
+			return nil, qErr
+		}
 	}
 
 	// No baseline data: skip to avoid false positives.
@@ -189,6 +240,78 @@ func (d *Detector) checkMetric(ctx context.Context, chk *metricCheck) (*Anomaly,
 		Sigma:       sigma,
 		DetectedAt:  d.now(),
 	}, nil
+}
+
+// CheckRoute runs all metric checks for a specific route and returns any anomalies
+// with NodeID=routeID, NodeType="Route". Uses stored baselines when available.
+func (d *Detector) CheckRoute(ctx context.Context, orgID, routeID uuid.UUID) ([]Anomaly, error) {
+	routeIDStr := routeID.String()
+	checks := []metricCheck{
+		{
+			anomalyType: KindLatencySpike,
+			instantQL:   fmt.Sprintf(`histogram_quantile(0.99, rate(flexgw_request_duration_seconds_bucket{route=%q}[5m]))`, routeIDStr),
+			statsQL:     fmt.Sprintf(`histogram_quantile(0.99, rate(flexgw_request_duration_seconds_bucket{route=%q}[5m]))`, routeIDStr),
+			window:      24 * time.Hour,
+			nodeID:      routeIDStr,
+			nodeType:    "Route",
+			nodeLabel:   routeIDStr,
+		},
+		{
+			anomalyType: KindErrorRateJump,
+			instantQL:   fmt.Sprintf(`rate(flexgw_request_errors_total{route=%q}[5m]) / rate(flexgw_requests_total{route=%q}[5m])`, routeIDStr, routeIDStr),
+			statsQL:     fmt.Sprintf(`rate(flexgw_request_errors_total{route=%q}[5m]) / rate(flexgw_requests_total{route=%q}[5m])`, routeIDStr, routeIDStr),
+			window:      24 * time.Hour,
+			nodeID:      routeIDStr,
+			nodeType:    "Route",
+			nodeLabel:   routeIDStr,
+		},
+		{
+			anomalyType: KindThroughputDrop,
+			instantQL:   fmt.Sprintf(`rate(flexgw_requests_total{route=%q}[5m])`, routeIDStr),
+			statsQL:     fmt.Sprintf(`rate(flexgw_requests_total{route=%q}[5m])`, routeIDStr),
+			window:      1 * time.Hour,
+			nodeID:      routeIDStr,
+			nodeType:    "Route",
+			nodeLabel:   routeIDStr,
+		},
+		{
+			anomalyType: KindCostSpike,
+			instantQL:   fmt.Sprintf(`rate(flexgw_llm_request_cost_dollars{route=%q}[1m])`, routeIDStr),
+			statsQL:     fmt.Sprintf(`rate(flexgw_llm_request_cost_dollars{route=%q}[1m])`, routeIDStr),
+			window:      1 * time.Hour,
+			nodeID:      routeIDStr,
+			nodeType:    "Route",
+			nodeLabel:   routeIDStr,
+		},
+	}
+
+	var anomalies []Anomaly
+	for i := range checks {
+		a, err := d.checkMetricForOrg(ctx, &checks[i], orgID)
+		if err != nil {
+			continue
+		}
+		if a != nil {
+			anomalies = append(anomalies, *a)
+		}
+	}
+	return anomalies, nil
+}
+
+// kindToBaselineMetric maps an anomaly Kind to the corresponding BaselineMetric.
+func kindToBaselineMetric(k Kind) BaselineMetric {
+	switch k {
+	case KindLatencySpike:
+		return MetricP99LatencyMs
+	case KindErrorRateJump:
+		return MetricErrorRate
+	case KindThroughputDrop:
+		return MetricRPS
+	case KindCostSpike:
+		return MetricP99LatencyMs // cost uses latency proxy
+	default:
+		return MetricP99LatencyMs
+	}
 }
 
 // now returns the current time, using nowFunc for testability.
