@@ -125,6 +125,7 @@ Plans:
 - [ ] **Phase 21: Security Foundation** — WASM sandbox, DLP/PII scanning, credential vaulting, data masking, immutable audit log
 - [ ] **Phase 22: Zero Trust Infrastructure** — mTLS internal components, per-request authorization, outbound exfiltration detection, envelope encryption
 - [ ] **Phase 23: Observability** — Real-time traffic graphs, distributed tracing, unified correlation, alert thresholds, latency heatmaps
+- [ ] **Phase 24: Platform Operations & Integrations** — CI/CD, dev docs, self-monitoring, OTel export, external tool connectors, order-to-cash automation
 
 ## Phase Details
 

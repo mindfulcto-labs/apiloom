@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 status: planning
-stopped_at: Completed v07-02-04-PLAN.md (SchemaFingerprintBlock)
-last_updated: "2026-03-22T22:28:28.336Z"
+stopped_at: Completed v07-02-05-PLAN.md (ConfidenceDecayer)
+last_updated: "2026-03-22T22:31:23.783Z"
 last_activity: 2026-03-22 — v0.7.0 roadmap created (Phases 11–23)
 progress:
   total_phases: 23
@@ -78,6 +78,8 @@ Progress: [░░░░░░░░░░] 0% (0/13 v0.7.0 phases complete)
 - [Phase v07-02-02]: TraceWriter WithFlushFunc option added for unit testability without Postgres
 - [Phase v07-02-04]: nil slice normalized to []string{} in FingerprintBody for empty JSON objects — ensures consistent comparison semantics
 - [Phase v07-02-04]: FingerprintDetector interface defined in schemafp consumer package not ontology — follows Go interfaces-in-consumer-package rule
+- [Phase v07-02-05]: Decay targets observation_count in relationships.metadata (not confidence directly) — TrafficPopulator recomputes confidence from decayed count, single source of truth
+- [Phase v07-02-05]: Config-sourced edges excluded from decay via WHERE observation_count IS NOT NULL — config edges never have this metadata field
 
 ### Pending Todos
 
@@ -91,6 +93,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-22T22:28:23.312Z
-Stopped at: Completed v07-02-04-PLAN.md (SchemaFingerprintBlock)
+Last session: 2026-03-22T22:31:23.717Z
+Stopped at: Completed v07-02-05-PLAN.md (ConfidenceDecayer)
 Resume file: None
