@@ -86,7 +86,7 @@
 
 ### Zero Trust Security
 
-- [ ] **SEC-01**: WASM sandbox (Wasmtime) executes plugins with no host memory, filesystem, or unapproved network access
+- [x] **SEC-01**: WASM sandbox (Wasmtime) executes plugins with no host memory, filesystem, or unapproved network access
 - [x] **SEC-02**: DLP/PII scanning pipeline (Presidio) detects PII in requests/responses with under 50ms overhead
 - [x] **SEC-03**: Data masking engine supports per-consumer, per-field masking (mask, redact, synthetic replacement)
 - [x] **SEC-04**: Credential vaulting ensures agents never receive raw secrets in logs or responses
@@ -223,7 +223,7 @@
 | AO-07 | Phase 20: Autonomous Operations | Pending |
 | AO-08 | Phase 20: Autonomous Operations | Pending |
 | AO-09 | Phase 20: Autonomous Operations | Pending |
-| SEC-01 | Phase 21: Security Foundation | Pending |
+| SEC-01 | Phase 21: Security Foundation | Complete |
 | SEC-02 | Phase 21: Security Foundation | Complete |
 | SEC-03 | Phase 21: Security Foundation | Complete |
 | SEC-04 | Phase 21: Security Foundation | Complete |

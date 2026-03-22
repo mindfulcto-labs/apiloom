@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 status: planning
-stopped_at: Completed v07-11-03-PLAN.md
-last_updated: "2026-03-22T21:50:08.488Z"
+stopped_at: Completed v07-11-02-PLAN.md (WASM Sandbox)
+last_updated: "2026-03-22T21:51:55.276Z"
 last_activity: 2026-03-22 — v0.7.0 roadmap created (Phases 11–23)
 progress:
   total_phases: 23
@@ -65,6 +65,8 @@ Progress: [░░░░░░░░░░] 0% (0/13 v0.7.0 phases complete)
 - [Phase v07-11]: CredentialBroker pattern: gateway decrypts and injects credentials, agents never receive raw secret values
 - [Phase v07-11]: Masking failure is non-blocking (fail-open): global DLP already applied; per-consumer masking is additive and its failure preserves API availability
 - [Phase v07-11]: Synthetic values use reserved ranges: RFC 2606 email domain, NANP 555 phones, SSA 000 SSN prefix, Luhn-invalid credit cards
+- [Phase v07-11-security-foundation]: Wazero v1.11.0 as WASM runtime (pure Go, CGO_ENABLED=0, context-based fuel metering)
+- [Phase v07-11-security-foundation]: CapabilitySet fail-closed: private IPs and metadata endpoints always blocked regardless of declared hosts
 
 ### Pending Todos
 
@@ -78,6 +80,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-22T21:50:02.451Z
-Stopped at: Completed v07-11-03-PLAN.md
+Last session: 2026-03-22T21:51:55.273Z
+Stopped at: Completed v07-11-02-PLAN.md (WASM Sandbox)
 Resume file: None
