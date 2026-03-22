@@ -461,6 +461,93 @@ Detect (metrics/ontology) → Diagnose (graph traversal) → Propose (action + e
 
 ---
 
+## SLO/SLI & SERVICE MANAGEMENT
+
+### SLO Definition and Tracking
+
+Every API route can have SLOs defined:
+- Availability target (e.g., 99.9%)
+- Latency target (e.g., p95 < 200ms, p99 < 500ms)
+- Error rate target (e.g., < 0.1%)
+
+SLI metrics are computed continuously from traffic data — not sampled, not approximated. The ontology stores SLO definitions as properties on Route objects. Compliance is computed per 1h/6h/24h/7d/30d windows.
+
+### Error Budget and Burn Rate
+
+- Error budget = 1 - SLO target (e.g., 99.9% availability = 0.1% error budget = 43.2 minutes/month)
+- Burn rate tracked in real-time: how fast are you consuming your error budget?
+- Multi-window alerting: 1h burn rate > 14x = page immediately; 6h burn rate > 6x = ticket
+- Predictive: "At current burn rate, you will exhaust your error budget in 3 days"
+
+### SLO Dashboard
+
+- All routes with SLO compliance percentage, remaining budget, burn rate trend
+- Historical compliance chart (30/60/90 day view)
+- Breach timeline correlated with config changes and incidents
+
+### Built-In IncidentAgent
+
+When SLO breach is detected:
+1. Create incident with timeline
+2. Correlate with recent config changes via ontology
+3. Notify stakeholders (in-app, Slack, PagerDuty)
+4. Track resolution (MTTR, root cause, remediation applied)
+
+---
+
+## BUILT-IN PLATFORM AGENTS (LLM-Independent)
+
+### The Intelligence Without LLMs
+
+These agents are Go code + ontology queries + rule engine. No external API key required. They work on-prem, air-gapped, offline. LLM integration is an optional enhancement, not a dependency.
+
+| Agent | Purpose | Trigger | Action |
+|---|---|---|---|
+| **HealthAgent** | Monitor route/backend health | 30s continuous check | Auto-failover, notify owner |
+| **BudgetAgent** | Track token/cost budgets | Every metered request | Warn 80%, throttle 90%, block 100% |
+| **SecurityAgent** | Detect anomalous traffic | Pattern analysis | Auto-block IPs, create security incident |
+| **ComplianceAgent** | Check governance rules | Config change + scheduled | Alert on violations, block non-compliant deploys |
+| **IncidentAgent** | Detect and manage incidents | Error + latency correlation | Create incident, notify, track resolution |
+| **CostAgent** | Optimize spending | Daily analysis | Suggest cheaper models, flag waste |
+| **DeprecationAgent** | Manage API sunset | Scheduled + on traffic | Graduated warnings, migration tracking |
+
+Each agent is a Go struct implementing a simple interface:
+```go
+type PlatformAgent interface {
+    Name() string
+    Run(ctx context.Context) error  // long-running, cancellable
+    Status() AgentStatus
+}
+```
+
+Agents run as goroutines in the controlplane's errgroup. They query the ontology, check rules, take actions, and log decisions. All deterministic. All auditable.
+
+---
+
+## API LIFECYCLE TRACKING
+
+Every API in the ontology has a lifecycle stage:
+
+```
+Draft → Beta → GA → Deprecated → Retired
+```
+
+Stage transitions trigger automated actions:
+- **Draft → Beta**: Enable for selected consumers only, generate beta docs
+- **Beta → GA**: Full access, generate SDK, publish to catalog, notify subscribers
+- **GA → Deprecated**: Send Sunset headers, notify consumers, start migration tracking
+- **Deprecated → Retired**: Return 410 Gone, remove from catalog, archive config
+
+The ontology tracks lifecycle stage as a property on Route objects. The DeprecationAgent monitors transitions and enforces timelines.
+
+### Lifecycle Dashboard
+
+- All APIs grouped by stage with transition history
+- Consumer migration progress for deprecated APIs
+- Stage-specific policy enforcement status
+
+---
+
 ## ZERO TRUST SECURITY FOUNDATION
 
 ### Privacy by Architecture

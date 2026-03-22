@@ -112,6 +112,58 @@
 - [ ] **OBS-09**: User can create custom dashboards with configurable metric widgets
 - [ ] **OBS-10**: User can view auto-generated service map showing health, latency, and throughput per edge
 
+### SLO/SLI & Service Management
+
+- [ ] **SLO-01**: User can define SLOs per API route (availability target, latency p95/p99 target, error rate target)
+- [ ] **SLO-02**: Platform continuously tracks SLI metrics (availability, latency percentiles, error rate, throughput) per route
+- [ ] **SLO-03**: Platform computes error budget burn rate and alerts when burning too fast (1h, 6h, 24h windows)
+- [ ] **SLO-04**: User can view SLO dashboard with compliance history, remaining error budget, and burn rate trend
+- [ ] **SLO-05**: Platform predicts SLO violations before they happen based on burn rate trends
+- [ ] **SLO-06**: SLO breach triggers built-in IncidentAgent — creates incident, notifies stakeholders, tracks resolution
+
+### Built-In Platform Agents (LLM-Independent)
+
+- [ ] **AGN-01**: HealthAgent monitors all routes/backends continuously, auto-failover unhealthy backends, notify owner
+- [ ] **AGN-02**: BudgetAgent watches token/cost budgets, warns at 80%, throttles at 90%, blocks at 100%
+- [ ] **AGN-03**: SecurityAgent detects anomalous traffic patterns (DDoS, credential stuffing), auto-blocks offending IPs
+- [ ] **AGN-04**: ComplianceAgent continuously checks config against governance rules, alerts on violations
+- [ ] **AGN-05**: IncidentAgent detects incidents (error + latency spike correlation), creates timeline, notifies, tracks resolution
+- [ ] **AGN-06**: CostAgent analyzes spending patterns, suggests cheaper model alternatives, flags underused resources
+- [ ] **AGN-07**: DeprecationAgent monitors deprecated API usage, sends graduated warnings, tracks consumer migration
+
+### API Lifecycle Tracking
+
+- [ ] **LCT-01**: Every API has a lifecycle stage (draft, beta, GA, deprecated, retired) tracked in the ontology
+- [ ] **LCT-02**: Stage transitions trigger automated actions (beta→GA: generate SDK, update docs; deprecated: notify consumers)
+- [ ] **LCT-03**: User can view lifecycle dashboard showing all APIs by stage with transition history
+- [ ] **LCT-04**: Platform enforces stage-specific policies (draft: internal only; beta: limited consumers; GA: full access)
+
+### Platform Operations (Self-Operating for Solo Founder)
+
+- [ ] **OPS-01**: GitHub Actions CI/CD pipeline — lint, test, build, Docker push, deploy to staging on merge, deploy to prod on tag
+- [ ] **OPS-02**: One-command local dev setup (docker-compose up — gateway + controlplane + postgres + web, all wired)
+- [ ] **OPS-03**: Automated database migrations on startup (no manual migrate-up required)
+- [ ] **OPS-04**: Health check endpoints with dependency status (Postgres, AGE, OTel, plugins) exposed at /healthz
+- [ ] **OPS-05**: Platform self-monitoring — Apiloom monitors its own APIs, alerts on its own health degradation
+- [ ] **OPS-06**: Automated backup and restore for Postgres (scheduled, configurable retention)
+- [ ] **OPS-07**: Log aggregation with structured JSON, configurable log levels, stdout for container orchestrators
+- [ ] **OPS-08**: Developer documentation site (Fumadocs) — architecture, contributing guide, API reference, plugin development, deployment guide
+- [ ] **OPS-09**: Helm chart with production defaults (resource limits, HPA, PDB, ingress, TLS) — one helm install to production
+- [ ] **OPS-10**: Docker multi-stage build producing distroless images (gateway <50MB, controlplane <60MB)
+- [ ] **OPS-11**: Seed data script that populates realistic demo data for all personas (admin, developer, consumer, partner)
+- [ ] **OPS-12**: OTel Collector export configuration UI — push logs/traces/metrics to New Relic, Datadog, Splunk, or any OTLP backend
+- [ ] **OPS-13**: Support infrastructure — in-app help, searchable FAQ, community Discord/GitHub Discussions link
+- [ ] **OPS-14**: Automated release pipeline — git tag triggers: build, test, Docker push, Helm chart publish, GitHub release with changelog
+- [ ] **OPS-15**: Order-to-cash fully automated — signup, subscribe, API key, usage metering, invoice, payment, all self-service with zero manual intervention
+
+### External Tool Integration (Lego Brick Connectors)
+
+- [ ] **EXT-01**: OTel export block — configurable push to any OTLP-compatible backend (New Relic, Datadog, Grafana Cloud, Splunk, Elastic)
+- [ ] **EXT-02**: Webhook delivery block — POST events to any HTTP endpoint with retry, signing, and delivery logs
+- [ ] **EXT-03**: Slack notification block — alerts, anomalies, approvals delivered to Slack channels
+- [ ] **EXT-04**: PagerDuty integration block — critical alerts create PagerDuty incidents
+- [ ] **EXT-05**: GitHub/GitLab integration — PR comments on breaking API changes, CI status checks
+
 ## v0.8.0 Requirements (Deferred)
 
 ### API Lifecycle
@@ -246,11 +298,29 @@
 | OBS-09 | Phase 23: Observability | Pending |
 | OBS-10 | Phase 23: Observability | Pending |
 
+| SLO-01 | Phase 23: Observability | Pending |
+| SLO-02 | Phase 23: Observability | Pending |
+| SLO-03 | Phase 23: Observability | Pending |
+| SLO-04 | Phase 23: Observability | Pending |
+| SLO-05 | Phase 23: Observability | Pending |
+| SLO-06 | Phase 20: Autonomous Operations | Pending |
+| AGN-01 | Phase 20: Autonomous Operations | Pending |
+| AGN-02 | Phase 20: Autonomous Operations | Pending |
+| AGN-03 | Phase 20: Autonomous Operations | Pending |
+| AGN-04 | Phase 20: Autonomous Operations | Pending |
+| AGN-05 | Phase 20: Autonomous Operations | Pending |
+| AGN-06 | Phase 20: Autonomous Operations | Pending |
+| AGN-07 | Phase 20: Autonomous Operations | Pending |
+| LCT-01 | Phase 20: Autonomous Operations | Pending |
+| LCT-02 | Phase 20: Autonomous Operations | Pending |
+| LCT-03 | Phase 23: Observability | Pending |
+| LCT-04 | Phase 20: Autonomous Operations | Pending |
+
 **Coverage:**
-- v0.7.0 requirements: 75 total
-- Mapped to phases: 75
+- v0.7.0 requirements: 92 total
+- Mapped to phases: 92
 - Unmapped: 0
 
 ---
 *Requirements defined: 2026-03-22*
-*Last updated: 2026-03-22 after v0.7.0 roadmap created (phases renumbered 11–23)*
+*Last updated: 2026-03-22 after adding SLO/SLI, built-in agents, lifecycle tracking*
