@@ -69,15 +69,18 @@ export class ApiError extends Error {
 // Base fetch wrapper
 // ---------------------------------------------------------------------------
 
-const BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:18081/api/v1"
+// All API calls go through the Next.js server-side proxy at /api/proxy/...
+// This eliminates CORS (same origin) and adds X-Organization-ID server-side.
+// The proxy route handler forwards to the control plane.
+const BASE_URL = "/api/proxy"
 
-function getAuthHeader(): Record<string, string> {
+function getHeaders(): Record<string, string> {
+  const headers: Record<string, string> = {}
   const session = useAuthStore.getState().session
   if (session?.accessToken) {
-    return { Authorization: `Bearer ${session.accessToken}` }
+    headers["Authorization"] = `Bearer ${session.accessToken}`
   }
-  return {}
+  return headers
 }
 
 function buildUrl(path: string, params?: PaginationParams): string {
@@ -95,7 +98,7 @@ async function request<T>(
     ...options,
     headers: {
       "Content-Type": "application/json",
-      ...getAuthHeader(),
+      ...getHeaders(),
       ...options.headers,
     },
   })
@@ -247,7 +250,7 @@ export const apiClient = {
       if (prefix) url.searchParams.set("prefix", prefix)
       const res = await fetch(url.toString(), {
         method: "POST",
-        headers: { ...getAuthHeader() },
+        headers: { ...getHeaders() },
         body: formData,
       })
       const body = await res.json()
