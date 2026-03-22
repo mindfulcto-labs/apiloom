@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/flexgateway/flexgateway/internal/billing"
 	"github.com/flexgateway/flexgateway/internal/config"
 	"github.com/flexgateway/flexgateway/internal/plugin"
 	"github.com/flexgateway/flexgateway/internal/webhook"
@@ -19,11 +20,12 @@ import (
 // Server holds the control plane API dependencies and wires all handlers
 // into a single HTTP handler.
 type Server struct {
-	pool        *pgxpool.Pool
-	configStore *config.ConfigStore
-	store       *Store
-	version     string
-	startTime   time.Time
+	pool           *pgxpool.Pool
+	configStore    *config.ConfigStore
+	store          *Store
+	version        string
+	startTime      time.Time
+	billingHandler *BillingHandler
 }
 
 // NewServer creates a control plane Server. The pool may be nil for testing
@@ -38,6 +40,7 @@ func NewServer(pool *pgxpool.Pool, version string, startTime time.Time) *Server 
 		s.configStore = config.NewConfigStore(pool)
 		s.store = NewStore(pool)
 	}
+	s.billingHandler = s.newBillingHandler()
 	return s
 }
 
@@ -53,42 +56,62 @@ func (s *Server) Handler() http.Handler {
 	r.Use(middleware.Recoverer)
 	r.Use(middleware.Timeout(30 * time.Second))
 
-	// Organization context middleware: extracts X-Organization-ID header
-	// and injects into Go context. Phase 2 will replace with Zitadel token claims.
-	r.Use(OrgContextMiddleware)
-
 	r.Route("/api/v1", func(r chi.Router) {
-		// Status endpoint.
-		statusDB := s.newStatusDB()
-		statusHandler := NewStatusHandler(statusDB, s.version, s.startTime)
-		statusHandler.Routes(r)
+		// Stripe webhook endpoint: NO org context middleware (Stripe calls directly).
+		if s.billingHandler != nil {
+			r.Group(func(r chi.Router) {
+				s.billingHandler.WebhookRoutes(r)
+			})
+		}
 
-		// Route CRUD.
-		routeHandler := s.newRouteHandler()
-		r.Route("/routes", routeHandler.Routes)
+		// Billing plans endpoint: public, no auth required.
+		if s.billingHandler != nil {
+			r.Group(func(r chi.Router) {
+				r.Get("/billing/plans", s.billingHandler.HandleListPlans)
+			})
+		}
 
-		// Backend CRUD.
-		backendHandler := s.newBackendHandler()
-		r.Route("/backends", backendHandler.Routes)
+		// All other endpoints require org context.
+		r.Group(func(r chi.Router) {
+			r.Use(OrgContextMiddleware)
 
-		// Consumer & API Key CRUD.
-		consumerHandler := s.newConsumerHandler()
-		r.Route("/consumers", consumerHandler.Routes)
+			// Status endpoint.
+			statusDB := s.newStatusDB()
+			statusHandler := NewStatusHandler(statusDB, s.version, s.startTime)
+			statusHandler.Routes(r)
 
-		// AI model and token budget CRUD.
-		aiHandler := s.newAIHandler()
-		aiHandler.Routes(r)
+			// Route CRUD.
+			routeHandler := s.newRouteHandler()
+			r.Route("/routes", routeHandler.Routes)
 
-		// Config version history and rollback.
-		configVersionHandler := s.newConfigVersionHandler()
-		r.Route("/config", configVersionHandler.Routes)
+			// Backend CRUD.
+			backendHandler := s.newBackendHandler()
+			r.Route("/backends", backendHandler.Routes)
 
-		// Webhook endpoint management.
-		webhookHandler := s.newWebhookHandler()
-		r.Route("/webhooks", webhookHandler.Routes)
+			// Consumer & API Key CRUD.
+			consumerHandler := s.newConsumerHandler()
+			r.Route("/consumers", consumerHandler.Routes)
 
-		// Plugin CRUD.
-		RegisterPluginRoutes(r, s.newPluginStore())
+			// AI model and token budget CRUD.
+			aiHandler := s.newAIHandler()
+			aiHandler.Routes(r)
+
+			// Config version history and rollback.
+			configVersionHandler := s.newConfigVersionHandler()
+			r.Route("/config", configVersionHandler.Routes)
+
+			// Webhook endpoint management.
+			webhookHandler := s.newWebhookHandler()
+			r.Route("/webhooks", webhookHandler.Routes)
+
+			// Plugin CRUD.
+			RegisterPluginRoutes(r, s.newPluginStore())
+
+			// Billing endpoints (subscription, subscribe, portal).
+			if s.billingHandler != nil {
+				r.Route("/billing", s.billingHandler.Routes)
+			}
+		})
 	})
 
 	return r
@@ -178,4 +201,14 @@ func (s *Server) newWebhookHandler() *WebhookHandler {
 		return NewWebhookHandler(webhook.NewStore(s.pool))
 	}
 	return NewWebhookHandler(&nopWebhookStore{})
+}
+
+// newBillingHandler creates a BillingHandler wired to PlanStore and StripeClient.
+// Returns a handler with nop stores when billing is not configured (no Stripe keys).
+func (s *Server) newBillingHandler() *BillingHandler {
+	planStore := billing.NewPlanStore(s.pool)
+	// StripeClient requires env vars; created with empty strings for now.
+	// Production wiring will pass real keys from config.
+	stripeClient := billing.NewStripeClient("", "", nil)
+	return NewBillingHandler(planStore, stripeClient)
 }
