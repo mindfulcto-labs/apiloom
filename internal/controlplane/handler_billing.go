@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	stripe "github.com/stripe/stripe-go/v82"
 
+	"github.com/flexgateway/flexgateway/internal/billing"
 	"github.com/flexgateway/flexgateway/internal/config"
 	"github.com/flexgateway/flexgateway/internal/domain"
 )
@@ -39,10 +40,24 @@ type BillingStripeClient interface {
 	HandleSubscriptionUpdated(event stripe.Event) (string, string, error)
 }
 
+// BillingUsageQuerier defines the interface for usage data queries.
+type BillingUsageQuerier interface {
+	CurrentPeriodUsage(ctx context.Context, orgID uuid.UUID, periodStart time.Time) (int64, error)
+	DailyBreakdown(ctx context.Context, orgID uuid.UUID, days int) ([]billing.DailyUsage, error)
+}
+
+// BillingAlertChecker defines the interface for budget alert operations.
+type BillingAlertChecker interface {
+	Check(ctx context.Context, orgID uuid.UUID) ([]domain.BudgetAlert, error)
+	GetAlerts(ctx context.Context, orgID uuid.UUID) ([]domain.BudgetAlert, error)
+}
+
 // BillingHandler handles billing REST API endpoints.
 type BillingHandler struct {
 	planStore    BillingPlanStore
 	stripeClient BillingStripeClient
+	usageQuerier BillingUsageQuerier
+	alertChecker BillingAlertChecker
 }
 
 // NewBillingHandler creates a BillingHandler with the given dependencies.
@@ -51,6 +66,16 @@ func NewBillingHandler(planStore BillingPlanStore, stripeClient BillingStripeCli
 		planStore:    planStore,
 		stripeClient: stripeClient,
 	}
+}
+
+// SetUsageQuerier sets the usage querier dependency.
+func (h *BillingHandler) SetUsageQuerier(q BillingUsageQuerier) {
+	h.usageQuerier = q
+}
+
+// SetAlertChecker sets the alert checker dependency.
+func (h *BillingHandler) SetAlertChecker(c BillingAlertChecker) {
+	h.alertChecker = c
 }
 
 // Routes registers billing endpoints on the given chi router. The webhook
@@ -63,6 +88,8 @@ func (h *BillingHandler) Routes(r chi.Router) {
 	r.Get("/subscription", h.HandleGetSubscription)
 	r.Post("/subscribe", h.HandleSubscribe)
 	r.Get("/portal", h.HandleGetPortal)
+	r.Get("/usage", h.HandleGetUsage)
+	r.Get("/alerts", h.HandleGetAlerts)
 }
 
 // WebhookRoutes registers the Stripe webhook endpoint. This MUST be mounted
@@ -306,4 +333,87 @@ func (h *BillingHandler) HandleGetPortal(w http.ResponseWriter, r *http.Request)
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]string{"portal_url": portalURL})
+}
+
+// HandleGetUsage returns current period usage, daily breakdown, and cost
+// forecast for the organization.
+func (h *BillingHandler) HandleGetUsage(w http.ResponseWriter, r *http.Request) {
+	orgID, err := config.OrgFromContext(r.Context())
+	if err != nil {
+		http.Error(w, `{"error":"organization context required"}`, http.StatusBadRequest)
+		return
+	}
+
+	if h.usageQuerier == nil {
+		http.Error(w, `{"error":"usage service not configured"}`, http.StatusServiceUnavailable)
+		return
+	}
+
+	sub, err := h.planStore.GetOrgSubscription(r.Context(), orgID)
+	if err != nil {
+		http.Error(w, `{"error":"failed to get subscription"}`, http.StatusInternalServerError)
+		return
+	}
+	if sub == nil {
+		http.Error(w, `{"error":"no active subscription"}`, http.StatusNotFound)
+		return
+	}
+
+	plan, err := h.planStore.GetPlan(r.Context(), sub.PlanID)
+	if err != nil {
+		http.Error(w, `{"error":"failed to get plan"}`, http.StatusInternalServerError)
+		return
+	}
+
+	usage, err := h.usageQuerier.CurrentPeriodUsage(r.Context(), orgID, sub.CurrentPeriodStart)
+	if err != nil {
+		log.Printf("ERROR querying usage: %v", err)
+		http.Error(w, `{"error":"failed to query usage"}`, http.StatusInternalServerError)
+		return
+	}
+
+	daily, err := h.usageQuerier.DailyBreakdown(r.Context(), orgID, 30)
+	if err != nil {
+		log.Printf("ERROR querying daily breakdown: %v", err)
+		http.Error(w, `{"error":"failed to query daily breakdown"}`, http.StatusInternalServerError)
+		return
+	}
+
+	forecast := billing.CostForecast(sub.CurrentPeriodStart, sub.CurrentPeriodEnd, usage, plan.RequestLimit)
+
+	resp := billing.UsageResponse{
+		CurrentUsage:   usage,
+		PlanLimit:      plan.RequestLimit,
+		DailyBreakdown: daily,
+		Forecast:       forecast,
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(resp)
+}
+
+// HandleGetAlerts returns active budget alerts for the organization's current
+// billing period.
+func (h *BillingHandler) HandleGetAlerts(w http.ResponseWriter, r *http.Request) {
+	orgID, err := config.OrgFromContext(r.Context())
+	if err != nil {
+		http.Error(w, `{"error":"organization context required"}`, http.StatusBadRequest)
+		return
+	}
+
+	if h.alertChecker == nil {
+		http.Error(w, `{"error":"alerts service not configured"}`, http.StatusServiceUnavailable)
+		return
+	}
+
+	alerts, err := h.alertChecker.GetAlerts(r.Context(), orgID)
+	if err != nil {
+		log.Printf("ERROR querying alerts: %v", err)
+		http.Error(w, `{"error":"failed to query alerts"}`, http.StatusInternalServerError)
+		return
+	}
+
+	resp := billing.ToAlertResponses(alerts)
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(resp)
 }

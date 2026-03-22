@@ -15,6 +15,7 @@ import (
 	stripe "github.com/stripe/stripe-go/v82"
 	"github.com/stripe/stripe-go/v82/webhook"
 
+	"github.com/flexgateway/flexgateway/internal/billing"
 	"github.com/flexgateway/flexgateway/internal/config"
 	"github.com/flexgateway/flexgateway/internal/domain"
 )
@@ -277,4 +278,146 @@ func TestBillingGetPortal_WithSubscription(t *testing.T) {
 	err := json.Unmarshal(rec.Body.Bytes(), &resp)
 	require.NoError(t, err)
 	assert.Equal(t, "https://billing.stripe.com/test", resp["portal_url"])
+}
+
+// --- Mock usage querier and alert checker ---
+
+type mockUsageQuerier struct {
+	usage int64
+	daily []billing.DailyUsage
+}
+
+func (m *mockUsageQuerier) CurrentPeriodUsage(_ context.Context, _ uuid.UUID, _ time.Time) (int64, error) {
+	return m.usage, nil
+}
+
+func (m *mockUsageQuerier) DailyBreakdown(_ context.Context, _ uuid.UUID, _ int) ([]billing.DailyUsage, error) {
+	return m.daily, nil
+}
+
+type mockAlertChecker struct {
+	alerts []domain.BudgetAlert
+}
+
+func (m *mockAlertChecker) Check(_ context.Context, _ uuid.UUID) ([]domain.BudgetAlert, error) {
+	return m.alerts, nil
+}
+
+func (m *mockAlertChecker) GetAlerts(_ context.Context, _ uuid.UUID) ([]domain.BudgetAlert, error) {
+	return m.alerts, nil
+}
+
+func TestBillingUsage_NoSubscription(t *testing.T) {
+	t.Parallel()
+	handler, _, _ := newTestBillingHandler()
+	handler.SetUsageQuerier(&mockUsageQuerier{})
+
+	orgID := uuid.New()
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/billing/usage", nil)
+	req = req.WithContext(config.ContextWithOrg(req.Context(), orgID))
+	rec := httptest.NewRecorder()
+
+	handler.HandleGetUsage(rec, req)
+
+	assert.Equal(t, http.StatusNotFound, rec.Code)
+}
+
+func TestBillingUsage_WithSubscription(t *testing.T) {
+	t.Parallel()
+	handler, store, _ := newTestBillingHandler()
+
+	now := time.Now().UTC()
+	orgID := uuid.New()
+	planID := store.plans[1].ID // Pro plan
+
+	store.subs = map[uuid.UUID]*domain.Subscription{
+		orgID: {
+			ID:                 uuid.New(),
+			OrganizationID:     orgID,
+			PlanID:             planID,
+			Status:             "active",
+			CurrentPeriodStart: now.AddDate(0, 0, -15),
+			CurrentPeriodEnd:   now.AddDate(0, 0, 15),
+		},
+	}
+
+	daily := []billing.DailyUsage{
+		{Date: now.AddDate(0, 0, -1), Requests: 100, Errors: 5},
+	}
+	handler.SetUsageQuerier(&mockUsageQuerier{usage: 300000, daily: daily})
+
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/billing/usage", nil)
+	req = req.WithContext(config.ContextWithOrg(req.Context(), orgID))
+	rec := httptest.NewRecorder()
+
+	handler.HandleGetUsage(rec, req)
+
+	assert.Equal(t, http.StatusOK, rec.Code)
+
+	var resp billing.UsageResponse
+	err := json.Unmarshal(rec.Body.Bytes(), &resp)
+	require.NoError(t, err)
+	assert.Equal(t, int64(300000), resp.CurrentUsage)
+	assert.Equal(t, int64(500000), resp.PlanLimit)
+	assert.Len(t, resp.DailyBreakdown, 1)
+	require.NotNil(t, resp.Forecast)
+	assert.True(t, resp.Forecast.DailyRate > 0)
+}
+
+func TestBillingAlerts_NoSubscription(t *testing.T) {
+	t.Parallel()
+	handler, _, _ := newTestBillingHandler()
+	handler.SetAlertChecker(&mockAlertChecker{})
+
+	orgID := uuid.New()
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/billing/alerts", nil)
+	req = req.WithContext(config.ContextWithOrg(req.Context(), orgID))
+	rec := httptest.NewRecorder()
+
+	handler.HandleGetAlerts(rec, req)
+
+	assert.Equal(t, http.StatusOK, rec.Code)
+}
+
+func TestBillingAlerts_WithAlerts(t *testing.T) {
+	t.Parallel()
+	handler, _, _ := newTestBillingHandler()
+
+	now := time.Now().UTC()
+	alerts := []domain.BudgetAlert{
+		{ID: uuid.New(), Threshold: 80, NotifiedAt: &now, PeriodStart: now.AddDate(0, 0, -15)},
+		{ID: uuid.New(), Threshold: 90, NotifiedAt: &now, PeriodStart: now.AddDate(0, 0, -15)},
+	}
+	handler.SetAlertChecker(&mockAlertChecker{alerts: alerts})
+
+	orgID := uuid.New()
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/billing/alerts", nil)
+	req = req.WithContext(config.ContextWithOrg(req.Context(), orgID))
+	rec := httptest.NewRecorder()
+
+	handler.HandleGetAlerts(rec, req)
+
+	assert.Equal(t, http.StatusOK, rec.Code)
+
+	var resp []billing.AlertResponse
+	err := json.Unmarshal(rec.Body.Bytes(), &resp)
+	require.NoError(t, err)
+	assert.Len(t, resp, 2)
+	assert.Equal(t, 80, resp[0].Threshold)
+	assert.Equal(t, 90, resp[1].Threshold)
+}
+
+func TestBillingUsage_NoQuerier(t *testing.T) {
+	t.Parallel()
+	handler, _, _ := newTestBillingHandler()
+	// Do NOT set usage querier — should return 503.
+
+	orgID := uuid.New()
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/billing/usage", nil)
+	req = req.WithContext(config.ContextWithOrg(req.Context(), orgID))
+	rec := httptest.NewRecorder()
+
+	handler.HandleGetUsage(rec, req)
+
+	assert.Equal(t, http.StatusServiceUnavailable, rec.Code)
 }
