@@ -30,14 +30,8 @@ func (s *Store) ListEnvironments(ctx context.Context, orgID uuid.UUID) ([]domain
 	rows, err := s.pool.Query(ctx, `
 		SELECT e.id, e.organization_id, e.name, e.slug, e.description,
 		       e.is_production, e.sort_order, e.created_at, e.updated_at,
-		       COALESCE(rc.route_count, 0) AS route_count
+		       0 AS route_count
 		FROM environments e
-		LEFT JOIN (
-			SELECT environment_id, COUNT(*) AS route_count
-			FROM routes
-			WHERE environment_id IS NOT NULL
-			GROUP BY environment_id
-		) rc ON rc.environment_id = e.id
 		WHERE e.organization_id = $1
 		ORDER BY e.sort_order, e.created_at`, orgID)
 	if err != nil {
