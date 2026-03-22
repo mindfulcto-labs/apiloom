@@ -167,6 +167,10 @@ func (s *Server) Handler() http.Handler {
 			// Compliance dashboard endpoints.
 			complianceHandler := s.newComplianceHandler()
 			r.Route("/compliance", complianceHandler.Routes)
+
+			// Stub endpoints for features without full backend yet.
+			// Returns empty data so the portal doesn't spam 404 errors.
+			RegisterNotificationStubRoutes(r)
 		})
 	})
 

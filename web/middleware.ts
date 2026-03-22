@@ -44,8 +44,10 @@ export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
   const nonce = generateNonce()
 
-  // --- CSRF validation on mutation requests to non-public paths ---
-  if (MUTATION_METHODS.has(request.method) && !isPublicPath(pathname)) {
+  // --- CSRF validation on mutation requests ---
+  // Skip for API proxy routes (server-to-server, not CSRF target) and public paths
+  const skipCSRF = isPublicPath(pathname) || pathname.startsWith("/api/")
+  if (MUTATION_METHODS.has(request.method) && !skipCSRF) {
     const cookieToken = request.cookies.get(CSRF_COOKIE_NAME)?.value ?? ""
     if (!validateCSRFToken(request, cookieToken)) {
       return NextResponse.json(

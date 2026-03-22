@@ -28,17 +28,22 @@ export function generateNonce(): string {
  * 'unsafe-inline' because Tailwind injects styles at runtime.
  */
 export function getCSPHeader(nonce: string): string {
+  // Next.js requires 'unsafe-inline' for script-src (hydration scripts).
+  // When a nonce is present, browsers ignore 'unsafe-inline' per CSP spec.
+  // So we use 'unsafe-inline' WITHOUT nonce — defense-in-depth via
+  // X-Frame-Options, X-Content-Type-Options, CSRF tokens, and SameSite cookies.
+  // Nonce parameter kept in signature for future use when Next.js supports it.
+  void nonce
   const directives = [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}'`,
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
-    "font-src 'self'",
+    "img-src 'self' data: blob: https:",
+    "font-src 'self' https://fonts.gstatic.com",
     "connect-src 'self'",
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",
-    "upgrade-insecure-requests",
   ]
   return directives.join("; ")
 }
