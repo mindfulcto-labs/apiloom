@@ -41,9 +41,10 @@ type NLQueryResult struct {
 type NLQueryEngine struct {
 	llm      LLMClient
 	executor CypherExecutor
+	pipeline *IntelligencePipeline // optional: delegates to pipeline when set
 }
 
-// NewNLQueryEngine creates a new NLQueryEngine.
+// NewNLQueryEngine creates a new NLQueryEngine (legacy LLM-first mode).
 func NewNLQueryEngine(llm LLMClient, executor CypherExecutor) *NLQueryEngine {
 	return &NLQueryEngine{
 		llm:      llm,
@@ -51,12 +52,39 @@ func NewNLQueryEngine(llm LLMClient, executor CypherExecutor) *NLQueryEngine {
 	}
 }
 
+// NewNLQueryEngineWithPipeline creates an NLQueryEngine that delegates to
+// IntelligencePipeline for three-way routing. When pipeline is non-nil,
+// ExecuteNLQuery maps IntelligenceResult to NLQueryResult for backward compatibility.
+func NewNLQueryEngineWithPipeline(llm LLMClient, executor CypherExecutor, pipeline *IntelligencePipeline) *NLQueryEngine {
+	return &NLQueryEngine{
+		llm:      llm,
+		executor: executor,
+		pipeline: pipeline,
+	}
+}
+
 // ExecuteNLQuery translates a natural language question to Cypher,
 // executes it, and returns structured results.
+// If a pipeline was set via NewNLQueryEngineWithPipeline, it delegates to that.
 func (e *NLQueryEngine) ExecuteNLQuery(ctx context.Context, question string, orgID uuid.UUID) (*NLQueryResult, error) {
 	trimmed := strings.TrimSpace(question)
 	if trimmed == "" {
 		return nil, fmt.Errorf("empty question")
+	}
+
+	// Delegate to IntelligencePipeline if available.
+	if e.pipeline != nil {
+		result, err := e.pipeline.Execute(ctx, trimmed, orgID)
+		if err != nil {
+			return nil, fmt.Errorf("intelligence pipeline: %w", err)
+		}
+		return &NLQueryResult{
+			Answer:      result.Answer,
+			CypherQuery: result.CypherQuery,
+			Nodes:       result.MetricRows,
+			Confidence:  result.Confidence,
+			QueryType:   QueryType(result.QueryType),
+		}, nil
 	}
 
 	queryType := ClassifyQuery(trimmed)
@@ -184,9 +212,10 @@ func ptrFloat64(f float64) *float64 {
 // ---------------------------------------------------------------------------
 
 // SemanticMetricCatalog returns a human-readable description of available
-// metrics for LLM context injection. This helps the LLM understand what
-// data is available in the graph for answering cost, latency, throughput,
-// and budget questions.
+// metrics for LLM context injection.
+//
+// Deprecated: use MetricCatalog and NewMetricCatalog instead.
+// Retained for backward compatibility with existing callers and tests.
 func SemanticMetricCatalog() string {
 	return `Semantic Metric Catalog (available data for queries):
 
@@ -235,6 +264,9 @@ var ragPatterns = []*regexp.Regexp{
 
 // ClassifyQuery routes a natural language question to either deterministic
 // Cypher (80% of queries) or Graph RAG (20% — ambiguous/analytical).
+//
+// Deprecated: use IntentClassifier and NewIntentClassifier instead.
+// Retained for backward compatibility with existing callers and tests.
 func ClassifyQuery(question string) QueryType {
 	// Check RAG patterns first (they're more specific about intent).
 	for _, p := range ragPatterns {
