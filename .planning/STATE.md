@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 status: planning
-stopped_at: Completed v07-02-02-PLAN.md (TraceCollector block + TraceWriter)
-last_updated: "2026-03-22T22:27:36.578Z"
+stopped_at: Completed v07-02-04-PLAN.md (SchemaFingerprintBlock)
+last_updated: "2026-03-22T22:28:28.336Z"
 last_activity: 2026-03-22 — v0.7.0 roadmap created (Phases 11–23)
 progress:
   total_phases: 23
@@ -76,6 +76,8 @@ Progress: [░░░░░░░░░░] 0% (0/13 v0.7.0 phases complete)
 - [Phase v07-02-01]: relationships table column named organization_id (not org_id) to match existing populator.go query
 - [Phase v07-02-01]: ConsumerProfile.HourlyBuckets uses fixed-size [24]int Go array — avoids nil checks, maps to Postgres INT[]
 - [Phase v07-02-02]: TraceWriter WithFlushFunc option added for unit testability without Postgres
+- [Phase v07-02-04]: nil slice normalized to []string{} in FingerprintBody for empty JSON objects — ensures consistent comparison semantics
+- [Phase v07-02-04]: FingerprintDetector interface defined in schemafp consumer package not ontology — follows Go interfaces-in-consumer-package rule
 
 ### Pending Todos
 
@@ -89,6 +91,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-22T22:27:36.575Z
-Stopped at: Completed v07-02-02-PLAN.md (TraceCollector block + TraceWriter)
+Last session: 2026-03-22T22:28:23.312Z
+Stopped at: Completed v07-02-04-PLAN.md (SchemaFingerprintBlock)
 Resume file: None
