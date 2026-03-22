@@ -27,12 +27,15 @@ function LoginForm() {
   const searchParams = useSearchParams()
   const login = useAuthStore((s) => s.login)
 
-  const from = searchParams.get("from") || "/dashboard"
+  const from = searchParams.get("from")
 
   function handleLogin() {
     if (!selectedEmail) return
     login(selectedEmail)
-    router.push(from)
+    // Redirect client users to /catalog by default, others to /dashboard
+    const user = MOCK_USERS.find((u) => u.email === selectedEmail)
+    const defaultPath = user?.role === "client" ? "/catalog" : "/dashboard"
+    router.push(from || defaultPath)
   }
 
   return (

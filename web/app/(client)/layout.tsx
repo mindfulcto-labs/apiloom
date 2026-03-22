@@ -1,7 +1,11 @@
-export default function ClientLayout({
+"use client"
+
+import { ClientLayout } from "@/components/client/client-layout"
+
+export default function ClientRouteLayout({
   children,
 }: {
-  children: React.ReactNode;
+  children: React.ReactNode
 }) {
-  return <>{children}</>;
+  return <ClientLayout>{children}</ClientLayout>
 }
