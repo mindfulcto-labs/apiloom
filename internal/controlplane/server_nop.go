@@ -168,6 +168,25 @@ func (s *nopAIStore) DeleteTokenBudget(_ context.Context, _ uuid.UUID) error {
 	return fmt.Errorf("no database connection")
 }
 
+// nopConfigVersionStore is a no-op implementation for testing.
+type nopConfigVersionStore struct{}
+
+func (s *nopConfigVersionStore) CreateVersion(_ context.Context, _ json.RawMessage, _, _ string) (*ConfigVersion, error) {
+	return nil, fmt.Errorf("no database connection")
+}
+func (s *nopConfigVersionStore) ListVersions(_ context.Context, _ ListParams) (*PagedResponse[ConfigVersion], error) {
+	return &PagedResponse[ConfigVersion]{Data: []ConfigVersion{}}, nil
+}
+func (s *nopConfigVersionStore) GetVersion(_ context.Context, _ int) (*ConfigVersion, error) {
+	return nil, fmt.Errorf("no database connection")
+}
+func (s *nopConfigVersionStore) GetLatestVersion(_ context.Context) (*ConfigVersion, error) {
+	return nil, fmt.Errorf("no database connection")
+}
+func (s *nopConfigVersionStore) RollbackToVersion(_ context.Context, _ int) (*ConfigVersion, error) {
+	return nil, fmt.Errorf("no database connection")
+}
+
 // nopPluginStore is a no-op implementation for testing.
 type nopPluginStore struct{}
 

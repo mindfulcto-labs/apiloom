@@ -78,6 +78,10 @@ func (s *Server) Handler() http.Handler {
 		aiHandler := s.newAIHandler()
 		aiHandler.Routes(r)
 
+		// Config version history and rollback.
+		configVersionHandler := s.newConfigVersionHandler()
+		r.Route("/config", configVersionHandler.Routes)
+
 		// Plugin CRUD.
 		RegisterPluginRoutes(r, s.newPluginStore())
 	})
@@ -153,4 +157,12 @@ func (s *Server) newAIHandler() *AIHandler {
 		return NewAIHandler(s.store)
 	}
 	return NewAIHandler(&nopAIStore{})
+}
+
+// newConfigVersionHandler creates a ConfigVersionHandler wired to the store.
+func (s *Server) newConfigVersionHandler() *ConfigVersionHandler {
+	if s.store != nil {
+		return NewConfigVersionHandler(s.store)
+	}
+	return NewConfigVersionHandler(&nopConfigVersionStore{})
 }
