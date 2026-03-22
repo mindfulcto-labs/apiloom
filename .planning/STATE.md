@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
-current_plan: 1 of 2
-status: in-progress
-stopped_at: Completed v04-04-01-PLAN.md
-last_updated: "2026-03-22T11:34:08Z"
+current_plan: 2 of 2
+status: unknown
+stopped_at: Completed v04-04-02-PLAN.md
+last_updated: "2026-03-22T11:47:36.633Z"
 progress:
-  total_phases: 6
-  completed_phases: 6
-  total_plans: 26
-  completed_plans: 26
+  total_phases: 5
+  completed_phases: 5
+  total_plans: 20
+  completed_plans: 20
 ---
 
 # Project State — FlexGateway
@@ -20,10 +20,10 @@ v0.4.0 — Intelligence & Agents
 
 ## Current Phase
 Phase 4: Anomaly Detection
-Current Plan: 1 of 2
+Current Plan: 2 of 2
 
 ## Progress
-[===============               ] Plan 1/2 complete
+[==============================] Plan 2/2 complete
 
 ## Completed Milestones
 - v0.1.0 — Gateway Core (8 phases, 32 plans)
@@ -78,10 +78,16 @@ Current Plan: 1 of 2
 - [v04-04-01] Separate GraphQuerier with GetUpstream for root cause traversal (narrower than ontology.GraphReader)
 - [v04-04-01] z-score thresholds: 2/3/4/5 sigma for low/medium/high/critical severity
 - [v04-04-01] Max 10 hop traversal depth with visited set for cycle detection
+- [v04-04-02] AlertChannel interface with Send+Type methods for extensible channel types
+- [v04-04-02] Concurrent fanout via errgroup; individual channel failures logged but non-blocking
+- [v04-04-02] 15-minute dedup window keyed on anomalyID+channelType to prevent alert fatigue
+- [v04-04-02] EmailSender as consumer-defined interface for testability (production: Resend API)
+- [v04-04-02] SLO error budget fraction calculated per metric type
+- [v04-04-02] SLOStore as consumer-defined interface for Postgres persistence
 
 ## Last Session
-- **Stopped at:** Completed v04-04-01-PLAN.md
-- **Timestamp:** 2026-03-22T11:34:08Z
+- **Stopped at:** Completed v04-04-02-PLAN.md
+- **Timestamp:** 2026-03-22T11:46:00Z
 
 ## Blockers
 None
