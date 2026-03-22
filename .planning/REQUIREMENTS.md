@@ -140,6 +140,18 @@
 - [ ] **LCT-03**: User can view lifecycle dashboard showing all APIs by stage with transition history
 - [ ] **LCT-04**: Platform enforces stage-specific policies (draft: internal only; beta: limited consumers; GA: full access)
 
+### Migration Wizards (Migrate from Any Platform)
+
+- [ ] **MIG-01**: Import from OpenAPI spec — auto-generate routes, backends, docs from any OpenAPI 3.x spec (drag-and-drop or URL)
+- [ ] **MIG-02**: Import from Kong — parse Kong declarative config (kong.yml), map services/routes/plugins/consumers to Apiloom equivalents
+- [ ] **MIG-03**: Import from AWS API Gateway — parse API Gateway export (Swagger + extensions), map stages/methods/integrations
+- [ ] **MIG-04**: Import from Apigee — parse API proxy bundles, map policies/target endpoints/proxy endpoints
+- [ ] **MIG-05**: Import from Postman — parse Postman collections, generate routes + mock endpoints + test suites
+- [ ] **MIG-06**: Import from Tyk — parse Tyk API definitions, map auth/rate limit/transform policies
+- [ ] **MIG-07**: Migration wizard UI — step-by-step guided flow: upload config → preview mapping → resolve conflicts → apply → verify
+- [ ] **MIG-08**: Bulk import via CLI — `apiloom import --from kong --file kong.yml` with dry-run, diff, and apply modes
+- [ ] **MIG-09**: Post-migration validation — auto-test imported routes against original backends, compare responses, flag discrepancies
+
 ### Support & Ticketing (Agent-Triaged)
 
 - [ ] **SUP-01**: Client can create support tickets from the portal with category, priority, and description
@@ -373,10 +385,19 @@
 | SUP-05 | Phase 24: Platform Ops | Pending |
 | SUP-06 | Phase 24: Platform Ops | Pending |
 | SUP-07 | Phase 24: Platform Ops | Pending |
+| MIG-01 | Phase 24: Platform Ops | Pending |
+| MIG-02 | Phase 24: Platform Ops | Pending |
+| MIG-03 | Phase 24: Platform Ops | Pending |
+| MIG-04 | Phase 24: Platform Ops | Pending |
+| MIG-05 | Phase 24: Platform Ops | Pending |
+| MIG-06 | Phase 24: Platform Ops | Pending |
+| MIG-07 | Phase 24: Platform Ops | Pending |
+| MIG-08 | Phase 24: Platform Ops | Pending |
+| MIG-09 | Phase 24: Platform Ops | Pending |
 
 **Coverage:**
-- v0.7.0 requirements: 118 total
-- Mapped to phases: 118
+- v0.7.0 requirements: 127 total
+- Mapped to phases: 127
 - Unmapped: 0
 
 ---
