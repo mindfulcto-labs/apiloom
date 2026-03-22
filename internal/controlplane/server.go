@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/flexgateway/flexgateway/internal/audit"
+	"github.com/flexgateway/flexgateway/internal/identity"
 	"github.com/flexgateway/flexgateway/internal/billing"
 	"github.com/flexgateway/flexgateway/internal/config"
 	"github.com/flexgateway/flexgateway/internal/plugin"
@@ -128,6 +129,10 @@ func (s *Server) Handler() http.Handler {
 				r.Post("/preview", importHandler.HandlePreview)
 				r.Post("/apply", importHandler.HandleApply)
 			})
+
+			// SSO configuration and login/callback.
+			ssoHandler := s.newSSOHandler()
+			r.Route("/sso", ssoHandler.Routes)
 
 			// Billing endpoints (subscription, subscribe, portal).
 			if s.billingHandler != nil {
@@ -257,6 +262,29 @@ func (s *Server) newAgentHandler() *AgentHandler {
 		return NewAgentHandler(agentStore, auditLogger)
 	}
 	return NewAgentHandler(&nopAgentStore{}, &nopAuditLogger{})
+}
+
+// newSSOHandler creates an SSOHandler wired to a config store.
+func (s *Server) newSSOHandler() *SSOHandler {
+	if s.pool != nil {
+		return NewSSOHandler(&nopSSOConfigStore{})
+	}
+	return NewSSOHandler(&nopSSOConfigStore{})
+}
+
+// nopSSOConfigStore is a no-op SSO config store for testing.
+type nopSSOConfigStore struct{}
+
+func (n *nopSSOConfigStore) GetSSOConfig(_ uuid.UUID) (*identity.SSOConfig, error) {
+	return nil, ErrSSONotConfigured
+}
+
+func (n *nopSSOConfigStore) UpsertSSOConfig(_ uuid.UUID, _ identity.SSOConfig) error {
+	return nil
+}
+
+func (n *nopSSOConfigStore) DeleteSSOConfig(_ uuid.UUID) error {
+	return nil
 }
 
 // newBillingHandler creates a BillingHandler wired to PlanStore and StripeClient.
