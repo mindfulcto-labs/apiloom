@@ -112,22 +112,76 @@ func RegisterNotificationStubRoutes(r chi.Router) {
 		r.Get("/dependencies/{nodeId}", func(w http.ResponseWriter, r *http.Request) {
 			WriteJSON(w, http.StatusOK, map[string]any{
 				"nodes": []any{
-					map[string]any{"id": "org", "type": "org", "label": "Acme Corp", "metadata": map[string]any{}},
-					map[string]any{"id": "gw-1", "type": "gateway", "label": "Production Gateway", "metadata": map[string]any{"status": "healthy"}},
-					map[string]any{"id": "rt-1", "type": "route", "label": "/api/v1/users", "metadata": map[string]any{"method": "GET"}},
-					map[string]any{"id": "rt-2", "type": "route", "label": "/api/v1/orders", "metadata": map[string]any{"method": "POST"}},
-					map[string]any{"id": "be-1", "type": "backend", "label": "users-service", "metadata": map[string]any{"url": "http://users:8080"}},
-					map[string]any{"id": "be-2", "type": "backend", "label": "orders-service", "metadata": map[string]any{"url": "http://orders:8080"}},
-					map[string]any{"id": "cs-1", "type": "consumer", "label": "mobile-app", "metadata": map[string]any{"plan": "pro"}},
+					// Services (gateway instances)
+					map[string]any{"id": "svc-gw", "type": "Service", "label": "Production Gateway", "metadata": map[string]any{"status": "healthy", "version": "1.4.0", "rps": 160}},
+					map[string]any{"id": "svc-ai", "type": "Service", "label": "AI Gateway", "metadata": map[string]any{"status": "healthy", "version": "0.8.4", "rps": 45}},
+					// Routes
+					map[string]any{"id": "rt-users", "type": "Route", "label": "/api/v1/users", "metadata": map[string]any{"method": "GET", "rps": 340}},
+					map[string]any{"id": "rt-orders", "type": "Route", "label": "/api/v1/orders", "metadata": map[string]any{"method": "POST", "rps": 580}},
+					map[string]any{"id": "rt-products", "type": "Route", "label": "/api/v1/products", "metadata": map[string]any{"method": "GET", "rps": 220}},
+					map[string]any{"id": "rt-payments", "type": "Route", "label": "/api/v1/payments", "metadata": map[string]any{"method": "POST", "rps": 120}},
+					map[string]any{"id": "rt-search", "type": "Route", "label": "/api/v1/search", "metadata": map[string]any{"method": "GET", "rps": 95, "p99_ms": 2810}},
+					map[string]any{"id": "rt-ai", "type": "Route", "label": "/api/v1/ai/completions", "metadata": map[string]any{"method": "POST", "rps": 45}},
+					map[string]any{"id": "rt-graphql", "type": "Route", "label": "/graphql", "metadata": map[string]any{"method": "POST", "protocol": "graphql"}},
+					map[string]any{"id": "rt-ws", "type": "Route", "label": "/ws/v1/events", "metadata": map[string]any{"protocol": "websocket"}},
+					// Backends
+					map[string]any{"id": "be-users", "type": "Backend", "label": "users-service", "metadata": map[string]any{"url": "http://users-svc:8080", "healthy": true}},
+					map[string]any{"id": "be-orders", "type": "Backend", "label": "orders-service", "metadata": map[string]any{"url": "http://orders-svc:8080", "healthy": true}},
+					map[string]any{"id": "be-payments", "type": "Backend", "label": "payments-service", "metadata": map[string]any{"url": "http://payments-svc:8443", "healthy": true}},
+					map[string]any{"id": "be-search", "type": "Backend", "label": "search-service", "metadata": map[string]any{"url": "http://search-svc:9200", "healthy": false}},
+					map[string]any{"id": "be-ai", "type": "Backend", "label": "ai-service", "metadata": map[string]any{"url": "http://ai-gateway:8080", "healthy": true}},
+					map[string]any{"id": "be-graphql", "type": "Backend", "label": "graphql-federation", "metadata": map[string]any{"url": "http://graphql:4000", "healthy": true}},
+					// Consumers
+					map[string]any{"id": "cs-mobile", "type": "Consumer", "label": "mobile-app", "metadata": map[string]any{"plan": "enterprise", "rps": 280}},
+					map[string]any{"id": "cs-web", "type": "Consumer", "label": "web-dashboard", "metadata": map[string]any{"plan": "enterprise", "rps": 190}},
+					map[string]any{"id": "cs-partner", "type": "Consumer", "label": "partner-integration", "metadata": map[string]any{"plan": "pro", "rps": 85}},
+					map[string]any{"id": "cs-pipeline", "type": "Consumer", "label": "data-pipeline", "metadata": map[string]any{"plan": "enterprise", "rps": 120}},
+					// Plugins
+					map[string]any{"id": "pl-auth", "type": "Plugin", "label": "auth-jwt", "metadata": map[string]any{"enabled": true, "priority": 1}},
+					map[string]any{"id": "pl-rate", "type": "Plugin", "label": "rate-limit", "metadata": map[string]any{"enabled": true, "priority": 2}},
+					map[string]any{"id": "pl-cors", "type": "Plugin", "label": "cors", "metadata": map[string]any{"enabled": true, "priority": 3}},
+					map[string]any{"id": "pl-ai", "type": "Plugin", "label": "ai-proxy", "metadata": map[string]any{"enabled": true, "priority": 4}},
+					map[string]any{"id": "pl-cb", "type": "Plugin", "label": "circuit-breaker", "metadata": map[string]any{"enabled": true, "priority": 5}},
+					// Agents
+					map[string]any{"id": "ag-deploy", "type": "Agent", "label": "deployment-bot", "metadata": map[string]any{"trust": "elevated", "status": "active"}},
+					map[string]any{"id": "ag-monitor", "type": "Agent", "label": "monitoring-agent", "metadata": map[string]any{"trust": "basic", "status": "active"}},
 				},
 				"edges": []any{
-					map[string]any{"source": "org", "target": "gw-1", "relationship": "manages", "confidence": 1.0},
-					map[string]any{"source": "gw-1", "target": "rt-1", "relationship": "routes", "confidence": 1.0},
-					map[string]any{"source": "gw-1", "target": "rt-2", "relationship": "routes", "confidence": 1.0},
-					map[string]any{"source": "rt-1", "target": "be-1", "relationship": "proxies_to", "confidence": 1.0},
-					map[string]any{"source": "rt-2", "target": "be-2", "relationship": "proxies_to", "confidence": 1.0},
-					map[string]any{"source": "cs-1", "target": "rt-1", "relationship": "consumes", "confidence": 0.95},
-					map[string]any{"source": "cs-1", "target": "rt-2", "relationship": "consumes", "confidence": 0.9},
+					// Gateway → Routes
+					map[string]any{"source": "svc-gw", "target": "rt-users", "relationship": "routes", "confidence": 1.0},
+					map[string]any{"source": "svc-gw", "target": "rt-orders", "relationship": "routes", "confidence": 1.0},
+					map[string]any{"source": "svc-gw", "target": "rt-products", "relationship": "routes", "confidence": 1.0},
+					map[string]any{"source": "svc-gw", "target": "rt-payments", "relationship": "routes", "confidence": 1.0},
+					map[string]any{"source": "svc-gw", "target": "rt-search", "relationship": "routes", "confidence": 1.0},
+					map[string]any{"source": "svc-gw", "target": "rt-graphql", "relationship": "routes", "confidence": 1.0},
+					map[string]any{"source": "svc-gw", "target": "rt-ws", "relationship": "routes", "confidence": 1.0},
+					map[string]any{"source": "svc-ai", "target": "rt-ai", "relationship": "routes", "confidence": 1.0},
+					// Routes → Backends
+					map[string]any{"source": "rt-users", "target": "be-users", "relationship": "proxies_to", "confidence": 1.0},
+					map[string]any{"source": "rt-orders", "target": "be-orders", "relationship": "proxies_to", "confidence": 1.0},
+					map[string]any{"source": "rt-products", "target": "be-orders", "relationship": "proxies_to", "confidence": 1.0},
+					map[string]any{"source": "rt-payments", "target": "be-payments", "relationship": "proxies_to", "confidence": 1.0},
+					map[string]any{"source": "rt-search", "target": "be-search", "relationship": "proxies_to", "confidence": 0.85},
+					map[string]any{"source": "rt-ai", "target": "be-ai", "relationship": "proxies_to", "confidence": 1.0},
+					map[string]any{"source": "rt-graphql", "target": "be-graphql", "relationship": "proxies_to", "confidence": 1.0},
+					// Consumers → Routes
+					map[string]any{"source": "cs-mobile", "target": "rt-users", "relationship": "consumes", "confidence": 0.95},
+					map[string]any{"source": "cs-mobile", "target": "rt-orders", "relationship": "consumes", "confidence": 0.92},
+					map[string]any{"source": "cs-mobile", "target": "rt-payments", "relationship": "consumes", "confidence": 0.88},
+					map[string]any{"source": "cs-web", "target": "rt-users", "relationship": "consumes", "confidence": 0.97},
+					map[string]any{"source": "cs-web", "target": "rt-products", "relationship": "consumes", "confidence": 0.94},
+					map[string]any{"source": "cs-web", "target": "rt-search", "relationship": "consumes", "confidence": 0.91},
+					map[string]any{"source": "cs-partner", "target": "rt-orders", "relationship": "consumes", "confidence": 0.89},
+					map[string]any{"source": "cs-pipeline", "target": "rt-ai", "relationship": "consumes", "confidence": 0.96},
+					// Plugins → Routes (applied to)
+					map[string]any{"source": "pl-auth", "target": "rt-users", "relationship": "applied_to", "confidence": 1.0},
+					map[string]any{"source": "pl-auth", "target": "rt-orders", "relationship": "applied_to", "confidence": 1.0},
+					map[string]any{"source": "pl-rate", "target": "rt-search", "relationship": "applied_to", "confidence": 1.0},
+					map[string]any{"source": "pl-ai", "target": "rt-ai", "relationship": "applied_to", "confidence": 1.0},
+					map[string]any{"source": "pl-cb", "target": "rt-payments", "relationship": "applied_to", "confidence": 1.0},
+					// Agents → Routes
+					map[string]any{"source": "ag-deploy", "target": "rt-orders", "relationship": "manages", "confidence": 0.92},
+					map[string]any{"source": "ag-monitor", "target": "rt-search", "relationship": "monitors", "confidence": 0.98},
 				},
 			})
 		})
