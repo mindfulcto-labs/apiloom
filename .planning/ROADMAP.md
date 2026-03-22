@@ -138,7 +138,12 @@ Plans:
   3. A config mutation (new route, new consumer, policy change) triggers LISTEN/NOTIFY and the ontology reflects the change within 1 second
   4. A 3-hop graph traversal on a 50K-node graph returns results in under 100ms
   5. Materialized views for the top 10 common query patterns refresh automatically every 30 seconds
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] v07-01-01-PLAN.md — Materialized views migration (026) + MatViewRefresher 30s ticker (ONT-11)
+- [ ] v07-01-02-PLAN.md — Traversal benchmarks at 50K nodes proving < 100ms (ONT-10)
+- [ ] v07-01-03-PLAN.md — ONT-03 timing integration test + control plane wiring (ONT-03, ONT-09)
 
 ### Phase 12: Traffic-Based Population
 **Goal**: The ontology auto-populates from live traffic — request traces, schema fingerprints, consumer behavioral profiles, and relationship observations all flow into the graph
@@ -150,7 +155,12 @@ Plans:
   3. Consumer behavioral profiles (endpoint frequency, time-of-day patterns) are computed and stored as node properties
   4. Confidence scores on traffic-inferred edges decay over time when no new observations reinforce them
   5. Relationship observations (source-destination, call count, latency) populate the graph from request traces without requiring config changes
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] v07-01-01-PLAN.md — Materialized views migration (026) + MatViewRefresher 30s ticker (ONT-11)
+- [ ] v07-01-02-PLAN.md — Traversal benchmarks at 50K nodes proving < 100ms (ONT-10)
+- [ ] v07-01-03-PLAN.md — ONT-03 timing integration test + control plane wiring (ONT-03, ONT-09)
 
 ### Phase 13: Ontology API & Visualization
 **Goal**: Operators can query the ontology via REST API and explore it through an interactive dependency graph with click-to-expand subgraphs and shadow API highlighting
@@ -199,7 +209,12 @@ Plans:
   5. Platform correlates detected anomalies with recent config changes and surfaces the correlation as a root cause suggestion
   6. Proactive insights pipeline generates actionable recommendations (rate limit warnings, budget alerts, schema drift, churn signals) on a scheduled basis
   7. All intelligence query responses complete in under 2 seconds
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] v07-01-01-PLAN.md — Materialized views migration (026) + MatViewRefresher 30s ticker (ONT-11)
+- [ ] v07-01-02-PLAN.md — Traversal benchmarks at 50K nodes proving < 100ms (ONT-10)
+- [ ] v07-01-03-PLAN.md — ONT-03 timing integration test + control plane wiring (ONT-03, ONT-09)
 
 ### Phase 16: NL Interface
 **Goal**: Operators interact with the platform through natural language — Cmd+K for queries and actions, a chat panel for multi-turn investigation, and an MCP server for IDE integration
@@ -212,7 +227,12 @@ Plans:
   4. User can execute a config change from the NL interface (e.g., "set rate limit 500/min for free tier on /products") and see it applied
   5. Query history and saved queries persist per user and are accessible from the Cmd+K palette
   6. MCP server exposes 15 named tools consumable by Claude Code, Cursor, and Codex via the MCP protocol
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] v07-01-01-PLAN.md — Materialized views migration (026) + MatViewRefresher 30s ticker (ONT-11)
+- [ ] v07-01-02-PLAN.md — Traversal benchmarks at 50K nodes proving < 100ms (ONT-10)
+- [ ] v07-01-03-PLAN.md — ONT-03 timing integration test + control plane wiring (ONT-03, ONT-09)
 
 ### Phase 17: Agent Identity & MCP Gateway
 **Goal**: AI agents are first-class ontology citizens with verified identity, scoped tool access, enforced token budgets, DLP-inspected payloads, and a full audit trail
@@ -228,7 +248,12 @@ Plans:
   7. X-Request-Depth header is tracked and requests exceeding max_call_depth are rejected
   8. Response content is inspected and sensitive data is masked before returning to the agent
   9. Full agent audit trail captures who authorized, what was checked, why it was allowed or denied, and the cost for every tool call
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] v07-01-01-PLAN.md — Materialized views migration (026) + MatViewRefresher 30s ticker (ONT-11)
+- [ ] v07-01-02-PLAN.md — Traversal benchmarks at 50K nodes proving < 100ms (ONT-10)
+- [ ] v07-01-03-PLAN.md — ONT-03 timing integration test + control plane wiring (ONT-03, ONT-09)
 
 ### Phase 18: A2A & Behavioral Governance
 **Goal**: Agent-to-agent communication is governed with per-pair rate limits, trust verification, recursive loop detection, pessimistic budget reservation, and behavioral profiles stored in the ontology
@@ -242,7 +267,13 @@ Plans:
   5. Progressive autonomy engine classifies actions as low, medium, high, or critical risk and routes accordingly
   6. Low-risk agent actions execute automatically; high-risk actions are held and require explicit human approval
   7. Agent behavioral profiles are computed from traffic patterns and written to the ontology as node properties
-**Plans**: TBD
+**Plans**: 4 plans
+
+Plans:
+- [ ] v07-08-01-PLAN.md — A2A mediator (trust policy, per-pair rate limit, recursive loop detection, HTTP handler + Agent Card)
+- [ ] v07-08-02-PLAN.md — Progressive autonomy engine (risk classifier, autonomy gate, approval store, budget ceiling hardening)
+- [ ] v07-08-03-PLAN.md — Behavioral profiling pipeline + control plane REST API (approvals, A2A policies)
+- [ ] v07-08-04-PLAN.md — Portal UI: approval queue, A2A policy management, behavioral profile dashboard
 
 ### Phase 19: Self-Healing Core
 **Goal**: The platform continuously monitors for anomalies, correlates them with config changes, and has a registry of automatable remediation actions plus a notification pipeline for alerts
@@ -253,7 +284,12 @@ Plans:
   2. Config-metric correlation engine identifies which config changes match observed metric shifts and surfaces the correlation
   3. Remediation action registry defines the set of actions that can be automated (cert rotation, cache clear, config revert, scaling)
   4. Notification pipeline delivers alerts via in-app notifications, email, Slack webhook, and generic webhook channels
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] v07-01-01-PLAN.md — Materialized views migration (026) + MatViewRefresher 30s ticker (ONT-11)
+- [ ] v07-01-02-PLAN.md — Traversal benchmarks at 50K nodes proving < 100ms (ONT-10)
+- [ ] v07-01-03-PLAN.md — ONT-03 timing integration test + control plane wiring (ONT-03, ONT-09)
 
 ### Phase 20: Autonomous Operations
 **Goal**: The self-healing pipeline executes end-to-end — detect, diagnose, propose, and execute or escalate — with golden path templates, mandatory guardrails, and continuous compliance checking
@@ -266,7 +302,12 @@ Plans:
   4. Golden path templates create a fully configured, secure API (route + auth block + rate limit block + ontology registration) in under 30 seconds
   5. Guardrail enforcement blocks deployment of any API configuration missing mandatory blocks (auth, rate limit)
   6. Continuous compliance checking validates runtime configuration against governance rules on an ongoing basis
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] v07-01-01-PLAN.md — Materialized views migration (026) + MatViewRefresher 30s ticker (ONT-11)
+- [ ] v07-01-02-PLAN.md — Traversal benchmarks at 50K nodes proving < 100ms (ONT-10)
+- [ ] v07-01-03-PLAN.md — ONT-03 timing integration test + control plane wiring (ONT-03, ONT-09)
 
 ### Phase 21: Security Foundation
 **Goal**: Plugins run in a WASM sandbox with no host access, all requests and responses are DLP-scanned with under 50ms overhead, agents never receive raw secrets, and every mutation is recorded in a tamper-evident audit log
@@ -281,7 +322,12 @@ Plans:
   6. Immutable audit log uses SHA-256 hash chain (append-only, tamper-evident) for all mutations and policy decisions
   7. Before/after config diffs are captured and logged on every configuration mutation
   8. Audit log is exportable in JSON and CSV formats and integrates with SIEM systems
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] v07-01-01-PLAN.md — Materialized views migration (026) + MatViewRefresher 30s ticker (ONT-11)
+- [ ] v07-01-02-PLAN.md — Traversal benchmarks at 50K nodes proving < 100ms (ONT-10)
+- [ ] v07-01-03-PLAN.md — ONT-03 timing integration test + control plane wiring (ONT-03, ONT-09)
 
 ### Phase 22: Zero Trust Infrastructure
 **Goal**: All internal component communication uses mTLS, every control plane operation is authorized per-request, outbound payloads are scanned for exfiltration, and all secrets are encrypted at rest with per-org envelope encryption
@@ -292,7 +338,12 @@ Plans:
   2. Every control plane operation performs per-request authorization (not relying on session state) before executing
   3. Outbound exfiltration detection identifies API keys, tokens, and PII in outbound payloads and blocks or alerts
   4. All secrets are encrypted at rest using envelope encryption with per-org KMS keys
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] v07-01-01-PLAN.md — Materialized views migration (026) + MatViewRefresher 30s ticker (ONT-11)
+- [ ] v07-01-02-PLAN.md — Traversal benchmarks at 50K nodes proving < 100ms (ONT-10)
+- [ ] v07-01-03-PLAN.md — ONT-03 timing integration test + control plane wiring (ONT-03, ONT-09)
 
 ### Phase 23: Observability
 **Goal**: Operators have a New Relic-style observability suite: real-time traffic graphs, distributed traces, unified log-trace-metric correlation, alert thresholds, latency heatmaps, streaming metrics, AI-specific dashboards, custom widgets, and auto-generated service maps
@@ -306,7 +357,12 @@ Plans:
   5. User can view latency heatmaps (time x endpoint, color-coded by percentile) and drill down from a heatmap cell to specific requests to individual trace entries
   6. User can view sub-second streaming metrics (SSE-powered) and AI-specific dashboards showing token usage per model, cost per provider, and budget burn rate
   7. User can create custom dashboards with configurable metric widgets and view an auto-generated service map showing health, latency, and throughput per edge
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] v07-01-01-PLAN.md — Materialized views migration (026) + MatViewRefresher 30s ticker (ONT-11)
+- [ ] v07-01-02-PLAN.md — Traversal benchmarks at 50K nodes proving < 100ms (ONT-10)
+- [ ] v07-01-03-PLAN.md — ONT-03 timing integration test + control plane wiring (ONT-03, ONT-09)
 
 ---
 
