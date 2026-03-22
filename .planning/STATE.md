@@ -1,9 +1,9 @@
 ---
 gsd_state_version: 1.0
 milestone: v0.4
-current_plan: 3 of 3 (done)
-stopped_at: Completed v04-01-ontology-03-PLAN.md
-last_updated: "2026-03-22T10:26:33Z"
+current_plan: 1 of 4
+stopped_at: Completed v04-02-01-PLAN.md
+last_updated: "2026-03-22T10:35:09Z"
 ---
 
 # Project State — FlexGateway
@@ -12,11 +12,11 @@ last_updated: "2026-03-22T10:26:33Z"
 v0.4.0 — Intelligence & Agents
 
 ## Current Phase
-Phase 1: Ontology Knowledge Graph (Complete)
-Current Plan: 3 of 3 (done)
+Phase 2: Intelligence & Analysis
+Current Plan: 1 of 4
 
 ## Progress
-[==============================] Plan 3/3 complete
+[========                      ] Plan 1/4 complete
 
 ## Completed Milestones
 - v0.1.0 — Gateway Core (8 phases, 32 plans)
@@ -38,10 +38,14 @@ Current Plan: 3 of 3 (done)
 - [v04-01-ontology-03] Used id > last_seen_id watermark for TrafficPopulator (relationships table lacks updated_at)
 - [v04-01-ontology-03] Package-local debouncer in ontology to avoid circular dependency with config
 - [v04-01-ontology-03] Config-declared edges get confidence 1.0; traffic-inferred edges get 0.5/0.7/0.9
+- [v04-02-01] GraphQueryService wraps GraphStore rather than adding methods to AGEStore
+- [v04-02-01] Impact score = 1.0/depth for simple inverse-distance weighting
+- [v04-02-01] DriftDetector uses pre-loaded edge sets for testability
+- [v04-02-01] ShadowDetector uses TrafficObservation struct for grouping by path+method
 
 ## Last Session
-- **Stopped at:** Completed v04-01-ontology-03-PLAN.md
-- **Timestamp:** 2026-03-22T10:24:56Z
+- **Stopped at:** Completed v04-02-01-PLAN.md
+- **Timestamp:** 2026-03-22T10:35:09Z
 
 ## Blockers
 None
