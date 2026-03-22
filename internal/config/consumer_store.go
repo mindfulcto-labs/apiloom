@@ -165,11 +165,11 @@ func (s *ConfigStore) GetAPIKey(ctx context.Context, id uuid.UUID) (*domain.APIK
 	var ak domain.APIKey
 	err = WithOrgTx(ctx, s.pool, orgID, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx,
-			`SELECT id, organization_id, consumer_id, key_hash, key_prefix, is_active, deprecated_at, expires_at, last_used_at, rate_limit_override, created_at
+			`SELECT id, organization_id, consumer_id, key_hash, key_prefix, is_active, deprecated_at, expires_at, last_used_at, rate_limit_override, permissions, created_at
 			 FROM api_keys WHERE id = $1`,
 			id,
 		).Scan(&ak.ID, &ak.OrganizationID, &ak.ConsumerID, &ak.KeyHash, &ak.KeyPrefix, &ak.IsActive,
-			&ak.DeprecatedAt, &ak.ExpiresAt, &ak.LastUsedAt, &ak.RateLimitOverride, &ak.CreatedAt)
+			&ak.DeprecatedAt, &ak.ExpiresAt, &ak.LastUsedAt, &ak.RateLimitOverride, &ak.Permissions, &ak.CreatedAt)
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -184,7 +184,7 @@ func (s *ConfigStore) GetAPIKey(ctx context.Context, id uuid.UUID) (*domain.APIK
 // CreateAPIKey generates a new API key for the given consumer using crypto/rand.
 // Returns the raw key (hex-encoded, 64 chars) exactly once and the saved APIKey entity.
 // The raw key is never stored -- only its bcrypt hash is persisted.
-func (s *ConfigStore) CreateAPIKey(ctx context.Context, consumerID uuid.UUID) (string, *domain.APIKey, error) {
+func (s *ConfigStore) CreateAPIKey(ctx context.Context, consumerID uuid.UUID, permissions json.RawMessage) (string, *domain.APIKey, error) {
 	orgID, err := OrgFromContext(ctx)
 	if err != nil {
 		return "", nil, fmt.Errorf("creating API key: %w", err)
@@ -201,12 +201,12 @@ func (s *ConfigStore) CreateAPIKey(ctx context.Context, consumerID uuid.UUID) (s
 	var ak domain.APIKey
 	err = WithOrgTx(ctx, s.pool, orgID, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx,
-			`INSERT INTO api_keys (organization_id, consumer_id, key_hash, key_prefix)
-			 VALUES ($1, $2, $3, $4)
-			 RETURNING id, organization_id, consumer_id, key_hash, key_prefix, is_active, deprecated_at, expires_at, last_used_at, rate_limit_override, created_at`,
-			orgID, consumerID, keyHash, keyPrefix,
+			`INSERT INTO api_keys (organization_id, consumer_id, key_hash, key_prefix, permissions)
+			 VALUES ($1, $2, $3, $4, $5)
+			 RETURNING id, organization_id, consumer_id, key_hash, key_prefix, is_active, deprecated_at, expires_at, last_used_at, rate_limit_override, permissions, created_at`,
+			orgID, consumerID, keyHash, keyPrefix, permissions,
 		).Scan(&ak.ID, &ak.OrganizationID, &ak.ConsumerID, &ak.KeyHash, &ak.KeyPrefix, &ak.IsActive,
-			&ak.DeprecatedAt, &ak.ExpiresAt, &ak.LastUsedAt, &ak.RateLimitOverride, &ak.CreatedAt)
+			&ak.DeprecatedAt, &ak.ExpiresAt, &ak.LastUsedAt, &ak.RateLimitOverride, &ak.Permissions, &ak.CreatedAt)
 	})
 	if err != nil {
 		return "", nil, fmt.Errorf("inserting API key: %w", err)
@@ -228,7 +228,7 @@ func (s *ConfigStore) GetAPIKeysByPrefix(ctx context.Context, prefix string) ([]
 	var keys []domain.APIKey
 	err = WithOrgTx(ctx, s.pool, orgID, func(tx pgx.Tx) error {
 		rows, qErr := tx.Query(ctx,
-			`SELECT id, organization_id, consumer_id, key_hash, key_prefix, is_active, deprecated_at, expires_at, last_used_at, rate_limit_override, created_at
+			`SELECT id, organization_id, consumer_id, key_hash, key_prefix, is_active, deprecated_at, expires_at, last_used_at, rate_limit_override, permissions, created_at
 			 FROM api_keys
 			 WHERE key_prefix = $1 AND is_active = true`,
 			prefix,
@@ -241,7 +241,7 @@ func (s *ConfigStore) GetAPIKeysByPrefix(ctx context.Context, prefix string) ([]
 		for rows.Next() {
 			var ak domain.APIKey
 			if scanErr := rows.Scan(&ak.ID, &ak.OrganizationID, &ak.ConsumerID, &ak.KeyHash, &ak.KeyPrefix, &ak.IsActive,
-				&ak.DeprecatedAt, &ak.ExpiresAt, &ak.LastUsedAt, &ak.RateLimitOverride, &ak.CreatedAt); scanErr != nil {
+				&ak.DeprecatedAt, &ak.ExpiresAt, &ak.LastUsedAt, &ak.RateLimitOverride, &ak.Permissions, &ak.CreatedAt); scanErr != nil {
 				return fmt.Errorf("scanning API key: %w", scanErr)
 			}
 			keys = append(keys, ak)
@@ -357,14 +357,20 @@ func (s *ConfigStore) RotateAPIKey(ctx context.Context, oldKeyID uuid.UUID, grac
 			return fmt.Errorf("deprecating old API key %s: %w", oldKeyID, execErr)
 		}
 
-		// Step 3: Insert new key for same consumer.
+		// Step 3: Insert new key for same consumer, copying permissions from old key.
+		var oldPermissions json.RawMessage
+		_ = tx.QueryRow(ctx,
+			`SELECT permissions FROM api_keys WHERE id = $1`,
+			oldKeyID,
+		).Scan(&oldPermissions)
+
 		return tx.QueryRow(ctx,
-			`INSERT INTO api_keys (organization_id, consumer_id, key_hash, key_prefix)
-			 VALUES ($1, $2, $3, $4)
-			 RETURNING id, organization_id, consumer_id, key_hash, key_prefix, is_active, deprecated_at, expires_at, last_used_at, rate_limit_override, created_at`,
-			orgID, consumerID, keyHash, keyPrefix,
+			`INSERT INTO api_keys (organization_id, consumer_id, key_hash, key_prefix, permissions)
+			 VALUES ($1, $2, $3, $4, $5)
+			 RETURNING id, organization_id, consumer_id, key_hash, key_prefix, is_active, deprecated_at, expires_at, last_used_at, rate_limit_override, permissions, created_at`,
+			orgID, consumerID, keyHash, keyPrefix, oldPermissions,
 		).Scan(&newKey.ID, &newKey.OrganizationID, &newKey.ConsumerID, &newKey.KeyHash, &newKey.KeyPrefix, &newKey.IsActive,
-			&newKey.DeprecatedAt, &newKey.ExpiresAt, &newKey.LastUsedAt, &newKey.RateLimitOverride, &newKey.CreatedAt)
+			&newKey.DeprecatedAt, &newKey.ExpiresAt, &newKey.LastUsedAt, &newKey.RateLimitOverride, &newKey.Permissions, &newKey.CreatedAt)
 	})
 	if err != nil {
 		return "", nil, fmt.Errorf("rotating API key: %w", err)

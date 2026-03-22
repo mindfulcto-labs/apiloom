@@ -109,7 +109,7 @@ func (s *nopConsumerConfigStore) GetConsumer(_ context.Context, _ uuid.UUID) (*d
 func (s *nopConsumerConfigStore) DeleteConsumer(_ context.Context, _ uuid.UUID) error {
 	return fmt.Errorf("no database connection")
 }
-func (s *nopConsumerConfigStore) CreateAPIKey(_ context.Context, _ uuid.UUID) (string, *domain.APIKey, error) {
+func (s *nopConsumerConfigStore) CreateAPIKey(_ context.Context, _ uuid.UUID, _ json.RawMessage) (string, *domain.APIKey, error) {
 	return "", nil, fmt.Errorf("no database connection")
 }
 func (s *nopConsumerConfigStore) RevokeAPIKey(_ context.Context, _ uuid.UUID) error {

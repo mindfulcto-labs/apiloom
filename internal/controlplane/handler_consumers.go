@@ -17,7 +17,7 @@ type ConsumerConfigStore interface {
 	CreateConsumer(ctx context.Context, name string, metadata json.RawMessage) (*domain.Consumer, error)
 	GetConsumer(ctx context.Context, id uuid.UUID) (*domain.Consumer, error)
 	DeleteConsumer(ctx context.Context, id uuid.UUID) error
-	CreateAPIKey(ctx context.Context, consumerID uuid.UUID) (string, *domain.APIKey, error)
+	CreateAPIKey(ctx context.Context, consumerID uuid.UUID, permissions json.RawMessage) (string, *domain.APIKey, error)
 	RevokeAPIKey(ctx context.Context, id uuid.UUID) error
 	RotateAPIKey(ctx context.Context, oldKeyID uuid.UUID, gracePeriod time.Duration) (string, *domain.APIKey, error)
 	GetAPIKey(ctx context.Context, id uuid.UUID) (*domain.APIKey, error)
@@ -184,7 +184,24 @@ func (h *ConsumerHandler) createKey(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rawKey, apiKey, err := h.configStore.CreateAPIKey(r.Context(), consumerID)
+	// Parse optional permissions from request body.
+	var permissions json.RawMessage
+	if r.ContentLength > 0 {
+		var req CreateAPIKeyRequest
+		if err := decodeBody(r, &req); err != nil {
+			WriteProblem(w, http.StatusBadRequest, "validation", err.Error())
+			return
+		}
+		if err := req.Validate(); err != nil {
+			WriteProblem(w, http.StatusBadRequest, "validation", err.Error())
+			return
+		}
+		if len(req.Permissions) > 0 {
+			permissions = req.Permissions
+		}
+	}
+
+	rawKey, apiKey, err := h.configStore.CreateAPIKey(r.Context(), consumerID, permissions)
 	if err != nil {
 		pe := ProblemFromError(err)
 		WriteProblem(w, pe.Status, extractErrType(pe.Type), pe.Detail)

@@ -188,7 +188,7 @@ func TestRLSIsolation(t *testing.T) {
 		require.NoError(t, err)
 		require.Len(t, consumersA, 1)
 
-		rawKeyA, apiKeyA, err := store.CreateAPIKey(ctxA, consumersA[0].ID)
+		rawKeyA, apiKeyA, err := store.CreateAPIKey(ctxA, consumersA[0].ID, nil)
 		require.NoError(t, err)
 		require.NotEmpty(t, rawKeyA)
 		assert.Equal(t, orgA, apiKeyA.OrganizationID)

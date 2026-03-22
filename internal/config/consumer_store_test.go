@@ -94,7 +94,7 @@ func TestCreateAPIKey(t *testing.T) {
 	require.NoError(t, err)
 
 	t.Run("generates key with bcrypt hash", func(t *testing.T) {
-		rawKey, apiKey, err := store.CreateAPIKey(ctx, consumer.ID)
+		rawKey, apiKey, err := store.CreateAPIKey(ctx, consumer.ID, nil)
 		require.NoError(t, err)
 		require.NotEmpty(t, rawKey)
 		require.NotNil(t, apiKey)
@@ -121,7 +121,7 @@ func TestGetAPIKeysByPrefix(t *testing.T) {
 	consumer, err := store.CreateConsumer(ctx, "prefix-consumer", json.RawMessage(`{}`))
 	require.NoError(t, err)
 
-	rawKey, _, err := store.CreateAPIKey(ctx, consumer.ID)
+	rawKey, _, err := store.CreateAPIKey(ctx, consumer.ID, nil)
 	require.NoError(t, err)
 
 	prefix := rawKey[:8]
@@ -146,7 +146,7 @@ func TestRevokeAPIKey(t *testing.T) {
 	consumer, err := store.CreateConsumer(ctx, "revoke-consumer", json.RawMessage(`{}`))
 	require.NoError(t, err)
 
-	rawKey, apiKey, err := store.CreateAPIKey(ctx, consumer.ID)
+	rawKey, apiKey, err := store.CreateAPIKey(ctx, consumer.ID, nil)
 	require.NoError(t, err)
 
 	err = store.RevokeAPIKey(ctx, apiKey.ID)
@@ -167,7 +167,7 @@ func TestRotateAPIKey(t *testing.T) {
 	consumer, err := store.CreateConsumer(ctx, "rotate-consumer", json.RawMessage(`{}`))
 	require.NoError(t, err)
 
-	_, oldKey, err := store.CreateAPIKey(ctx, consumer.ID)
+	_, oldKey, err := store.CreateAPIKey(ctx, consumer.ID, nil)
 	require.NoError(t, err)
 
 	gracePeriod := 24 * time.Hour
@@ -194,7 +194,7 @@ func TestUpdateAPIKeyLastUsed(t *testing.T) {
 	consumer, err := store.CreateConsumer(ctx, "lastused-consumer", json.RawMessage(`{}`))
 	require.NoError(t, err)
 
-	_, apiKey, err := store.CreateAPIKey(ctx, consumer.ID)
+	_, apiKey, err := store.CreateAPIKey(ctx, consumer.ID, nil)
 	require.NoError(t, err)
 	assert.Nil(t, apiKey.LastUsedAt)
 

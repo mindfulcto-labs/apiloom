@@ -154,6 +154,65 @@ func (r UpdateConsumerRequest) Validate() error {
 	return validateName(r.Name, 3, 100)
 }
 
+// --- API Key DTOs ---
+
+// CreateAPIKeyRequest is the DTO for creating an API key with optional permissions.
+type CreateAPIKeyRequest struct {
+	Permissions json.RawMessage `json:"permissions,omitempty"`
+}
+
+// Validate checks that permissions, if provided, is a valid JSON array of scope strings
+// matching the pattern api:{id}:{read|write|*}.
+func (r CreateAPIKeyRequest) Validate() error {
+	if len(r.Permissions) == 0 {
+		return nil
+	}
+	var scopes []string
+	if err := json.Unmarshal(r.Permissions, &scopes); err != nil {
+		return fmt.Errorf("permissions must be a JSON array of strings")
+	}
+	for _, s := range scopes {
+		if err := validateScope(s); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// validateScope checks that a scope matches the pattern api:{id}:{read|write|*}.
+func validateScope(scope string) error {
+	parts := splitScopeStr(scope)
+	if len(parts) != 3 {
+		return fmt.Errorf("scope %q must have format api:{id}:{read|write|*}", scope)
+	}
+	if parts[0] != "api" {
+		return fmt.Errorf("scope %q must start with 'api'", scope)
+	}
+	if parts[1] == "" {
+		return fmt.Errorf("scope %q has empty API ID segment", scope)
+	}
+	switch parts[2] {
+	case "read", "write", "*":
+		return nil
+	default:
+		return fmt.Errorf("scope %q action must be read, write, or *", scope)
+	}
+}
+
+// splitScopeStr splits a scope string on ":".
+func splitScopeStr(scope string) []string {
+	parts := make([]string, 0, 3)
+	start := 0
+	for i := range scope {
+		if scope[i] == ':' {
+			parts = append(parts, scope[start:i])
+			start = i + 1
+		}
+	}
+	parts = append(parts, scope[start:])
+	return parts
+}
+
 // --- AI Model DTOs ---
 
 // CreateAIModelRequest is the DTO for creating an AI model.
@@ -331,6 +390,7 @@ type APIKeyResponse struct {
 	ExpiresAt         *time.Time      `json:"expires_at,omitempty"`
 	LastUsedAt        *time.Time      `json:"last_used_at,omitempty"`
 	RateLimitOverride json.RawMessage `json:"rate_limit_override,omitempty"`
+	Permissions       json.RawMessage `json:"permissions,omitempty"`
 	CreatedAt         time.Time       `json:"created_at"`
 }
 
@@ -345,6 +405,7 @@ func APIKeyResponseFromDomain(k domain.APIKey) APIKeyResponse {
 		ExpiresAt:         k.ExpiresAt,
 		LastUsedAt:        k.LastUsedAt,
 		RateLimitOverride: k.RateLimitOverride,
+		Permissions:       k.Permissions,
 		CreatedAt:         k.CreatedAt,
 	}
 }

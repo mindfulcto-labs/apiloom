@@ -24,7 +24,7 @@ type mockConsumerConfigStore struct {
 	createConsumerFunc func(ctx context.Context, name string, metadata json.RawMessage) (*domain.Consumer, error)
 	getConsumerFunc    func(ctx context.Context, id uuid.UUID) (*domain.Consumer, error)
 	deleteConsumerFunc func(ctx context.Context, id uuid.UUID) error
-	createAPIKeyFunc   func(ctx context.Context, consumerID uuid.UUID) (string, *domain.APIKey, error)
+	createAPIKeyFunc   func(ctx context.Context, consumerID uuid.UUID, permissions json.RawMessage) (string, *domain.APIKey, error)
 	revokeAPIKeyFunc   func(ctx context.Context, id uuid.UUID) error
 	rotateAPIKeyFunc   func(ctx context.Context, oldKeyID uuid.UUID, gracePeriod time.Duration) (string, *domain.APIKey, error)
 	getAPIKeyFunc      func(ctx context.Context, id uuid.UUID) (*domain.APIKey, error)
@@ -51,9 +51,9 @@ func (m *mockConsumerConfigStore) DeleteConsumer(ctx context.Context, id uuid.UU
 	return fmt.Errorf("not implemented")
 }
 
-func (m *mockConsumerConfigStore) CreateAPIKey(ctx context.Context, consumerID uuid.UUID) (string, *domain.APIKey, error) {
+func (m *mockConsumerConfigStore) CreateAPIKey(ctx context.Context, consumerID uuid.UUID, permissions json.RawMessage) (string, *domain.APIKey, error) {
 	if m.createAPIKeyFunc != nil {
-		return m.createAPIKeyFunc(ctx, consumerID)
+		return m.createAPIKeyFunc(ctx, consumerID, permissions)
 	}
 	return "", nil, fmt.Errorf("not implemented")
 }
@@ -330,7 +330,7 @@ func TestConsumerHandler_CreateAPIKey(t *testing.T) {
 		getConsumerFunc: func(_ context.Context, id uuid.UUID) (*domain.Consumer, error) {
 			return &domain.Consumer{ID: id, Name: "test", IsActive: true}, nil
 		},
-		createAPIKeyFunc: func(_ context.Context, cID uuid.UUID) (string, *domain.APIKey, error) {
+		createAPIKeyFunc: func(_ context.Context, cID uuid.UUID, _ json.RawMessage) (string, *domain.APIKey, error) {
 			return "abcdef01234567890123456789abcdef01234567890123456789abcdef012345", &domain.APIKey{
 				ID: keyID, ConsumerID: cID,
 				KeyPrefix: "abcdef01", IsActive: true,
