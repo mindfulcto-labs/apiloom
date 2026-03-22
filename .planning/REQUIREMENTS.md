@@ -140,6 +140,21 @@
 - [ ] **LCT-03**: User can view lifecycle dashboard showing all APIs by stage with transition history
 - [ ] **LCT-04**: Platform enforces stage-specific policies (draft: internal only; beta: limited consumers; GA: full access)
 
+### Documentation (CE + Enterprise, Separate Sites)
+
+- [ ] **DOC-01**: CE docs site (public) — gateway core, routing, blocks, plugin dev (Go + gRPC SDK), Helm, Docker, CLI reference, contributing guide
+- [ ] **DOC-02**: Enterprise docs site (authenticated) — ontology, intelligence, Graph RAG, NL queries, impact analysis, root cause
+- [ ] **DOC-03**: Enterprise docs — agentic gateway (MCP, A2A, agent identity, governance, budgets, behavioral profiling)
+- [ ] **DOC-04**: Enterprise docs — all 9 built-in platform agents with configuration and customization guides
+- [ ] **DOC-05**: Enterprise docs — SLO/SLI management, autonomous ops, guardrails, golden paths
+- [ ] **DOC-06**: Enterprise docs — security (DLP, WASM sandbox, credential vault, zero trust, audit log, exfiltration detection)
+- [ ] **DOC-07**: Enterprise docs — observability (tracing, metrics, alerts, heatmaps, custom dashboards, OTel export)
+- [ ] **DOC-08**: Enterprise docs — client portal, partner hub, marketplace, revenue sharing
+- [ ] **DOC-09**: Enterprise docs — admin (multi-tenancy, RBAC, SSO, compliance frameworks, API lifecycle)
+- [ ] **DOC-10**: Enterprise docs — integrations (OTel, Slack, PagerDuty, GitHub, webhooks), MCP server reference
+- [ ] **DOC-11**: Enterprise docs — deployment (Helm production, multi-cluster federation, edge, air-gapped)
+- [ ] **DOC-12**: Complete OpenAPI-generated API reference for all control plane endpoints
+
 ### Platform Operations (Self-Operating for Solo Founder)
 
 - [ ] **OPS-01**: GitHub Actions CI/CD pipeline — lint, test, build, Docker push, deploy to staging on merge, deploy to prod on tag
@@ -319,10 +334,22 @@
 | LCT-04 | Phase 20: Autonomous Operations | Pending |
 | AGN-08 | Phase 20: Autonomous Operations | Pending |
 | AGN-09 | Phase 20: Autonomous Operations | Pending |
+| DOC-01 | Phase 24: Platform Ops | Pending |
+| DOC-02 | Phase 24: Platform Ops | Pending |
+| DOC-03 | Phase 24: Platform Ops | Pending |
+| DOC-04 | Phase 24: Platform Ops | Pending |
+| DOC-05 | Phase 24: Platform Ops | Pending |
+| DOC-06 | Phase 24: Platform Ops | Pending |
+| DOC-07 | Phase 24: Platform Ops | Pending |
+| DOC-08 | Phase 24: Platform Ops | Pending |
+| DOC-09 | Phase 24: Platform Ops | Pending |
+| DOC-10 | Phase 24: Platform Ops | Pending |
+| DOC-11 | Phase 24: Platform Ops | Pending |
+| DOC-12 | Phase 24: Platform Ops | Pending |
 
 **Coverage:**
-- v0.7.0 requirements: 94 total
-- Mapped to phases: 94
+- v0.7.0 requirements: 106 total
+- Mapped to phases: 106
 - Unmapped: 0
 
 ---
