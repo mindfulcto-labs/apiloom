@@ -4,14 +4,14 @@ milestone: v0.1
 milestone_name: milestone
 current_plan: 1 of 3 (complete)
 status: unknown
-stopped_at: Completed v05-01-03-PLAN.md
-last_updated: "2026-03-22T12:27:05.467Z"
+stopped_at: Completed v05-04-02-PLAN.md
+last_updated: "2026-03-22T12:29:44.054Z"
 progress:
   total_phases: 5
   completed_phases: 5
   total_plans: 20
   completed_plans: 20
-  percent: 92
+  percent: 93
 ---
 
 # Project State — FlexGateway
@@ -29,7 +29,7 @@ v0.5.0 — Ecosystem & Compliance (FINAL)
 v05-04-marketplace — API Marketplace
 
 **Current Plan:** 1 of 3 (complete)
-**Progress:** [█████████░] 92%
+**Progress:** [█████████░] 93%
 
 ## Decisions
 - SystemProber interface decouples SOC 2 controls from live infrastructure for testability
@@ -46,9 +46,10 @@ v05-04-marketplace — API Marketplace
 - [Phase v05-03]: MFA checks boolean mfa_verified claim; string values rejected
 - [Phase v05-04]: Marketplace domain in separate package; partner status transitions enforced at domain level
 - [Phase v05-01]: Static provider for security status; SecurityStatusProvider interface keeps checks lightweight
+- [Phase v05-04]: Sandbox uses SandboxExecutor injection for testability; plugin status transitions mirror listing lifecycle
 
 ## Last Session
-- **Stopped at:** Completed v05-01-03-PLAN.md
+- **Stopped at:** Completed v05-04-02-PLAN.md
 - **Timestamp:** 2026-03-22T12:20:48Z
 
 ## Performance Metrics
@@ -63,6 +64,7 @@ v05-04-marketplace — API Marketplace
 | v05-03 | 02 | 8min | 2 | 9 |
 | v05-04 | 01 | 9min | 2 | 13 |
 | Phase v05-01 P03 | 2min | 1 tasks | 5 files |
+| Phase v05-04 P02 | 4min | 1 tasks | 6 files |
 
 ## Blockers
 None
