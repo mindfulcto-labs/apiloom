@@ -33,4 +33,10 @@ CREATE TABLE IF NOT EXISTS marketplace_listings (
 CREATE INDEX idx_marketplace_listings_partner_id ON marketplace_listings (partner_id);
 CREATE INDEX idx_marketplace_listings_category ON marketplace_listings (category);
 CREATE INDEX idx_marketplace_listings_status ON marketplace_listings (status);
-CREATE INDEX idx_marketplace_listings_title_trgm ON marketplace_listings USING gin (title gin_trgm_ops);
+-- gin_trgm_ops requires pg_trgm extension. Create conditionally.
+DO $$ BEGIN
+  CREATE EXTENSION IF NOT EXISTS pg_trgm;
+  CREATE INDEX IF NOT EXISTS idx_marketplace_listings_title_trgm ON marketplace_listings USING gin (title gin_trgm_ops);
+EXCEPTION WHEN OTHERS THEN
+  RAISE NOTICE 'pg_trgm not available, skipping trigram index';
+END $$;
