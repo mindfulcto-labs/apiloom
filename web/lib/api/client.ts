@@ -7,7 +7,13 @@ import type {
   APIVersion,
   Backend,
   BackendListResponse,
+  BillingPlan,
+  BillingSubscription,
+  BillingUsage,
+  BudgetAlert,
   CanaryConfig,
+  ClientWebhookDelivery,
+  ClientWebhookEndpoint,
   Consumer,
   ConsumerListResponse,
   CreateAIModelRequest,
@@ -22,6 +28,7 @@ import type {
   ImportApplyRequest,
   ImportApplyResponse,
   ImportPreviewResponse,
+  PagedResponse,
   PaginationParams,
   ProblemDetails,
   PromoteResponse,
@@ -252,5 +259,40 @@ export const apiClient = {
         method: "POST",
         body: JSON.stringify(data),
       }),
+  },
+
+  billing: {
+    plans: () => request<BillingPlan[]>(buildUrl("/billing/plans")),
+    subscription: () =>
+      request<BillingSubscription | null>(buildUrl("/billing/subscription")),
+    usage: () => request<BillingUsage>(buildUrl("/billing/usage")),
+    alerts: () => request<BudgetAlert[]>(buildUrl("/billing/alerts")),
+    subscribe: (planSlug: string) =>
+      request<{ checkout_url: string }>(buildUrl("/billing/subscribe"), {
+        method: "POST",
+        body: JSON.stringify({ plan_slug: planSlug }),
+      }),
+    portal: () =>
+      request<{ portal_url: string }>(buildUrl("/billing/portal")),
+  },
+
+  webhooks: {
+    list: (params?: PaginationParams) =>
+      request<PagedResponse<ClientWebhookEndpoint>>(
+        buildUrl("/webhooks", params)
+      ),
+    get: (id: string) =>
+      request<ClientWebhookEndpoint>(buildUrl(`/webhooks/${id}`)),
+    create: (data: { url: string; events: string[]; description: string }) =>
+      request<ClientWebhookEndpoint>(buildUrl("/webhooks"), {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+    delete: (id: string) =>
+      request<void>(buildUrl(`/webhooks/${id}`), { method: "DELETE" }),
+    deliveries: (id: string, params?: PaginationParams) =>
+      request<PagedResponse<ClientWebhookDelivery>>(
+        buildUrl(`/webhooks/${id}/deliveries`, params)
+      ),
   },
 }

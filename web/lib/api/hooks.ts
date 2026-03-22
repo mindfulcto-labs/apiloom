@@ -13,7 +13,13 @@ import type {
   APIVersion,
   Backend,
   BackendListResponse,
+  BillingPlan,
+  BillingSubscription,
+  BillingUsage,
+  BudgetAlert,
   CanaryConfig,
+  ClientWebhookDelivery,
+  ClientWebhookEndpoint,
   Consumer,
   ConsumerListResponse,
   CreateAIModelRequest,
@@ -28,6 +34,7 @@ import type {
   ImportApplyRequest,
   ImportApplyResponse,
   ImportPreviewResponse,
+  PagedResponse,
   PaginationParams,
   PromoteResponse,
   Route,
@@ -492,6 +499,108 @@ export function useClearCanary(routeId: string) {
     mutationFn: () => apiClient.canary.clear(routeId),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["routes", routeId, "canary"] })
+    },
+  })
+}
+
+// ---------------------------------------------------------------------------
+// Billing
+// ---------------------------------------------------------------------------
+
+export function useBillingPlans() {
+  return useQuery<BillingPlan[], ApiError>({
+    queryKey: ["billing", "plans"],
+    queryFn: () => apiClient.billing.plans(),
+  })
+}
+
+export function useBillingSubscription() {
+  return useQuery<BillingSubscription | null, ApiError>({
+    queryKey: ["billing", "subscription"],
+    queryFn: () => apiClient.billing.subscription(),
+  })
+}
+
+export function useBillingUsage() {
+  return useQuery<BillingUsage, ApiError>({
+    queryKey: ["billing", "usage"],
+    queryFn: () => apiClient.billing.usage(),
+  })
+}
+
+export function useBillingAlerts() {
+  return useQuery<BudgetAlert[], ApiError>({
+    queryKey: ["billing", "alerts"],
+    queryFn: () => apiClient.billing.alerts(),
+  })
+}
+
+export function useCreateCheckout() {
+  const qc = useQueryClient()
+  return useMutation<{ checkout_url: string }, ApiError, string>({
+    mutationFn: (planSlug) => apiClient.billing.subscribe(planSlug),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["billing", "subscription"] })
+    },
+  })
+}
+
+export function useGetPortalURL() {
+  return useMutation<{ portal_url: string }, ApiError, void>({
+    mutationFn: () => apiClient.billing.portal(),
+  })
+}
+
+// ---------------------------------------------------------------------------
+// Webhooks
+// ---------------------------------------------------------------------------
+
+export function useWebhookEndpoints(params?: PaginationParams) {
+  return useQuery<PagedResponse<ClientWebhookEndpoint>, ApiError>({
+    queryKey: ["webhooks", params],
+    queryFn: () => apiClient.webhooks.list(params),
+  })
+}
+
+export function useWebhookEndpoint(id: string | undefined) {
+  return useQuery<ClientWebhookEndpoint, ApiError>({
+    queryKey: ["webhooks", id],
+    queryFn: () => apiClient.webhooks.get(id!),
+    enabled: !!id,
+  })
+}
+
+export function useWebhookDeliveries(
+  id: string | undefined,
+  params?: PaginationParams
+) {
+  return useQuery<PagedResponse<ClientWebhookDelivery>, ApiError>({
+    queryKey: ["webhooks", id, "deliveries", params],
+    queryFn: () => apiClient.webhooks.deliveries(id!, params),
+    enabled: !!id,
+  })
+}
+
+export function useCreateWebhookEndpoint() {
+  const qc = useQueryClient()
+  return useMutation<
+    ClientWebhookEndpoint,
+    ApiError,
+    { url: string; events: string[]; description: string }
+  >({
+    mutationFn: (data) => apiClient.webhooks.create(data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["webhooks"] })
+    },
+  })
+}
+
+export function useDeleteWebhookEndpoint() {
+  const qc = useQueryClient()
+  return useMutation<void, ApiError, string>({
+    mutationFn: (id) => apiClient.webhooks.delete(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["webhooks"] })
     },
   })
 }
