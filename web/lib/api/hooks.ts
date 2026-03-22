@@ -17,9 +17,15 @@ import type {
   CreateAIModelRequest,
   CreateBackendRequest,
   CreateConsumerRequest,
+  CreateEnvironmentRequest,
   CreateRouteRequest,
   CreateTokenBudgetRequest,
+  Environment,
+  ImportApplyRequest,
+  ImportApplyResponse,
+  ImportPreviewResponse,
   PaginationParams,
+  PromoteResponse,
   Route,
   RouteListResponse,
   StatusResponse,
@@ -351,6 +357,74 @@ export function useDeleteTokenBudget() {
     mutationFn: (id) => apiClient.ai.budgets.delete(id),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["token-budgets"] })
+    },
+  })
+}
+
+// ---------------------------------------------------------------------------
+// Import
+// ---------------------------------------------------------------------------
+
+export function useImportPreview() {
+  const qc = useQueryClient()
+  return useMutation<ImportPreviewResponse, ApiError, { file: File; prefix?: string }>({
+    mutationFn: ({ file, prefix }) => apiClient.import.preview(file, prefix),
+    onSuccess: () => {
+      // No cache invalidation needed for preview
+    },
+  })
+}
+
+export function useImportApply() {
+  const qc = useQueryClient()
+  return useMutation<ImportApplyResponse, ApiError, ImportApplyRequest>({
+    mutationFn: (data) => apiClient.import.apply(data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["routes"] })
+      qc.invalidateQueries({ queryKey: ["backends"] })
+      qc.invalidateQueries({ queryKey: ["status"] })
+    },
+  })
+}
+
+// ---------------------------------------------------------------------------
+// Environments
+// ---------------------------------------------------------------------------
+
+export function useEnvironments() {
+  return useQuery<Environment[], ApiError>({
+    queryKey: ["environments"],
+    queryFn: () => apiClient.environments.list(),
+  })
+}
+
+export function useCreateEnvironment() {
+  const qc = useQueryClient()
+  return useMutation<Environment, ApiError, CreateEnvironmentRequest>({
+    mutationFn: (data) => apiClient.environments.create(data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["environments"] })
+    },
+  })
+}
+
+export function useDeleteEnvironment() {
+  const qc = useQueryClient()
+  return useMutation<void, ApiError, string>({
+    mutationFn: (id) => apiClient.environments.delete(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["environments"] })
+    },
+  })
+}
+
+export function usePromoteEnvironment() {
+  const qc = useQueryClient()
+  return useMutation<PromoteResponse, ApiError, { sourceId: string; targetId: string }>({
+    mutationFn: ({ sourceId, targetId }) =>
+      apiClient.environments.promote(sourceId, targetId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["environments"] })
     },
   })
 }

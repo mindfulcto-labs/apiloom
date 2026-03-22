@@ -11,10 +11,16 @@ import type {
   CreateAIModelRequest,
   CreateBackendRequest,
   CreateConsumerRequest,
+  CreateEnvironmentRequest,
   CreateRouteRequest,
   CreateTokenBudgetRequest,
+  Environment,
+  ImportApplyRequest,
+  ImportApplyResponse,
+  ImportPreviewResponse,
   PaginationParams,
   ProblemDetails,
+  PromoteResponse,
   Route,
   RouteListResponse,
   StatusResponse,
@@ -177,5 +183,43 @@ export const apiClient = {
     budgets: crudResource<TokenBudget, TokenBudgetListResponse, CreateTokenBudgetRequest, UpdateTokenBudgetRequest>(
       "/ai/budgets"
     ),
+  },
+
+  environments: {
+    list: () => request<Environment[]>(buildUrl("/environments")),
+    create: (data: CreateEnvironmentRequest) =>
+      request<Environment>(buildUrl("/environments"), {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+    delete: (id: string) =>
+      request<void>(buildUrl(`/environments/${id}`), { method: "DELETE" }),
+    promote: (sourceId: string, targetId: string) =>
+      request<PromoteResponse>(buildUrl(`/environments/${sourceId}/promote`), {
+        method: "POST",
+        body: JSON.stringify({ target_environment_id: targetId }),
+      }),
+  },
+
+  import: {
+    preview: async (file: File, prefix?: string): Promise<ImportPreviewResponse> => {
+      const formData = new FormData()
+      formData.append("file", file)
+      const url = new URL(`${BASE_URL}/import/preview`, window.location.origin)
+      if (prefix) url.searchParams.set("prefix", prefix)
+      const res = await fetch(url.toString(), {
+        method: "POST",
+        headers: { ...getAuthHeader() },
+        body: formData,
+      })
+      const body = await res.json()
+      if (!res.ok) throw new ApiError(body as ProblemDetails)
+      return body as ImportPreviewResponse
+    },
+    apply: (data: ImportApplyRequest) =>
+      request<ImportApplyResponse>(buildUrl("/import/apply"), {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
   },
 }

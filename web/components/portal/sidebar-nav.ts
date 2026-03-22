@@ -8,6 +8,7 @@ import {
   FileText,
   Shield,
   Puzzle,
+  Layers,
   Settings,
 } from "lucide-react"
 import type { Role } from "@/lib/auth/types"
@@ -31,6 +32,12 @@ export const SIDEBAR_NAV: NavItem[] = [
     label: "Routes",
     href: "/routes",
     icon: Route,
+    roles: ["owner", "admin", "developer"],
+  },
+  {
+    label: "Environments",
+    href: "/environments",
+    icon: Layers,
     roles: ["owner", "admin", "developer"],
   },
   {

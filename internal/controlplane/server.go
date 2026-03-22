@@ -104,6 +104,10 @@ func (s *Server) Handler() http.Handler {
 			webhookHandler := s.newWebhookHandler()
 			r.Route("/webhooks", webhookHandler.Routes)
 
+			// Environment management.
+			envHandler := s.newEnvironmentHandler()
+			r.Route("/environments", envHandler.Routes)
+
 			// Plugin CRUD.
 			RegisterPluginRoutes(r, s.newPluginStore())
 
@@ -208,6 +212,14 @@ func (s *Server) newWebhookHandler() *WebhookHandler {
 		return NewWebhookHandler(webhook.NewStore(s.pool))
 	}
 	return NewWebhookHandler(&nopWebhookStore{})
+}
+
+// newEnvironmentHandler creates an EnvironmentHandler wired to the store.
+func (s *Server) newEnvironmentHandler() *EnvironmentHandler {
+	if s.store != nil {
+		return NewEnvironmentHandler(s.store)
+	}
+	return NewEnvironmentHandler(&nopEnvironmentStore{})
 }
 
 // newImportHandler creates an ImportHandler wired to the route and backend config stores.

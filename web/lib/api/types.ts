@@ -363,3 +363,67 @@ export interface OrgMember {
   invited_at: string
   joined_at?: string
 }
+
+// --- Import ---
+
+export interface ImportRouteSpec {
+  name: string
+  config: Record<string, unknown>
+  metadata?: Record<string, unknown>
+}
+
+export interface ImportBackendSpec {
+  name: string
+  config: Record<string, unknown>
+  metadata?: Record<string, unknown>
+}
+
+export interface ImportPreviewResponse {
+  routes: ImportRouteSpec[]
+  backends: ImportBackendSpec[]
+  warnings: string[]
+}
+
+export interface ImportApplyRequest {
+  routes: ImportRouteSpec[]
+  backends: ImportBackendSpec[]
+  prefix?: string
+}
+
+export interface ImportApplyResponse {
+  created: number
+  skipped: number
+}
+
+// --- Environment ---
+
+export interface Environment {
+  id: string
+  organization_id: string
+  name: string
+  slug: string
+  description: string
+  is_production: boolean
+  sort_order: number
+  route_count?: number
+  created_at: string
+  updated_at: string
+}
+
+export interface CreateEnvironmentRequest {
+  name: string
+  description?: string
+  is_production?: boolean
+  sort_order?: number
+}
+
+export interface PromoteRequest {
+  target_environment_id: string
+}
+
+export interface PromoteResponse {
+  routes_created: number
+  routes_updated: number
+  backends_created: number
+  backends_updated: number
+}
