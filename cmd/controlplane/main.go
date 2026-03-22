@@ -51,7 +51,10 @@ func run() error {
 		dsn = os.Getenv("FLEXGW_DSN")
 	}
 	if dsn == "" {
-		return fmt.Errorf("FLEXCP_DSN (or FLEXGW_DSN) is required")
+		dsn = os.Getenv("FLEXGW_DATABASE_URL")
+	}
+	if dsn == "" {
+		return fmt.Errorf("FLEXCP_DSN, FLEXGW_DSN, or FLEXGW_DATABASE_URL is required")
 	}
 
 	addr := envOrDefault("FLEXCP_ADDR", ":8081")

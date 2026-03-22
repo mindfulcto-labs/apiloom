@@ -6,6 +6,7 @@ import { CommandPalette } from "./command-palette"
 import { OrgSwitcher } from "./org-switcher"
 import { UserMenu } from "./user-menu"
 import { MobileSidebar } from "./sidebar"
+import { ThemeToggle } from "@/components/theme-toggle"
 
 export function Header() {
   return (
@@ -24,6 +25,7 @@ export function Header() {
 
       {/* Right: notifications, org, user */}
       <div className="flex items-center gap-1">
+        <ThemeToggle />
         <Button variant="ghost" size="icon-sm" className="relative">
           <Bell className="size-4" />
           <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-primary" />
