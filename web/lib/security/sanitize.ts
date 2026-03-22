@@ -1,3 +1,10 @@
+/**
+ * Input sanitization and prompt injection detection.
+ *
+ * Defense-in-depth: parameterized queries remain the primary SQL defense.
+ * These utilities add a client-side layer for XSS and prompt injection.
+ */
+
 const HTML_ENTITY_MAP: Record<string, string> = {
   "&": "&amp;",
   "<": "&lt;",
@@ -6,84 +13,69 @@ const HTML_ENTITY_MAP: Record<string, string> = {
   "'": "&#x27;",
 }
 
-const HTML_ENTITY_RE = /[&<>"']/g
-
 const HTML_TAG_RE = /<[^>]*>/g
+const ENTITY_RE = /[&<>"']/g
 
 /**
- * Sanitize text input against XSS.
- *
- * 1. Strip HTML tags
- * 2. Encode dangerous characters as HTML entities
- * 3. Trim whitespace
- * 4. Enforce max length
+ * Sanitize user input by stripping HTML tags, encoding entities,
+ * trimming whitespace, and enforcing max length.
  */
-export function sanitizeInput(input: string, maxLength = 10000): string {
-  let clean = input.replace(HTML_TAG_RE, "")
-  clean = clean.replace(
-    HTML_ENTITY_RE,
-    (ch) => HTML_ENTITY_MAP[ch] ?? ch
-  )
-  clean = clean.trim()
-  if (clean.length > maxLength) {
-    clean = clean.slice(0, maxLength)
-  }
-  return clean
+export function sanitizeInput(input: string, maxLength = 10_000): string {
+  if (!input) return ""
+  return input
+    .replace(HTML_TAG_RE, "")
+    .replace(ENTITY_RE, (ch) => HTML_ENTITY_MAP[ch] || ch)
+    .trim()
+    .slice(0, maxLength)
 }
 
-// Patterns that indicate prompt injection attempts
+/**
+ * Prompt injection detection patterns.
+ * Returns true if the input contains common prompt injection attempts.
+ */
 const INJECTION_PATTERNS = [
   /ignore\s+(all\s+)?previous\s+instructions/i,
   /you\s+are\s+now/i,
   /act\s+as\s+(a\s+)?/i,
   /pretend\s+to\s+be/i,
   /system\s+prompt/i,
-  /\boverride\b/i,
-  /\bjailbreak\b/i,
-  /disregard\s+(all\s+)?prior/i,
-  /forget\s+(all\s+)?previous/i,
+  /override\s+(your|the|all)/i,
+  /jailbreak/i,
+  /do\s+anything\s+now/i,
+  /disregard\s+(all\s+)?(previous|prior)/i,
+  /reveal\s+(your|the)\s+(system|initial)\s+prompt/i,
 ]
 
-/**
- * Detect common prompt injection patterns in user input.
- * Checks both raw text and base64-decoded variants.
- */
 export function detectPromptInjection(input: string): boolean {
-  // Check raw input
-  for (const pattern of INJECTION_PATTERNS) {
-    if (pattern.test(input)) {
-      return true
-    }
+  if (!input) return false
+
+  // Check plaintext
+  if (INJECTION_PATTERNS.some((re) => re.test(input))) {
+    return true
   }
 
-  // Check for base64-encoded payloads
-  const base64Chunks = input.match(/[A-Za-z0-9+/]{20,}={0,2}/g)
-  if (base64Chunks) {
-    for (const chunk of base64Chunks) {
-      try {
-        const decoded = Buffer.from(chunk, "base64").toString("utf-8")
-        for (const pattern of INJECTION_PATTERNS) {
-          if (pattern.test(decoded)) {
-            return true
-          }
-        }
-      } catch {
-        // Not valid base64, skip
-      }
+  // Check base64-decoded variant (best effort)
+  try {
+    const decoded = atob(input)
+    if (INJECTION_PATTERNS.some((re) => re.test(decoded))) {
+      return true
     }
+  } catch {
+    // Not valid base64 -- ignore
   }
 
   return false
 }
 
-// SQL injection patterns -- defense-in-depth (parameterized queries are primary defense)
-const SQL_INJECTION_RE =
-  /(\b(union\s+select|drop\s+table|delete\s+from|insert\s+into|update\s+\w+\s+set|alter\s+table|exec(\s+|\()|execute(\s+|\())\b|;\s*--)/gi
-
 /**
- * Strip suspicious SQL keyword sequences from input.
- * This is a secondary defense -- parameterized queries ($1, $2) are the real protection.
+ * Defense-in-depth SQL sanitization.
+ * Primary defense is always parameterized queries ($1, $2).
  */
 export function sanitizeSQL(input: string): string {
-  return input.replace(SQL_INJECTION_RE, "").trim()
+  if (!input) return ""
+  return input
+    .replace(/(['";\\])/g, "\\$1")
+    .replace(/--/g, "")
+    .replace(/(UNION\s+SELECT|DROP\s+TABLE|INSERT\s+INTO|DELETE\s+FROM|UPDATE\s+.*SET)/gi, "")
+    .trim()
 }
