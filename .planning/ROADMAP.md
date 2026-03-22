@@ -155,12 +155,15 @@ Plans:
   3. Consumer behavioral profiles (endpoint frequency, time-of-day patterns) are computed and stored as node properties
   4. Confidence scores on traffic-inferred edges decay over time when no new observations reinforce them
   5. Relationship observations (source-destination, call count, latency) populate the graph from request traces without requiring config changes
-**Plans**: 3 plans
+**Plans**: 6 plans
 
 Plans:
-- [ ] v07-01-01-PLAN.md — Materialized views migration (026) + MatViewRefresher 30s ticker (ONT-11)
-- [ ] v07-01-02-PLAN.md — Traversal benchmarks at 50K nodes proving < 100ms (ONT-10)
-- [ ] v07-01-03-PLAN.md — ONT-03 timing integration test + control plane wiring (ONT-03, ONT-09)
+- [ ] v07-02-01-PLAN.md — Migration 026 (traffic tables) + RequestTrace + ConsumerProfile domain types (ONT-04, ONT-05, ONT-06, ONT-07, ONT-08)
+- [ ] v07-02-02-PLAN.md — TraceCollector block (non-blocking channel emit) + TraceWriter bulk flush worker (ONT-04)
+- [ ] v07-02-03-PLAN.md — WindowAggregator: 1-min batch processor, consumer_profiles + relationships upsert (ONT-04, ONT-06, ONT-07)
+- [ ] v07-02-04-PLAN.md — SchemaFingerprintBlock + FingerprintBody (SHA-256 structural fingerprint + drift detection) (ONT-05)
+- [ ] v07-02-05-PLAN.md — ConfidenceDecayer: exponential decay of stale traffic-inferred edges (ONT-08)
+- [ ] v07-02-06-PLAN.md — Gateway wiring: block chain + errgroup workers + end-to-end integration tests (ONT-04 through ONT-08)
 
 ### Phase 13: Ontology API & Visualization
 **Goal**: Operators can query the ontology via REST API and explore it through an interactive dependency graph with click-to-expand subgraphs and shadow API highlighting
@@ -390,7 +393,7 @@ Plans:
 | 9. Docs & Help + Rebrand | v0.6.0 | 2/2 | Complete | 2026-03-22 |
 | 10. Testing Pyramid | v0.6.0 | 2/2 | Complete | 2026-03-22 |
 | 11. Ontology Core | v0.7.0 | 0/TBD | Not started | - |
-| 12. Traffic-Based Population | v0.7.0 | 0/TBD | Not started | - |
+| 12. Traffic-Based Population | v0.7.0 | 0/6 | Planned | - |
 | 13. Ontology API & Visualization | v0.7.0 | 0/TBD | Not started | - |
 | 14. Graph RAG Core | v0.7.0 | 0/TBD | Not started | - |
 | 15. Intelligence Features | v0.7.0 | 0/TBD | Not started | - |
