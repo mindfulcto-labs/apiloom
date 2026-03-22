@@ -3,6 +3,7 @@
 package controlplane
 
 import (
+	"context"
 	"net/http"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 
 	"github.com/flexgateway/flexgateway/internal/audit"
 	"github.com/flexgateway/flexgateway/internal/billing"
+	"github.com/flexgateway/flexgateway/internal/compliance"
 	"github.com/flexgateway/flexgateway/internal/config"
 	"github.com/flexgateway/flexgateway/internal/identity"
 	"github.com/flexgateway/flexgateway/internal/marketplace"
@@ -155,6 +157,10 @@ func (s *Server) Handler() http.Handler {
 			// Security status endpoint.
 			securityHandler := s.newSecurityHandler()
 			securityHandler.Routes(r)
+
+			// Compliance dashboard endpoints.
+			complianceHandler := s.newComplianceHandler()
+			r.Route("/compliance", complianceHandler.Routes)
 		})
 	})
 
@@ -364,6 +370,33 @@ func (s *Server) newBillingHandler() *BillingHandler {
 func (s *Server) newSecurityHandler() *SecurityHandler {
 	return NewSecurityHandler(&staticSecurityProvider{})
 }
+
+// newComplianceHandler creates a ComplianceHandler with SOC 2 and GDPR evaluators.
+// Uses nop probers; production wiring will supply live probers.
+func (s *Server) newComplianceHandler() *ComplianceHandler {
+	soc2Set := compliance.NewSOC2ControlSet(&nopSystemProber{})
+	gdprSet := compliance.NewGDPRControlSet(&nopGDPRProber{})
+	evaluator := newMultiEvaluator(soc2Set, gdprSet)
+	return NewComplianceHandler(evaluator, 5*time.Minute)
+}
+
+// nopSystemProber implements compliance.SystemProber for default wiring.
+type nopSystemProber struct{}
+
+func (n *nopSystemProber) AuthBlockEnabled(_ context.Context) bool          { return false }
+func (n *nopSystemProber) JWTOrAPIKeyConfigured(_ context.Context) bool     { return false }
+func (n *nopSystemProber) RBACActive(_ context.Context) bool                { return false }
+func (n *nopSystemProber) OTelExportersConfigured(_ context.Context) bool   { return false }
+func (n *nopSystemProber) AnomalyDetectionActive(_ context.Context) bool    { return false }
+func (n *nopSystemProber) ConfigVersioningEnabled(_ context.Context) bool   { return false }
+func (n *nopSystemProber) AuditLogForConfigChanges(_ context.Context) bool  { return false }
+
+// nopGDPRProber implements compliance.GDPRProber for default wiring.
+type nopGDPRProber struct{}
+
+func (n *nopGDPRProber) ResidencyRoutingConfigured(_ context.Context) bool { return false }
+func (n *nopGDPRProber) ErasureEndpointRegistered(_ context.Context) bool  { return false }
+func (n *nopGDPRProber) AuditLoggingActive(_ context.Context) bool         { return false }
 
 // newPartnerHandler creates a PartnerHandler wired to the marketplace store.
 func (s *Server) newPartnerHandler() *PartnerHandler {

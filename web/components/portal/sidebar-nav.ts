@@ -7,6 +7,7 @@ import {
   Brain,
   FileText,
   Shield,
+  ShieldCheck,
   Puzzle,
   Layers,
   Network,
@@ -77,6 +78,12 @@ export const SIDEBAR_NAV: NavItem[] = [
     label: "Audit Log",
     href: "/audit",
     icon: Shield,
+    roles: ["owner", "admin"],
+  },
+  {
+    label: "Compliance",
+    href: "/compliance",
+    icon: ShieldCheck,
     roles: ["owner", "admin"],
   },
   {

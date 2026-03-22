@@ -4,6 +4,8 @@ package compliance
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"time"
 )
 
@@ -35,6 +37,32 @@ func (s ControlStatus) String() string {
 	default:
 		return "unknown"
 	}
+}
+
+// MarshalJSON encodes a ControlStatus as its string representation.
+func (s ControlStatus) MarshalJSON() ([]byte, error) {
+	return []byte(`"` + s.String() + `"`), nil
+}
+
+// UnmarshalJSON decodes a ControlStatus from its string representation.
+func (s *ControlStatus) UnmarshalJSON(data []byte) error {
+	var str string
+	if err := json.Unmarshal(data, &str); err != nil {
+		return err
+	}
+	switch str {
+	case "pass":
+		*s = StatusPass
+	case "fail":
+		*s = StatusFail
+	case "partial":
+		*s = StatusPartial
+	case "not_applicable":
+		*s = StatusNotApplicable
+	default:
+		return fmt.Errorf("unknown control status: %s", str)
+	}
+	return nil
 }
 
 // Evidence represents collected proof that a control is satisfied.
