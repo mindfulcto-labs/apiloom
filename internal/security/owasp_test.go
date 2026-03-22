@@ -26,7 +26,7 @@ func TestChecker_Check(t *testing.T) {
 		{
 			name: "SQL injection in query param",
 			req: func() *http.Request {
-				r, _ := http.NewRequest("GET", "http://example.com/api?q=1'+OR+'1'='1", nil)
+				r, _ := http.NewRequest("GET", "http://example.com/api?q="+url.QueryEscape("1' OR '1'='1"), nil)
 				return r
 			}(),
 			cfg:      CheckConfig{InjectionEnabled: true},
