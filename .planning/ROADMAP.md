@@ -374,12 +374,18 @@ Plans:
   5. User can view latency heatmaps (time x endpoint, color-coded by percentile) and drill down from a heatmap cell to specific requests to individual trace entries
   6. User can view sub-second streaming metrics (SSE-powered) and AI-specific dashboards showing token usage per model, cost per provider, and budget burn rate
   7. User can create custom dashboards with configurable metric widgets and view an auto-generated service map showing health, latency, and throughput per edge
-**Plans**: 3 plans
+**Plans**: 9 plans
 
 Plans:
-- [ ] v07-01-01-PLAN.md — Materialized views migration (026) + MatViewRefresher 30s ticker (ONT-11)
-- [ ] v07-01-02-PLAN.md — Traversal benchmarks at 50K nodes proving < 100ms (ONT-10)
-- [ ] v07-01-03-PLAN.md — ONT-03 timing integration test + control plane wiring (ONT-03, ONT-09)
+- [ ] v07-13-01-PLAN.md — Metrics API backend: obs schema, MetricsStore, SSE StreamBroker (OBS-01, OBS-07)
+- [ ] v07-13-02-PLAN.md — Trace storage backend: TraceStore, span waterfall API, request correlation (OBS-02, OBS-03, OBS-06)
+- [ ] v07-13-03-PLAN.md — Alert rules backend: AlertEngine evaluation loop, CRUD API (OBS-04)
+- [ ] v07-13-04-PLAN.md — Traffic page drill-down: group-by, window selector, obs-types.ts, obs-hooks.ts (OBS-01, OBS-07)
+- [ ] v07-13-05-PLAN.md — Trace viewer + request context page + log integration (OBS-02, OBS-03, OBS-06)
+- [ ] v07-13-06-PLAN.md — Latency heatmap page + AI observability page (OBS-05, OBS-08)
+- [ ] v07-13-07-PLAN.md — Alert management UI: list with firing state, create form (OBS-04)
+- [ ] v07-13-08-PLAN.md — Service map page with @xyflow/react, health coloring (OBS-10)
+- [ ] v07-13-09-PLAN.md — Custom dashboard builder: widget registry, 6 widget types, persistence (OBS-09)
 
 ---
 
@@ -409,4 +415,4 @@ Plans:
 | 20. Autonomous Operations | v0.7.0 | 0/6 | In progress | - |
 | 21. Security Foundation | v0.7.0 | 0/5 | Planned | - |
 | 22. Zero Trust Infrastructure | v0.7.0 | 0/4 | Planned | - |
-| 23. Observability | v0.7.0 | 0/TBD | Not started | - |
+| 23. Observability | v0.7.0 | 0/9 | Planned 2026-03-22 | - |
