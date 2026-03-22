@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/flexgateway/flexgateway/internal/audit"
 	"github.com/flexgateway/flexgateway/internal/billing"
 	"github.com/flexgateway/flexgateway/internal/config"
 	"github.com/flexgateway/flexgateway/internal/plugin"
@@ -114,6 +115,9 @@ func (s *Server) Handler() http.Handler {
 			// Environment management.
 			envHandler := s.newEnvironmentHandler()
 			r.Route("/environments", envHandler.Routes)
+
+			// Agent CRUD and audit trail.
+			RegisterAgentRoutes(r, s.newAgentHandler())
 
 			// Plugin CRUD.
 			RegisterPluginRoutes(r, s.newPluginStore())
@@ -243,6 +247,16 @@ func (s *Server) newImportHandler() *ImportHandler {
 		return NewImportHandler(s.configStore, s.configStore)
 	}
 	return NewImportHandler(&nopRouteConfigStore{}, &nopBackendConfigStore{})
+}
+
+// newAgentHandler creates an AgentHandler wired to the agent store and audit logger.
+func (s *Server) newAgentHandler() *AgentHandler {
+	if s.pool != nil {
+		agentStore := NewAgentStore(s.pool)
+		auditLogger := audit.NewAgentAuditLogger(s.pool)
+		return NewAgentHandler(agentStore, auditLogger)
+	}
+	return NewAgentHandler(&nopAgentStore{}, &nopAuditLogger{})
 }
 
 // newBillingHandler creates a BillingHandler wired to PlanStore and StripeClient.

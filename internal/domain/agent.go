@@ -26,6 +26,11 @@ var validTrustLevels = map[TrustLevel]bool{
 	TrustAdmin:     true,
 }
 
+// ValidTrustLevels returns the set of valid trust levels for external validation.
+func ValidTrustLevels() map[TrustLevel]bool {
+	return validTrustLevels
+}
+
 // AgentStatus represents the lifecycle status of an AI agent.
 type AgentStatus string
 

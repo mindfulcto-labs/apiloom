@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/flexgateway/flexgateway/internal/audit"
 	"github.com/flexgateway/flexgateway/internal/domain"
 	"github.com/flexgateway/flexgateway/internal/plugin"
 	"github.com/flexgateway/flexgateway/internal/webhook"
@@ -230,4 +231,36 @@ func (s *nopWebhookStore) DeleteEndpoint(_ context.Context, _ uuid.UUID, _ uuid.
 }
 func (s *nopWebhookStore) ListDeliveries(_ context.Context, _ uuid.UUID, _ uuid.UUID, _, _ int) ([]webhook.WebhookDelivery, error) {
 	return []webhook.WebhookDelivery{}, nil
+}
+
+// nopAgentStore is a no-op implementation for testing without a database.
+type nopAgentStore struct{}
+
+func (s *nopAgentStore) Create(_ context.Context, _ *domain.Agent) error {
+	return fmt.Errorf("no database connection")
+}
+func (s *nopAgentStore) Get(_ context.Context, _ uuid.UUID) (*domain.Agent, error) {
+	return nil, fmt.Errorf("no database connection")
+}
+func (s *nopAgentStore) GetByName(_ context.Context, _ uuid.UUID, _ string) (*domain.Agent, error) {
+	return nil, fmt.Errorf("no database connection")
+}
+func (s *nopAgentStore) List(_ context.Context, _ AgentListFilter, _ ListParams) (*PagedResponse[domain.Agent], error) {
+	return &PagedResponse[domain.Agent]{Data: []domain.Agent{}}, nil
+}
+func (s *nopAgentStore) Update(_ context.Context, _ uuid.UUID, _ UpdateAgentRequest) (*domain.Agent, error) {
+	return nil, fmt.Errorf("no database connection")
+}
+func (s *nopAgentStore) UpdateStatus(_ context.Context, _ uuid.UUID, _ domain.AgentStatus) (*domain.Agent, error) {
+	return nil, fmt.Errorf("no database connection")
+}
+
+// nopAuditLogger is a no-op implementation for testing without a database.
+type nopAuditLogger struct{}
+
+func (l *nopAuditLogger) RecordAgentAction(_ context.Context, _ audit.AgentAuditEntry) error {
+	return nil
+}
+func (l *nopAuditLogger) ListAuditTrail(_ context.Context, _ audit.AuditListParams) (*audit.AuditPage, error) {
+	return &audit.AuditPage{Data: []audit.AgentAuditEntry{}}, nil
 }
