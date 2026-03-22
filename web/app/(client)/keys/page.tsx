@@ -24,7 +24,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { useClientStore } from "@/lib/api/mock-catalog"
+import { MOCK_PUBLISHED_APIS, useClientStore } from "@/lib/api/mock-catalog"
+import { ScopeSelector } from "@/components/client/scope-selector"
 import type { ClientAPIKey } from "@/lib/api/types"
 
 // ---------------------------------------------------------------------------
@@ -164,6 +165,11 @@ function KeyRow({
         >
           {keyItem.type}
         </Badge>
+        {keyItem.permissions && keyItem.permissions.length > 0 && (
+          <Badge variant="outline" className="shrink-0 text-xs">
+            {keyItem.permissions.length} scope{keyItem.permissions.length !== 1 ? "s" : ""}
+          </Badge>
+        )}
         {keyItem.is_active ? (
           <span className="flex items-center gap-1.5 text-xs">
             <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" />
@@ -224,14 +230,31 @@ export default function KeysPage() {
     type: "rotate" | "revoke"
     keyId: string
   } | null>(null)
+  const [createDialog, setCreateDialog] = useState<{
+    open: boolean
+    type: "test" | "production"
+  }>({ open: false, type: "test" })
+  const [createScopes, setCreateScopes] = useState<string[]>([])
+  const [showScopes, setShowScopes] = useState(false)
 
   const hasSubscriptions = subscriptions.some((s) => s.status === "active")
   const testKeys = clientKeys.filter((k) => k.type === "test")
   const prodKeys = clientKeys.filter((k) => k.type === "production")
 
-  function handleGenerate(type: "test" | "production") {
-    const key = generateKey(type)
+  function openCreateDialog(type: "test" | "production") {
+    setCreateDialog({ open: true, type })
+    setCreateScopes([])
+    setShowScopes(false)
+  }
+
+  function handleCreateKey() {
+    const key = generateKey(createDialog.type)
+    // Attach permissions to the key in the store
+    if (createScopes.length > 0) {
+      key.permissions = createScopes
+    }
     setNewKey(key)
+    setCreateDialog({ open: false, type: "test" })
   }
 
   function handleConfirm() {
@@ -292,7 +315,7 @@ export default function KeysPage() {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between pb-3">
           <CardTitle className="text-base">Test Keys</CardTitle>
-          <Button size="sm" onClick={() => handleGenerate("test")}>
+          <Button size="sm" onClick={() => openCreateDialog("test")}>
             <Plus className="size-3.5 mr-1" />
             Generate Test Key
           </Button>
@@ -323,7 +346,7 @@ export default function KeysPage() {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between pb-3">
           <CardTitle className="text-base">Production Keys</CardTitle>
-          <Button size="sm" onClick={() => handleGenerate("production")}>
+          <Button size="sm" onClick={() => openCreateDialog("production")}>
             <Plus className="size-3.5 mr-1" />
             Generate Production Key
           </Button>
@@ -352,6 +375,70 @@ export default function KeysPage() {
 
       {/* One-time key display */}
       <KeyDisplayDialog keyData={newKey} onClose={() => setNewKey(null)} />
+
+      {/* Key creation dialog */}
+      <Dialog
+        open={createDialog.open}
+        onOpenChange={(open) => {
+          if (!open) setCreateDialog({ open: false, type: "test" })
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              Create {createDialog.type === "test" ? "Test" : "Production"} Key
+            </DialogTitle>
+            <DialogDescription>
+              {createDialog.type === "production"
+                ? "Production keys have higher rate limits. Keep them secure."
+                : "Test keys are for development and testing purposes."}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-muted-foreground">Type:</span>
+              <Badge
+                variant={createDialog.type === "test" ? "info" : "warning"}
+              >
+                {createDialog.type}
+              </Badge>
+            </div>
+
+            <div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="text-xs px-0 text-muted-foreground hover:text-foreground"
+                onClick={() => setShowScopes(!showScopes)}
+              >
+                {showScopes ? "Hide" : "Restrict"} Permissions
+                {createScopes.length > 0 && ` (${createScopes.length})`}
+              </Button>
+              {showScopes && (
+                <div className="mt-2">
+                  <ScopeSelector
+                    apis={MOCK_PUBLISHED_APIS}
+                    value={createScopes}
+                    onChange={setCreateScopes}
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setCreateDialog({ open: false, type: "test" })}
+            >
+              Cancel
+            </Button>
+            <Button onClick={handleCreateKey}>Create Key</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Confirm dialog */}
       {confirmAction && (

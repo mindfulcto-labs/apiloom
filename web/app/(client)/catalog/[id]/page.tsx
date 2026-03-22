@@ -10,6 +10,8 @@ import { Card, CardContent } from "@/components/ui/card"
 import { useAuthStore } from "@/lib/stores/auth-store"
 import { MOCK_PUBLISHED_APIS, useClientStore } from "@/lib/api/mock-catalog"
 import { cn } from "@/lib/utils"
+import { SDKViewer } from "@/components/client/sdk-viewer"
+import { GettingStartedGuide } from "@/components/client/getting-started-guide"
 
 // Scalar requires browser APIs -- load with SSR disabled
 const ScalarDocs = dynamic(
@@ -26,7 +28,7 @@ function ScalarLoading() {
   )
 }
 
-type Tab = "docs" | "overview"
+type Tab = "docs" | "overview" | "sdk" | "getting-started"
 
 export default function APIDetailPage({
   params,
@@ -158,6 +160,8 @@ export default function APIDetailPage({
           [
             { key: "docs", label: "Documentation" },
             { key: "overview", label: "Overview" },
+            { key: "sdk", label: "SDK" },
+            { key: "getting-started", label: "Getting Started" },
           ] as const
         ).map((tab) => (
           <button
@@ -247,6 +251,23 @@ export default function APIDetailPage({
             </CardContent>
           </Card>
         </div>
+      )}
+
+      {activeTab === "sdk" && (
+        <SDKViewer
+          baseUrl={api.base_url}
+          apiKey={testApiKey}
+          apiName={api.name}
+        />
+      )}
+
+      {activeTab === "getting-started" && (
+        <GettingStartedGuide
+          api={api}
+          apiKey={testApiKey}
+          isSubscribed={isSubscribed}
+          onSubscribe={handleSubscribe}
+        />
       )}
     </div>
   )
