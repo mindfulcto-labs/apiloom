@@ -45,7 +45,14 @@ Plans:
 ### Phase 4: MCP Server & Platform API
 **Goal:** FlexGateway MCP server (15 tools), webhook events, config versioning.
 **Requirements:** MCP-4.1, MCP-4.2, MCP-4.3
+**Plans:** 4 plans
 **Weeks:** 6-9
+
+Plans:
+- [ ] v02-04-01-PLAN.md — Config versioning (migration, store, REST API, fgctl history/rollback)
+- [ ] v02-04-02-PLAN.md — Webhook event system (schema, delivery engine, emitter, management API)
+- [ ] v02-04-03-PLAN.md — MCP server core + 9 CRUD/search tools (JSON-RPC, auth, registry)
+- [ ] v02-04-04-PLAN.md — MCP operational tools (6 tools) + fgctl mcp serve command
 
 ### Phase 5: Minimal Client Experience
 **Goal:** Scalar API docs embed, minimal client portal (sign up, catalog, subscribe, key, usage).
