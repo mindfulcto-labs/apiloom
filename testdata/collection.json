@@ -1,0 +1,44 @@
+{
+	"info": {
+		"name": "Pet Store API",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{"key": "baseUrl", "value": "http://api.petstore.com"}
+	],
+	"item": [
+		{
+			"name": "Get All Pets",
+			"request": {
+				"method": "GET",
+				"url": {
+					"raw": "{{baseUrl}}/pets",
+					"host": ["{{baseUrl}}"],
+					"path": ["pets"]
+				}
+			}
+		},
+		{
+			"name": "Create Pet",
+			"request": {
+				"method": "POST",
+				"url": {
+					"raw": "{{baseUrl}}/pets",
+					"host": ["{{baseUrl}}"],
+					"path": ["pets"]
+				}
+			}
+		},
+		{
+			"name": "Get Pet By ID",
+			"request": {
+				"method": "GET",
+				"url": {
+					"raw": "{{baseUrl}}/pets/:id",
+					"host": ["{{baseUrl}}"],
+					"path": ["pets", ":id"]
+				}
+			}
+		}
+	]
+}

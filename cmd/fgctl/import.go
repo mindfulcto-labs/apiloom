@@ -35,10 +35,43 @@ Use --dry-run to preview what would be created without calling the API.`,
 	RunE: runImportOpenAPI,
 }
 
+var importPostmanCmd = &cobra.Command{
+	Use:   "postman <collection-file>",
+	Short: "Import routes and backends from a Postman Collection v2.1",
+	Long: `Parse a Postman Collection v2.1 JSON file and generate FlexGateway
+routes and backends. Each request becomes a route, the base URL becomes
+a backend. Nested folders are flattened into route name prefixes.
+
+Use --dry-run to preview what would be created without calling the API.`,
+	Args: cobra.ExactArgs(1),
+	RunE: runImportPostman,
+}
+
+var importKongCmd = &cobra.Command{
+	Use:   "kong <config-file>",
+	Short: "Import routes and backends from a Kong declarative YAML config",
+	Long: `Parse a Kong declarative YAML config file (format version 2.1 or 3.0)
+and generate FlexGateway routes and backends. Each service becomes a
+backend, each route becomes a FlexGateway route.
+
+Use --dry-run to preview what would be created without calling the API.`,
+	Args: cobra.ExactArgs(1),
+	RunE: runImportKong,
+}
+
 func init() {
 	importOpenapiCmd.Flags().BoolVar(&dryRun, "dry-run", false, "Show what would be imported without making API calls")
 	importOpenapiCmd.Flags().StringVar(&prefix, "prefix", "", "Prefix for generated route names (e.g., \"payments-\")")
+
+	importPostmanCmd.Flags().BoolVar(&dryRun, "dry-run", false, "Show what would be imported without making API calls")
+	importPostmanCmd.Flags().StringVar(&prefix, "prefix", "", "Prefix for generated route names (e.g., \"payments-\")")
+
+	importKongCmd.Flags().BoolVar(&dryRun, "dry-run", false, "Show what would be imported without making API calls")
+	importKongCmd.Flags().StringVar(&prefix, "prefix", "", "Prefix for generated route names (e.g., \"payments-\")")
+
 	importCmd.AddCommand(importOpenapiCmd)
+	importCmd.AddCommand(importPostmanCmd)
+	importCmd.AddCommand(importKongCmd)
 	rootCmd.AddCommand(importCmd)
 }
 
@@ -54,14 +87,47 @@ func runImportOpenAPI(_ *cobra.Command, args []string) error {
 		return fmt.Errorf("parsing spec: %w", err)
 	}
 
-	// Apply prefix if set.
+	return handleImportResult(result)
+}
+
+func runImportPostman(_ *cobra.Command, args []string) error {
+	collectionFile := args[0]
+
+	if orgID == "" {
+		return fmt.Errorf("--org flag is required for import")
+	}
+
+	result, err := importer.ParsePostman(collectionFile)
+	if err != nil {
+		return fmt.Errorf("parsing collection: %w", err)
+	}
+
+	return handleImportResult(result)
+}
+
+func runImportKong(_ *cobra.Command, args []string) error {
+	configFile := args[0]
+
+	if orgID == "" {
+		return fmt.Errorf("--org flag is required for import")
+	}
+
+	result, err := importer.ParseKong(configFile)
+	if err != nil {
+		return fmt.Errorf("parsing kong config: %w", err)
+	}
+
+	return handleImportResult(result)
+}
+
+// handleImportResult applies prefix, prints warnings, and handles dry-run or live import.
+func handleImportResult(result *importer.ImportResult) error {
 	if prefix != "" {
 		for i := range result.Routes {
 			result.Routes[i].Name = prefix + result.Routes[i].Name
 		}
 	}
 
-	// Print warnings.
 	for _, w := range result.Warnings {
 		fmt.Printf("WARNING: %s\n", w)
 	}

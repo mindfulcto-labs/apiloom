@@ -2,6 +2,7 @@ package controlplane
 
 import (
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -25,7 +26,7 @@ type ImportApplyResponse struct {
 	Skipped int `json:"skipped"`
 }
 
-// ImportHandler handles OpenAPI import preview and apply operations.
+// ImportHandler handles import preview and apply operations for multiple formats.
 type ImportHandler struct {
 	routeConfigStore   RouteConfigStore
 	backendConfigStore BackendConfigStore
@@ -39,8 +40,9 @@ func NewImportHandler(routeStore RouteConfigStore, backendStore BackendConfigSto
 	}
 }
 
-// HandlePreview accepts a multipart file upload containing an OpenAPI spec,
-// parses it, and returns the parsed routes and backends as a preview.
+// HandlePreview accepts a multipart file upload, parses it using the parser
+// selected by the "format" query parameter (openapi, postman, or kong),
+// and returns the parsed routes and backends as a preview.
 func (h *ImportHandler) HandlePreview(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseMultipartForm(maxImportFileBytes); err != nil {
 		WriteProblem(w, http.StatusBadRequest, "validation", "invalid multipart form: "+err.Error())
@@ -54,7 +56,7 @@ func (h *ImportHandler) HandlePreview(w http.ResponseWriter, r *http.Request) {
 	}
 	defer file.Close()
 
-	// Write to temp file because importer.ParseOpenAPI expects a file path.
+	// Write to temp file because the parsers expect a file path.
 	tmp, err := os.CreateTemp("", "import-*.yaml")
 	if err != nil {
 		WriteProblem(w, http.StatusInternalServerError, "internal", "failed to create temp file")
@@ -72,9 +74,9 @@ func (h *ImportHandler) HandlePreview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	result, err := importer.ParseOpenAPI(tmp.Name())
-	if err != nil {
-		WriteProblem(w, http.StatusBadRequest, "validation", err.Error())
+	result, parseErr := parseByFormat(tmp.Name(), r.URL.Query().Get("format"))
+	if parseErr != nil {
+		WriteProblem(w, http.StatusBadRequest, "validation", parseErr.Error())
 		return
 	}
 
@@ -157,4 +159,23 @@ func (h *ImportHandler) HandleApply(w http.ResponseWriter, r *http.Request) {
 		Created: created,
 		Skipped: skipped,
 	})
+}
+
+// parseByFormat selects the parser based on the format string.
+// Supported formats: "openapi" (default), "postman", "kong".
+func parseByFormat(filePath, format string) (*importer.ImportResult, error) {
+	if format == "" {
+		format = "openapi"
+	}
+
+	switch format {
+	case "openapi":
+		return importer.ParseOpenAPI(filePath)
+	case "postman":
+		return importer.ParsePostman(filePath)
+	case "kong":
+		return importer.ParseKong(filePath)
+	default:
+		return nil, fmt.Errorf("unsupported format: %s; use openapi, postman, or kong", format)
+	}
 }

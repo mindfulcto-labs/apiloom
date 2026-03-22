@@ -1,0 +1,22 @@
+_format_version: "3.0"
+services:
+  - name: pet-service
+    host: api.petstore.com
+    port: 443
+    protocol: https
+    routes:
+      - name: list-pets
+        paths:
+          - /pets
+        methods:
+          - GET
+      - name: create-pet
+        paths:
+          - /pets
+        methods:
+          - POST
+      - name: get-pet
+        paths:
+          - /pets/{id}
+        methods:
+          - GET
