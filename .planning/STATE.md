@@ -52,13 +52,17 @@ Phase 2: Billing Foundation (Plan 4/4 complete)
 - CheckWithValues + FilterNewAlerts as pure functions for unit-testable threshold logic
 - SetUsageQuerier/SetAlertChecker setter pattern keeps NewBillingHandler backward compatible
 - Mock billing API module follows same pattern as mock-catalog.ts for frontend dev
+- EnvironmentStore interface in controlplane package (consumer-side per convention)
+- Promotion as transactional upsert: match routes/backends by name in target env
+- Production environments cannot be deleted (enforced at store + handler level)
+- Max 10 environments per org limit checked in CreateEnvironment
 - Postman types defined locally (no external dependency) since v2.1 schema is straightforward
 - Shared handleImportResult helper eliminates duplication across three fgctl import commands
 - parseByFormat dispatch in handler_import.go for format-aware preview endpoint
 
 ## Last Session
-- **Stopped at:** Completed v03-03-03-PLAN.md
-- **Timestamp:** 2026-03-22T08:53:00Z
+- **Stopped at:** Completed v03-03-02-PLAN.md
+- **Timestamp:** 2026-03-22T08:58:20Z
 
 ## Blockers
 None

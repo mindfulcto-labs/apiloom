@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Plus, Trash2 } from "lucide-react"
+import { Plus, Trash2, Upload } from "lucide-react"
 import { toast } from "sonner"
 
 import type { Route, CreateRouteRequest, UpdateRouteRequest } from "@/lib/api/types"
@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/dialog"
 import { createRouteColumns } from "./columns"
 import { RouteForm } from "./route-form"
+import { ImportWizard } from "./import-wizard"
 
 // ---------------------------------------------------------------------------
 // Skeleton rows for loading state
@@ -70,6 +71,7 @@ export default function RoutesPage() {
   const [editRoute, setEditRoute] = React.useState<Route | null>(null)
   const [deleteRoute, setDeleteRoute] = React.useState<Route | null>(null)
   const [bulkDeleteOpen, setBulkDeleteOpen] = React.useState(false)
+  const [importOpen, setImportOpen] = React.useState(false)
   const [selectedRows, setSelectedRows] = React.useState<Route[]>([])
 
   // Column definitions (memoized with callbacks)
@@ -189,10 +191,16 @@ export default function RoutesPage() {
           </p>
         </div>
         {canWrite && (
-          <Button onClick={() => setCreateOpen(true)}>
-            <Plus className="mr-2 h-4 w-4" />
-            Create Route
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => setImportOpen(true)}>
+              <Upload className="mr-2 h-4 w-4" />
+              Import OpenAPI
+            </Button>
+            <Button onClick={() => setCreateOpen(true)}>
+              <Plus className="mr-2 h-4 w-4" />
+              Create Route
+            </Button>
+          </div>
         )}
       </div>
 
@@ -340,6 +348,9 @@ export default function RoutesPage() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Import Wizard Dialog */}
+      <ImportWizard open={importOpen} onOpenChange={setImportOpen} />
     </div>
   )
 }
