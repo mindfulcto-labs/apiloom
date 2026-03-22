@@ -20,6 +20,7 @@ import (
 	"github.com/flexgateway/flexgateway/internal/config"
 	"github.com/flexgateway/flexgateway/internal/identity"
 	"github.com/flexgateway/flexgateway/internal/marketplace"
+	"github.com/flexgateway/flexgateway/internal/ontology"
 	"github.com/flexgateway/flexgateway/internal/plugin"
 	"github.com/flexgateway/flexgateway/internal/webhook"
 )
@@ -151,6 +152,14 @@ func (s *Server) Handler() http.Handler {
 
 			// Plugin CRUD.
 			RegisterPluginRoutes(r, s.newPluginStore())
+
+			// Ontology graph query endpoints.
+			if s.pool != nil {
+				ageStore := ontology.NewAGEStore(s.pool)
+				shadowDetector := ontology.NewShadowDetector(ageStore)
+				graphSvc := ontology.NewGraphQueryServiceWithShadow(ageStore, shadowDetector)
+				RegisterGraphRoutes(r, graphSvc)
+			}
 
 			// Import (OpenAPI upload, preview, apply).
 			importHandler := s.newImportHandler()
