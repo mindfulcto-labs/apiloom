@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -270,12 +271,19 @@ func buildEndpointHandler(ep *luraconfig.EndpointConfig, chainMW proxy.Middlewar
 	backends := make([]*luraconfig.Backend, len(ep.Backend))
 	copy(backends, ep.Backend)
 
-	var counter uint64
+	var counter atomic.Uint64
+
+	// Shared HTTP client with connection pooling (reused across requests).
+	sharedTransport := &http.Transport{
+		MaxIdleConns:        100,
+		MaxIdleConnsPerHost: 10,
+		IdleConnTimeout:     90 * time.Second,
+		DisableCompression:  true,
+	}
 
 	// Create the backend proxy (round-robin across backends)
 	backendProxy := func(ctx context.Context, req *proxy.Request) (*proxy.Response, error) {
-		idx := counter % uint64(len(backends))
-		counter++
+		idx := counter.Add(1) % uint64(len(backends))
 
 		backend := backends[idx]
 		host := backend.Host[0]
@@ -292,7 +300,10 @@ func buildEndpointHandler(ep *luraconfig.EndpointConfig, chainMW proxy.Middlewar
 			httpReq.Header[k] = v
 		}
 
-		client := &http.Client{Timeout: backend.Timeout}
+		client := &http.Client{
+			Transport: sharedTransport,
+			Timeout:   backend.Timeout,
+		}
 		resp, err := client.Do(httpReq)
 		if err != nil {
 			return nil, fmt.Errorf("calling upstream %s: %w", host, err)

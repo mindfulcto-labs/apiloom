@@ -21,6 +21,7 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/flexgateway/flexgateway/internal/config"
+	"github.com/flexgateway/flexgateway/internal/domain"
 	"github.com/flexgateway/flexgateway/internal/gateway"
 	"github.com/flexgateway/flexgateway/internal/observability"
 )
@@ -32,9 +33,18 @@ var (
 )
 
 func main() {
-	if len(os.Args) > 1 && os.Args[1] == "version" {
-		fmt.Printf("flexgateway %s (commit: %s, built: %s)\n", version, commit, date)
-		os.Exit(0)
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "version":
+			fmt.Printf("flexgateway %s (commit: %s, built: %s)\n", version, commit, date)
+			os.Exit(0)
+		case "healthcheck":
+			resp, err := http.Get("http://localhost:8080/healthz")
+			if err != nil || resp.StatusCode != 200 {
+				os.Exit(1)
+			}
+			os.Exit(0)
+		}
 	}
 
 	if err := run(); err != nil {
@@ -65,8 +75,8 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("parsing database URL: %w", err)
 	}
-	poolCfg.MinConns = 5
-	poolCfg.MaxConns = 20
+	poolCfg.MinConns = int32(parseIntOrDefault("FLEXGW_DB_MIN_CONNS", 5))
+	poolCfg.MaxConns = int32(parseIntOrDefault("FLEXGW_DB_MAX_CONNS", 20))
 
 	pool, err := pgxpool.NewWithConfig(ctx, poolCfg)
 	if err != nil {
@@ -89,8 +99,14 @@ func run() error {
 	slog.Info("migrations complete")
 
 	// Create config store, loader, and watcher.
+	// onReload callback will be set after DynamicHandler is created.
+	var reloadCallback func(old, newCfg *domain.GatewayConfig)
 	store := config.NewConfigStore(pool)
-	loader := config.NewLoader(store)
+	loader := config.NewLoader(store, config.WithOnReload(func(old, newCfg *domain.GatewayConfig) {
+		if reloadCallback != nil {
+			reloadCallback(old, newCfg)
+		}
+	}))
 	watcher := config.NewWatcher(cfg.databaseURL, loader,
 		config.WithLogger(slog.Default()),
 	)
@@ -128,16 +144,24 @@ func run() error {
 	// Create health handler.
 	healthHandler := gateway.NewHealthHandler(loader, pool)
 
-	// Build gateway handler from config.
-	gatewayHandler, err := gateway.BuildHandler(loader, chain)
+	// Build dynamic gateway handler that rebuilds on config reload.
+	dynamicHandler, err := gateway.NewDynamicHandler(loader, chain, slog.Default())
 	if err != nil {
 		return fmt.Errorf("building gateway handler: %w", err)
+	}
+
+	// Wire config reload to handler rebuild.
+	// The watcher calls loader.Reload() → onReload callback → dynamicHandler.Rebuild().
+	reloadCallback = func(_, _ *domain.GatewayConfig) {
+		if err := dynamicHandler.Rebuild(); err != nil {
+			slog.Error("failed to rebuild handler on config reload", "error", err)
+		}
 	}
 
 	// Wrap gateway handler with observability middleware.
 	// Order: LoggingMiddleware(TracingMiddleware(MetricsMiddleware(handler)))
 	// so trace_id is available to logging middleware.
-	var wrappedHandler http.Handler = gatewayHandler
+	var wrappedHandler http.Handler = dynamicHandler
 	wrappedHandler = gwMetrics.Middleware(wrappedHandler)
 	wrappedHandler = observability.TracingMiddleware(wrappedHandler)
 	wrappedHandler = observability.LoggingMiddleware(slog.Default(), observability.LoggingConfig{
@@ -340,4 +364,18 @@ func parseDurationOrDefault(key string, defaultVal time.Duration) time.Duration 
 		return defaultVal
 	}
 	return d
+}
+
+// parseIntOrDefault reads an int from env var or returns the default.
+func parseIntOrDefault(key string, defaultVal int) int {
+	v := os.Getenv(key)
+	if v == "" {
+		return defaultVal
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil {
+		slog.Warn("invalid int, using default", "key", key, "value", v, "default", defaultVal)
+		return defaultVal
+	}
+	return n
 }

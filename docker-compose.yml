@@ -39,7 +39,7 @@ services:
       - "18080:8080"
       - "18443:8443"
     healthcheck:
-      test: ["CMD", "/flexgateway", "version"]
+      test: ["CMD", "/flexgateway", "healthcheck"]
       interval: 10s
       timeout: 3s
       retries: 5
