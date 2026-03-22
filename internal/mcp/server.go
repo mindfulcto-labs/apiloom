@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 	"sync/atomic"
 )
 
@@ -33,24 +34,28 @@ type ServerOptions struct {
 	APIKey       string
 	MaxBudget    int
 	HTTPClient   *http.Client
-	AgentAuth    *AgentAuthenticator // optional: enables agent-aware authentication
-	ScopeChecker *ToolScopeChecker   // optional: enforces tool-level access control
+	AgentAuth         *AgentAuthenticator // optional: enables agent-aware authentication
+	BudgetManager     *BudgetManager      // optional: per-agent behavioral budgets
+	ScopeChecker      *ToolScopeChecker   // optional: enforces tool-level access control
+	RecursionDetector *RecursionDetector  // optional: detects recursive call chains
 }
 
 // Server implements the MCP JSON-RPC protocol over stdio.
 type Server struct {
-	transport    *StdioTransport
-	registry     *Registry
-	auth         *Authenticator
-	agentAuth    *AgentAuthenticator
-	agentSession *AgentSession      // set after agent-aware auth succeeds
-	scopeChecker *ToolScopeChecker  // nil = no tool scoping
-	apiBaseURL   string
-	orgID        string
-	httpClient   *http.Client
-	budget       atomic.Int64
-	maxBudget    int64
-	authed       bool
+	transport         *StdioTransport
+	registry          *Registry
+	auth              *Authenticator
+	agentAuth         *AgentAuthenticator
+	agentSession      *AgentSession         // set after agent-aware auth succeeds
+	budgetManager     *BudgetManager        // nil = use simple counter
+	scopeChecker      *ToolScopeChecker     // nil = no tool scoping
+	recursionDetector *RecursionDetector    // nil = no recursion detection
+	apiBaseURL        string
+	orgID             string
+	httpClient        *http.Client
+	budget            atomic.Int64
+	maxBudget         int64
+	authed            bool
 }
 
 // NewServer creates an MCP server with the given options and registers tools.
@@ -66,15 +71,17 @@ func NewServer(opts ServerOptions) *Server {
 	}
 
 	s := &Server{
-		transport:    opts.Transport,
-		registry:     NewRegistry(),
-		auth:         NewAuthenticator(opts.APIKey),
-		agentAuth:    opts.AgentAuth,
-		scopeChecker: opts.ScopeChecker,
-		apiBaseURL:   opts.APIBaseURL,
-		orgID:        opts.OrgID,
-		httpClient:   client,
-		maxBudget:    maxBudget,
+		transport:         opts.Transport,
+		registry:          NewRegistry(),
+		auth:              NewAuthenticator(opts.APIKey),
+		agentAuth:         opts.AgentAuth,
+		budgetManager:     opts.BudgetManager,
+		scopeChecker:      opts.ScopeChecker,
+		recursionDetector: opts.RecursionDetector,
+		apiBaseURL:        opts.APIBaseURL,
+		orgID:             opts.OrgID,
+		httpClient:        client,
+		maxBudget:         maxBudget,
 	}
 
 	return s
@@ -268,8 +275,9 @@ func (s *Server) handleToolsList(msg *Message) *Message {
 
 // toolsCallParams holds the tools/call request parameters.
 type toolsCallParams struct {
-	Name      string          `json:"name"`
-	Arguments json.RawMessage `json:"arguments"`
+	Name       string          `json:"name"`
+	Arguments  json.RawMessage `json:"arguments"`
+	CallChain  string          `json:"_callChain,omitempty"` // X-FlexGW-Call-Chain propagated via params
 }
 
 func (s *Server) handleToolsCall(msg *Message) *Message {
@@ -296,20 +304,62 @@ func (s *Server) handleToolsCall(msg *Message) *Message {
 		}
 	}
 
-	// Budget check.
-	used := s.budget.Add(1)
-	if used > s.maxBudget {
-		s.budget.Add(-1) // rollback
-		result, _ := json.Marshal(map[string]any{
-			"content": []map[string]string{
-				{"type": "text", "text": fmt.Sprintf("Operation budget exceeded (%d/%d). Session limit reached.", used-1, s.maxBudget)},
-			},
-			"isError": true,
-		})
-		return &Message{
-			JSONRPC: "2.0",
-			ID:      msg.ID,
-			Result:  result,
+	// Budget check: use BudgetManager for agent sessions, simple counter for non-agent.
+	if s.budgetManager != nil && s.agentSession != nil {
+		if budgetErr := s.budgetManager.Consume(context.Background(), s.agentSession.Agent.ID, BudgetOperations, 1); budgetErr != nil {
+			result, _ := json.Marshal(map[string]any{
+				"content": []map[string]string{
+					{"type": "text", "text": budgetErr.Error()},
+				},
+				"isError": true,
+			})
+			return &Message{
+				JSONRPC: "2.0",
+				ID:      msg.ID,
+				Result:  result,
+			}
+		}
+	} else {
+		// Fallback: simple atomic counter for non-agent sessions.
+		used := s.budget.Add(1)
+		if used > s.maxBudget {
+			s.budget.Add(-1) // rollback
+			result, _ := json.Marshal(map[string]any{
+				"content": []map[string]string{
+					{"type": "text", "text": fmt.Sprintf("Operation budget exceeded (%d/%d). Session limit reached.", used-1, s.maxBudget)},
+				},
+				"isError": true,
+			})
+			return &Message{
+				JSONRPC: "2.0",
+				ID:      msg.ID,
+				Result:  result,
+			}
+		}
+	}
+
+	// Recursive call chain detection.
+	if s.recursionDetector != nil && s.agentSession != nil {
+		chain := ParseCallChainHeader(params.CallChain)
+		recursive, path := s.recursionDetector.CheckRecursion(s.agentSession.SessionID, chain)
+		if recursive {
+			var errText string
+			if len(path) == 1 && path[0] == "max depth exceeded" {
+				errText = fmt.Sprintf("Call chain depth exceeded (max %d). Terminating to prevent runaway costs.", s.recursionDetector.maxDepth)
+			} else {
+				errText = fmt.Sprintf("Recursive call chain detected: %s. Terminating to prevent runaway costs.", formatChain(path))
+			}
+			result, _ := json.Marshal(map[string]any{
+				"content": []map[string]string{
+					{"type": "text", "text": errText},
+				},
+				"isError": true,
+			})
+			return &Message{
+				JSONRPC: "2.0",
+				ID:      msg.ID,
+				Result:  result,
+			}
 		}
 	}
 
@@ -370,4 +420,9 @@ func (s *Server) handleToolsCall(msg *Message) *Message {
 		ID:      msg.ID,
 		Result:  result,
 	}
+}
+
+// formatChain formats a call chain path for error messages (e.g., "A -> B -> A").
+func formatChain(chain []string) string {
+	return strings.Join(chain, " -> ")
 }
