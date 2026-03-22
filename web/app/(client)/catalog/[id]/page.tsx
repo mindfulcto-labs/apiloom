@@ -3,12 +3,12 @@
 import { use, useMemo, useState } from "react"
 import Link from "next/link"
 import dynamic from "next/dynamic"
-import { ArrowLeft } from "lucide-react"
+import { ArrowLeft, KeyRound } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { useAuthStore } from "@/lib/stores/auth-store"
-import { MOCK_PUBLISHED_APIS } from "@/lib/api/mock-catalog"
+import { MOCK_PUBLISHED_APIS, useClientStore } from "@/lib/api/mock-catalog"
 import { cn } from "@/lib/utils"
 
 // Scalar requires browser APIs -- load with SSR disabled
@@ -26,9 +26,6 @@ function ScalarLoading() {
   )
 }
 
-// Mock subscriptions
-const SUBSCRIBED_IDS = new Set(["api_auth_01", "api_data_02"])
-
 type Tab = "docs" | "overview"
 
 export default function APIDetailPage({
@@ -38,7 +35,13 @@ export default function APIDetailPage({
 }) {
   const { id } = use(params)
   const [activeTab, setActiveTab] = useState<Tab>("docs")
+  const [justSubscribed, setJustSubscribed] = useState(false)
   const user = useAuthStore((s) => s.user)
+
+  const isSubscribed = useClientStore((s) => s.isSubscribed(id))
+  const subscribe = useClientStore((s) => s.subscribe)
+  const unsubscribe = useClientStore((s) => s.unsubscribe)
+  const clientKeys = useClientStore((s) => s.clientKeys)
 
   const api = useMemo(
     () => MOCK_PUBLISHED_APIS.find((a) => a.id === id),
@@ -60,14 +63,29 @@ export default function APIDetailPage({
     )
   }
 
-  const isSubscribed = SUBSCRIBED_IDS.has(api.id)
-  const testApiKey = user ? `mock_test_key_${user.id}` : ""
+  // Find user's first active test key for Scalar pre-fill
+  const activeTestKey = clientKeys.find(
+    (k) => k.type === "test" && k.is_active
+  )
+  const testApiKey = activeTestKey?.key_prefix ?? (user ? `mock_test_key_${user.id}` : "")
+
   const healthColor =
     api.health_score > 90
       ? "text-emerald-500"
       : api.health_score > 70
         ? "text-amber-500"
         : "text-red-500"
+
+  function handleSubscribe() {
+    const consumerId = user?.id ?? "anonymous"
+    subscribe(api!.id, consumerId)
+    setJustSubscribed(true)
+  }
+
+  function handleUnsubscribe() {
+    unsubscribe(api!.id)
+    setJustSubscribed(false)
+  }
 
   return (
     <div className="space-y-6">
@@ -97,16 +115,42 @@ export default function APIDetailPage({
             {api.description}
           </p>
         </div>
-        <div className="shrink-0">
+        <div className="shrink-0 flex items-center gap-2">
           {isSubscribed ? (
-            <Badge className="bg-emerald-500/10 text-emerald-500 border-emerald-500/30 text-sm px-3 py-1">
-              Subscribed
-            </Badge>
+            <>
+              <Badge className="bg-emerald-500/10 text-emerald-500 border-emerald-500/30 text-sm px-3 py-1">
+                Subscribed
+              </Badge>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleUnsubscribe}
+              >
+                Unsubscribe
+              </Button>
+            </>
           ) : (
-            <Button>Subscribe to Free Tier</Button>
+            <Button onClick={handleSubscribe}>Subscribe to Free Tier</Button>
           )}
         </div>
       </div>
+
+      {/* Post-subscribe prompt */}
+      {justSubscribed && isSubscribed && (
+        <Card className="border-emerald-500/30 bg-emerald-500/5">
+          <CardContent className="flex items-center gap-3 py-3">
+            <KeyRound className="size-5 text-emerald-500 shrink-0" />
+            <p className="text-sm text-foreground">
+              Subscribed! Generate a test API key to start making requests.
+            </p>
+            <Link href="/keys">
+              <Button size="sm" variant="default">
+                Generate Key
+              </Button>
+            </Link>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Tab bar */}
       <div className="flex border-b border-border">

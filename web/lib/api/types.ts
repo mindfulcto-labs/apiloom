@@ -253,3 +253,13 @@ export interface UsageSummary {
   avg_latency_ms: number
   period: string // ISO date range
 }
+
+export interface ClientAPIKey {
+  id: string
+  key_prefix: string
+  full_key?: string // only present on creation
+  type: "test" | "production"
+  is_active: boolean
+  created_at: string
+  last_used_at?: string
+}

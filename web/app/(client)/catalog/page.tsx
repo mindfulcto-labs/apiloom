@@ -9,12 +9,10 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   MOCK_CATEGORIES,
-  MOCK_PUBLISHED_APIS,
   getPublishedAPIs,
+  useClientStore,
 } from "@/lib/api/mock-catalog"
-
-// Mock subscriptions for demo -- client is subscribed to first 2 APIs
-const SUBSCRIBED_IDS = new Set(["api_auth_01", "api_data_02"])
+import { useAuthStore } from "@/lib/stores/auth-store"
 
 function HealthDot({ score }: { score: number }) {
   const color =
@@ -34,11 +32,19 @@ function HealthDot({ score }: { score: number }) {
 export default function CatalogPage() {
   const [search, setSearch] = useState("")
   const [activeCategory, setActiveCategory] = useState<string | null>(null)
+  const user = useAuthStore((s) => s.user)
+  const isSubscribed = useClientStore((s) => s.isSubscribed)
+  const subscribe = useClientStore((s) => s.subscribe)
 
   const apis = useMemo(
     () => getPublishedAPIs(search || undefined, activeCategory || undefined),
     [search, activeCategory]
   )
+
+  function handleSubscribe(apiId: string) {
+    const consumerId = user?.id ?? "anonymous"
+    subscribe(apiId, consumerId)
+  }
 
   return (
     <div className="space-y-6">
@@ -89,7 +95,7 @@ export default function CatalogPage() {
       {/* API grid */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {apis.map((api) => {
-          const isSubscribed = SUBSCRIBED_IDS.has(api.id)
+          const subscribed = isSubscribed(api.id)
           return (
             <Card key={api.id} className="flex flex-col">
               <CardHeader className="pb-3">
@@ -130,12 +136,17 @@ export default function CatalogPage() {
                   >
                     View Docs
                   </Link>
-                  {isSubscribed ? (
+                  {subscribed ? (
                     <Badge className="bg-emerald-500/10 text-emerald-500 border-emerald-500/30">
                       Subscribed
                     </Badge>
                   ) : (
-                    <Button size="sm" variant="default" className="shrink-0">
+                    <Button
+                      size="sm"
+                      variant="default"
+                      className="shrink-0"
+                      onClick={() => handleSubscribe(api.id)}
+                    >
                       Subscribe
                     </Button>
                   )}
