@@ -19,7 +19,10 @@ import (
 	"github.com/testcontainers/testcontainers-go/wait"
 )
 
-var testPool *pgxpool.Pool
+var (
+	testPool *pgxpool.Pool
+	testDSN  string
+)
 
 func TestMain(m *testing.M) {
 	ctx := context.Background()
@@ -63,6 +66,7 @@ func TestMain(m *testing.M) {
 	}
 
 	dsn := "postgres://test:test@" + host + ":" + port.Port() + "/flexgateway_test?sslmode=disable"
+	testDSN = dsn // captured for integration tests that need a dedicated LISTEN connection
 
 	// Create pool and verify connectivity.
 	poolCfg, err := pgxpool.ParseConfig(dsn)
