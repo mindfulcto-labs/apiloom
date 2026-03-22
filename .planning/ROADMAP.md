@@ -65,6 +65,12 @@ Plans:
 - [ ] v02-05-02-PLAN.md — Subscription flow, API key self-service, usage dashboard, getting-started guide
 
 ### Phase 6: Documentation & Polish
-**Goal:** Fumadocs site, onboarding flows, error design, E2E testing.
+**Goal:** Fumadocs documentation site, onboarding flows (first-run wizard, checklist), error design (ErrorBoundary, API error display), Docker Compose integration, Playwright E2E scaffold.
 **Requirements:** DOC-6.1, DOC-6.2, DOC-6.3, DOC-6.4
+**Plans:** 3 plans
 **Weeks:** 10-13
+
+Plans:
+- [ ] 06-01-PLAN.md — Fumadocs setup with 6 MDX documentation sections (getting started, architecture, API ref, MCP guide, config, deployment)
+- [ ] 06-02-PLAN.md — Error handling components (ErrorBoundary, ApiError, EmptyState) and onboarding flows (first-run wizard, checklist)
+- [ ] 06-03-PLAN.md — Docker Compose portal integration and Playwright E2E scaffold with smoke tests
