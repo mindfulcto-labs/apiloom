@@ -36,6 +36,8 @@ interface DependencyGraphProps {
   selectedNodeId: string | null
   onNodeSelect: (nodeId: string | null) => void
   onNodeDoubleClick: (nodeId: string) => void
+  confidenceMin?: number
+  timeRange?: "all" | "24h" | "7d" | "30d"
 }
 
 // ---------------------------------------------------------------------------
@@ -49,6 +51,8 @@ export function DependencyGraph({
   selectedNodeId,
   onNodeSelect,
   onNodeDoubleClick,
+  confidenceMin = 0,
+  timeRange = "all",
 }: DependencyGraphProps) {
   const fgRef = useRef<ForceGraphMethods | undefined>(undefined)
   const containerRef = useRef<HTMLDivElement>(null)

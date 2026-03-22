@@ -4,10 +4,11 @@ import { useCallback, useEffect, useState } from "react"
 import { Activity, GitBranch, Maximize2, Minimize2 } from "lucide-react"
 import { DependencyGraph } from "@/components/intelligence/dependency-graph"
 import { LiveTopology } from "@/components/intelligence/live-topology"
-import { ImpactPanel } from "@/components/intelligence/impact-panel"
+import { ObjectDetailPanel } from "@/components/intelligence/object-detail-panel"
 import {
   GraphControls,
   NODE_TYPES,
+  type TimeRange,
 } from "@/components/intelligence/graph-controls"
 import {
   fetchDependencyGraph,
@@ -39,6 +40,8 @@ export default function IntelligencePage() {
   const [error, setError] = useState<string | null>(null)
   const [viewMode, setViewMode] = useState<ViewMode>("live")
   const [isFullscreen, setIsFullscreen] = useState(false)
+  const [confidenceMin, setConfidenceMin] = useState(0)
+  const [timeRange, setTimeRange] = useState<TimeRange>("all")
 
   // Fetch graph data when focus node or depth changes
   useEffect(() => {
@@ -124,6 +127,8 @@ export default function IntelligencePage() {
       selectedNodeId={selectedNodeId}
       onNodeSelect={setSelectedNodeId}
       onNodeDoubleClick={handleNodeDoubleClick}
+      confidenceMin={confidenceMin}
+      timeRange={timeRange}
     />
   )
 
@@ -166,13 +171,13 @@ export default function IntelligencePage() {
             )}
           </div>
 
-          {/* Impact panel in fullscreen */}
+          {/* Object detail panel in fullscreen */}
           {selectedNodeId && (
             <div className="w-[320px] border-l border-border">
-              <ImpactPanel
+              <ObjectDetailPanel
                 selectedNodeId={selectedNodeId}
-                graphData={graphData}
                 onClose={() => setSelectedNodeId(null)}
+                onNavigate={handleNodeDoubleClick}
               />
             </div>
           )}
@@ -198,6 +203,10 @@ export default function IntelligencePage() {
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
             hideDepth={viewMode === "live"}
+            confidenceMin={confidenceMin}
+            onConfidenceChange={setConfidenceMin}
+            timeRange={timeRange}
+            onTimeRangeChange={setTimeRange}
           />
         </div>
 
@@ -211,7 +220,7 @@ export default function IntelligencePage() {
         </button>
       </div>
 
-      {/* Main content: graph + impact panel */}
+      {/* Main content: graph + detail panel */}
       <div className="flex gap-3" style={{ height: "calc(100vh - 280px)" }}>
         {/* Graph area */}
         <div
@@ -235,13 +244,13 @@ export default function IntelligencePage() {
           )}
         </div>
 
-        {/* Impact panel (conditionally rendered) */}
+        {/* Object detail panel (conditionally rendered) */}
         {selectedNodeId && (
           <div className="w-[30%] min-w-[280px]">
-            <ImpactPanel
+            <ObjectDetailPanel
               selectedNodeId={selectedNodeId}
-              graphData={graphData}
               onClose={() => setSelectedNodeId(null)}
+              onNavigate={handleNodeDoubleClick}
             />
           </div>
         )}
