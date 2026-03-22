@@ -36,11 +36,11 @@ func DefaultDetectorConfig() DetectorConfig {
 // Detector continuously monitors Prometheus metrics for traffic anomalies
 // using z-score based statistical detection.
 type Detector struct {
-	prom     PromQuerier
-	cfg      DetectorConfig
-	recent   map[string]time.Time // key: type+nodeID, prevents re-fire within cooldown
-	mu       sync.Mutex
-	nowFunc  func() time.Time // for testing
+	prom    PromQuerier
+	cfg     DetectorConfig
+	recent  map[string]time.Time // key: type+nodeID, prevents re-fire within cooldown
+	mu      sync.Mutex
+	nowFunc func() time.Time // for testing
 }
 
 // NewDetector creates a Detector with the given Prometheus querier and config.
@@ -55,7 +55,7 @@ func NewDetector(prom PromQuerier, cfg DetectorConfig) *Detector {
 
 // metricCheck defines a single anomaly detection check.
 type metricCheck struct {
-	anomalyType AnomalyType
+	anomalyType Kind
 	instantQL   string
 	statsQL     string
 	window      time.Duration
@@ -68,7 +68,7 @@ type metricCheck struct {
 func defaultChecks() []metricCheck {
 	return []metricCheck{
 		{
-			anomalyType: AnomalyLatencySpike,
+			anomalyType: KindLatencySpike,
 			instantQL:   `histogram_quantile(0.99, rate(flexgw_request_duration_seconds_bucket[5m]))`,
 			statsQL:     `histogram_quantile(0.99, rate(flexgw_request_duration_seconds_bucket[5m]))`,
 			window:      24 * time.Hour,
@@ -77,7 +77,7 @@ func defaultChecks() []metricCheck {
 			nodeLabel:   "gateway",
 		},
 		{
-			anomalyType: AnomalyErrorRateJump,
+			anomalyType: KindErrorRateJump,
 			instantQL:   `rate(flexgw_request_errors_total[5m]) / rate(flexgw_requests_total[5m])`,
 			statsQL:     `rate(flexgw_request_errors_total[5m]) / rate(flexgw_requests_total[5m])`,
 			window:      24 * time.Hour,
@@ -86,7 +86,7 @@ func defaultChecks() []metricCheck {
 			nodeLabel:   "gateway",
 		},
 		{
-			anomalyType: AnomalyThroughputDrop,
+			anomalyType: KindThroughputDrop,
 			instantQL:   `rate(flexgw_requests_total[5m])`,
 			statsQL:     `rate(flexgw_requests_total[5m])`,
 			window:      1 * time.Hour,
@@ -95,7 +95,7 @@ func defaultChecks() []metricCheck {
 			nodeLabel:   "gateway",
 		},
 		{
-			anomalyType: AnomalyCostSpike,
+			anomalyType: KindCostSpike,
 			instantQL:   `rate(flexgw_llm_request_cost_dollars[1m])`,
 			statsQL:     `rate(flexgw_llm_request_cost_dollars[1m])`,
 			window:      1 * time.Hour,
@@ -111,8 +111,8 @@ func (d *Detector) DetectAnomalies(ctx context.Context) ([]Anomaly, error) {
 	checks := defaultChecks()
 	var anomalies []Anomaly
 
-	for _, chk := range checks {
-		a, err := d.checkMetric(ctx, chk)
+	for i := range checks {
+		a, err := d.checkMetric(ctx, &checks[i])
 		if err != nil {
 			// Skip metrics that fail to query (e.g., no data yet).
 			continue
@@ -126,7 +126,7 @@ func (d *Detector) DetectAnomalies(ctx context.Context) ([]Anomaly, error) {
 }
 
 // checkMetric evaluates a single metric check and returns an anomaly if detected.
-func (d *Detector) checkMetric(ctx context.Context, chk metricCheck) (*Anomaly, error) {
+func (d *Detector) checkMetric(ctx context.Context, chk *metricCheck) (*Anomaly, error) {
 	current, err := d.prom.QueryInstant(ctx, chk.instantQL)
 	if err != nil {
 		return nil, err
@@ -146,7 +146,7 @@ func (d *Detector) checkMetric(ctx context.Context, chk metricCheck) (*Anomaly, 
 	// but we only alert if current is BELOW mean.
 	var sigma float64
 	switch chk.anomalyType {
-	case AnomalyThroughputDrop:
+	case KindThroughputDrop:
 		// Throughput drop: current < mean. Sigma is (mean - current) / stddev.
 		if current >= stats.Mean {
 			return nil, nil

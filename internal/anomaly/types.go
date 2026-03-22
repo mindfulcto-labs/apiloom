@@ -8,14 +8,14 @@ import (
 	"github.com/google/uuid"
 )
 
-// AnomalyType classifies the kind of traffic anomaly detected.
-type AnomalyType string
+// Kind classifies the type of traffic anomaly detected.
+type Kind string
 
 const (
-	AnomalyLatencySpike   AnomalyType = "latency_spike"
-	AnomalyErrorRateJump  AnomalyType = "error_rate_jump"
-	AnomalyThroughputDrop AnomalyType = "throughput_drop"
-	AnomalyCostSpike      AnomalyType = "cost_spike"
+	KindLatencySpike   Kind = "latency_spike"
+	KindErrorRateJump  Kind = "error_rate_jump"
+	KindThroughputDrop Kind = "throughput_drop"
+	KindCostSpike      Kind = "cost_spike"
 )
 
 // Severity indicates the magnitude of a detected anomaly based on
@@ -48,18 +48,18 @@ func SeverityFromSigma(sigma float64) (Severity, bool) {
 
 // Anomaly represents a detected traffic anomaly.
 type Anomaly struct {
-	ID          uuid.UUID   `json:"id"`
-	Type        AnomalyType `json:"type"`
-	Severity    Severity    `json:"severity"`
-	NodeID      string      `json:"node_id"`
-	NodeType    string      `json:"node_type"`
-	NodeLabel   string      `json:"node_label"`
-	CurrentVal  float64     `json:"current_val"`
-	BaselineVal float64     `json:"baseline_val"`
-	Sigma       float64     `json:"sigma"`
-	DetectedAt  time.Time   `json:"detected_at"`
-	ResolvedAt  *time.Time  `json:"resolved_at,omitempty"`
-	RootCause   *RootCause  `json:"root_cause,omitempty"`
+	ID          uuid.UUID  `json:"id"`
+	Type        Kind       `json:"type"`
+	Severity    Severity   `json:"severity"`
+	NodeID      string     `json:"node_id"`
+	NodeType    string     `json:"node_type"`
+	NodeLabel   string     `json:"node_label"`
+	CurrentVal  float64    `json:"current_val"`
+	BaselineVal float64    `json:"baseline_val"`
+	Sigma       float64    `json:"sigma"`
+	DetectedAt  time.Time  `json:"detected_at"`
+	ResolvedAt  *time.Time `json:"resolved_at,omitempty"`
+	RootCause   *RootCause `json:"root_cause,omitempty"`
 }
 
 // RootCause describes the origin of an anomaly traced through the

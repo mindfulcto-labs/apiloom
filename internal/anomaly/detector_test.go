@@ -53,7 +53,7 @@ func (m *mockPromQuerier) QueryStats(_ context.Context, query string, _ time.Dur
 	return s, nil
 }
 
-func (m *mockPromQuerier) setMetric(query string, current float64, mean, stddev float64) {
+func (m *mockPromQuerier) setMetric(query string, current, mean, stddev float64) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.instants[query] = current
@@ -72,10 +72,10 @@ func (m *mockPromQuerier) setError(query string, err error) {
 
 func TestSeverityFromSigma(t *testing.T) {
 	tests := []struct {
-		name     string
-		sigma    float64
-		wantSev  Severity
-		wantOK   bool
+		name    string
+		sigma   float64
+		wantSev Severity
+		wantOK  bool
 	}{
 		{"below threshold", 1.5, "", false},
 		{"exactly 2 sigma", 2.0, SeverityLow, true},
@@ -121,7 +121,7 @@ func TestDetectAnomalies_LatencySpike(t *testing.T) {
 	require.Len(t, anomalies, 1)
 
 	a := anomalies[0]
-	assert.Equal(t, AnomalyLatencySpike, a.Type)
+	assert.Equal(t, KindLatencySpike, a.Type)
 	assert.Equal(t, SeverityHigh, a.Severity)
 	assert.InDelta(t, 4.5, a.Sigma, 0.01)
 	assert.Equal(t, 0.19, a.CurrentVal)
@@ -153,7 +153,7 @@ func TestDetectAnomalies_ErrorRateJump(t *testing.T) {
 	require.Len(t, anomalies, 1)
 
 	a := anomalies[0]
-	assert.Equal(t, AnomalyErrorRateJump, a.Type)
+	assert.Equal(t, KindErrorRateJump, a.Type)
 	assert.Equal(t, SeverityMedium, a.Severity)
 	assert.InDelta(t, 3.5, a.Sigma, 0.01)
 }
@@ -183,7 +183,7 @@ func TestDetectAnomalies_ThroughputDrop(t *testing.T) {
 	require.Len(t, anomalies, 1)
 
 	a := anomalies[0]
-	assert.Equal(t, AnomalyThroughputDrop, a.Type)
+	assert.Equal(t, KindThroughputDrop, a.Type)
 	assert.Equal(t, SeverityMedium, a.Severity)
 	assert.InDelta(t, 3.0, a.Sigma, 0.01)
 }
@@ -213,7 +213,7 @@ func TestDetectAnomalies_CostSpike(t *testing.T) {
 	require.Len(t, anomalies, 1)
 
 	a := anomalies[0]
-	assert.Equal(t, AnomalyCostSpike, a.Type)
+	assert.Equal(t, KindCostSpike, a.Type)
 	assert.Equal(t, SeverityCritical, a.Severity)
 	assert.InDelta(t, 5.5, a.Sigma, 0.01)
 }
