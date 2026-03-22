@@ -14,6 +14,7 @@ import {
   Settings,
   Store,
   DollarSign,
+  Workflow,
 } from "lucide-react"
 import type { Role } from "@/lib/auth/types"
 
@@ -106,6 +107,13 @@ export const SIDEBAR_NAV: NavItem[] = [
     roles: ["owner", "admin"],
   },
   {
+    label: "API Canvas",
+    href: "/canvas",
+    icon: Workflow,
+    roles: ["owner", "admin", "developer"],
+    badge: "Beta",
+  },
+  {
     label: "Compliance",
     href: "/compliance",
     icon: ShieldCheck,
@@ -133,6 +141,7 @@ export const SIDEBAR_SECTIONS: NavSection[] = [
       SIDEBAR_NAV.find((i) => i.label === "Routes")!,
       SIDEBAR_NAV.find((i) => i.label === "Environments")!,
       SIDEBAR_NAV.find((i) => i.label === "Consumers")!,
+      SIDEBAR_NAV.find((i) => i.label === "API Canvas")!,
     ],
   },
   {
