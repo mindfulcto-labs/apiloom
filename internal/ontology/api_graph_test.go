@@ -491,3 +491,48 @@ func TestDependencyGraphResponse_JSON(t *testing.T) {
 	assert.Contains(t, string(parsed["nodes"]), "user-service")
 	assert.Contains(t, string(parsed["edges"]), "depends_on")
 }
+
+// --- Shadow API injection tests ---
+
+func TestDependencyGraph_ShadowNodesInjected(t *testing.T) {
+	t.Parallel()
+	store := newMockGraphStore()
+	orgID := uuid.New()
+	rootID := uuid.New()
+	store.nodes[rootID] = &domain.GraphNode{
+		ID:    rootID,
+		Type:  domain.NodeTypeOrg,
+		OrgID: orgID,
+		Name:  "my-org",
+	}
+
+	// Create a ShadowDetector with a known undeclared path.
+	obs := []ontology.TrafficObservation{
+		{
+			Path:       "/v1/secret-api",
+			Method:     "GET",
+			ConsumerID: "svc-a",
+			Count:      5,
+		},
+	}
+	shadowDetector := ontology.NewShadowDetectorWithData(store, obs, []string{})
+
+	svc := ontology.NewGraphQueryServiceWithShadow(store, shadowDetector)
+	result, err := svc.DependencyGraph(context.Background(), rootID, 1)
+	require.NoError(t, err)
+
+	// Should have the root node + 1 shadow API node.
+	shadowFound := false
+	for _, n := range result.Nodes {
+		if n.Type == "ShadowAPI" {
+			shadowFound = true
+			assert.Equal(t, "GET /v1/secret-api", n.Label)
+			// Metadata should have shadow: true
+			var meta map[string]interface{}
+			require.NoError(t, json.Unmarshal(n.Metadata, &meta))
+			assert.Equal(t, true, meta["shadow"])
+			assert.NotEmpty(t, meta["first_seen"])
+		}
+	}
+	assert.True(t, shadowFound, "shadow API node should be injected into graph response")
+}
