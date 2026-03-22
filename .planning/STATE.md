@@ -26,10 +26,10 @@ v0.5.0 — Ecosystem & Compliance (FINAL)
 - v0.4.0 — Intelligence & Agents (5 phases, 13 plans)
 
 ## Current Phase
-v05-03-enterprise-identity — Enterprise Identity
+v05-04-marketplace — API Marketplace
 
-**Current Plan:** 2 of 2 (complete)
-**Progress:** [█████████░] 91%
+**Current Plan:** 1 of 3 (complete)
+**Progress:** [█████████░] 93%
 
 ## Decisions
 - SystemProber interface decouples SOC 2 controls from live infrastructure for testability
@@ -44,10 +44,11 @@ v05-03-enterprise-identity — Enterprise Identity
 - [Phase v05-03]: SCIM server uses store interfaces for testability; constant-time token comparison for auth
 - [Phase v05-03]: IP allowlist rejects private ranges at config time per SSRF prevention rules
 - [Phase v05-03]: MFA checks boolean mfa_verified claim; string values rejected
+- [Phase v05-04]: Marketplace domain in separate package; partner status transitions enforced at domain level
 
 ## Last Session
-- **Stopped at:** Completed v05-03-02-PLAN.md
-- **Timestamp:** 2026-03-22T12:20:11Z
+- **Stopped at:** Completed v05-04-01-PLAN.md
+- **Timestamp:** 2026-03-22T12:20:48Z
 
 ## Performance Metrics
 
@@ -59,6 +60,7 @@ v05-03-enterprise-identity — Enterprise Identity
 | v05-02 | 02 | 3min | 2 | 6 |
 | v05-01 | 02 | 3min | 1 | 6 |
 | v05-03 | 02 | 8min | 2 | 9 |
+| v05-04 | 01 | 9min | 2 | 13 |
 
 ## Blockers
 None
