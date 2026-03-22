@@ -33,7 +33,13 @@ Plans:
 ### Phase 3: Advanced Self-Service
 **Goal:** API onboarding wizard, bulk import (Postman/Kong), environment management, API versioning, canary deploys.
 **Requirements:** SS-3.1, SS-3.2, SS-3.3, SS-3.4, SS-3.5
-**Weeks:** 4-7
+**Plans:** 4 plans
+
+Plans:
+- [ ] v03-03-01-PLAN.md — API onboarding wizard: import preview/apply endpoints + portal wizard UI (SS-3.1)
+- [ ] v03-03-02-PLAN.md — Environment management: domain model, store, endpoints, portal UI (SS-3.3)
+- [ ] v03-03-03-PLAN.md — Postman/Kong parsers + fgctl import subcommands (SS-3.2)
+- [ ] v03-03-04-PLAN.md — API versioning with diff/migration notes + canary routing (SS-3.4, SS-3.5)
 
 ### Phase 4: GitOps & Declarative
 **Goal:** fgctl plan, GitOps workflow, K8s CRDs, drift detection, Terraform provider.
@@ -43,4 +49,9 @@ Plans:
 ### Phase 5: Polish & Ship
 **Goal:** Wire mock data to real APIs, integration testing, performance optimization.
 **Requirements:** POL-5.1, POL-5.2, POL-5.3
-**Weeks:** 7-10
+**Plans:** 3 plans
+
+Plans:
+- [ ] v03-05-01-PLAN.md — Wire billing and webhook pages to real control plane API (POL-5.1)
+- [ ] v03-05-02-PLAN.md — Playwright integration tests for portal-to-gateway flow (POL-5.2)
+- [ ] v03-05-03-PLAN.md — Bundle analysis, dynamic imports, performance optimization (POL-5.3)
