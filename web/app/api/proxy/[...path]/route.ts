@@ -4,8 +4,13 @@ import { NextRequest, NextResponse } from "next/server"
 // All client-side API calls go to /api/proxy/... which forwards to the control plane.
 // This runs on the Next.js server (same origin as the portal), not in the browser.
 
+// Use CONTROL_PLANE_URL (server-side) or fall back to NEXT_PUBLIC_API_URL
+// In Docker: NEXT_PUBLIC_API_URL=http://controlplane:8081
+// In dev: defaults to http://localhost:18081
 const CONTROL_PLANE_URL =
-  process.env.CONTROL_PLANE_URL ?? "http://localhost:18081"
+  process.env.CONTROL_PLANE_URL ??
+  process.env.NEXT_PUBLIC_API_URL ??
+  "http://localhost:18081"
 
 // Default org ID for development. In production, extracted from session/JWT.
 const DEFAULT_ORG_ID = "00000000-0000-0000-0000-000000000001"
