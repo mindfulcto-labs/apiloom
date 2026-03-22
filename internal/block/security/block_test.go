@@ -7,11 +7,17 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/google/uuid"
 	"github.com/luraproject/lura/v2/proxy"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	blockauth "github.com/flexgateway/flexgateway/internal/block/auth"
+	"github.com/flexgateway/flexgateway/internal/domain"
+	"github.com/flexgateway/flexgateway/internal/security/masking"
 )
 
 func newTestBlock(t *testing.T, cfg Config) *Block {
@@ -262,4 +268,183 @@ func TestBlock_NoNextProxy(t *testing.T) {
 func mustParseQuery(raw string) map[string][]string {
 	r, _ := http.NewRequest("GET", "http://example.com/?"+raw, nil)
 	return r.URL.Query()
+}
+
+// --- Per-consumer masking integration tests ---
+
+// mockPolicyStore implements masking.PolicyStore for testing.
+type mockPolicyStore struct {
+	policies map[uuid.UUID]masking.MaskingPolicy
+}
+
+func (m *mockPolicyStore) LoadForOrg(_ context.Context, _ uuid.UUID) (map[uuid.UUID]masking.MaskingPolicy, error) {
+	return m.policies, nil
+}
+
+func newMockPolicyStore(policies map[uuid.UUID]masking.MaskingPolicy) masking.PolicyStore {
+	return &mockPolicyStore{policies: policies}
+}
+
+func TestBlock_Masking_AppliesPerConsumerPolicy(t *testing.T) {
+	t.Parallel()
+
+	orgID := uuid.New()
+	consumerID := uuid.New()
+
+	store := newMockPolicyStore(map[uuid.UUID]masking.MaskingPolicy{
+		consumerID: {
+			ConsumerID: consumerID,
+			Fields: []masking.FieldPolicy{
+				{Field: "email", Strategy: "redact", PIIType: "email"},
+			},
+		},
+	})
+
+	b := newTestBlock(t, Config{
+		MaskingEnabled:        true,
+		OrgID:                 orgID,
+		PolicyStore:           store,
+		PolicyRefreshInterval: 10 * time.Minute, // disable auto-refresh in tests
+	})
+
+	mw := b.Middleware()
+	upstream := &proxy.Response{
+		Data: map[string]interface{}{
+			"email": "alice@example.com",
+			"name":  "Alice",
+		},
+		IsComplete: true,
+	}
+	p := mw(makeProxy(upstream, nil))
+
+	consumer := &domain.Consumer{
+		ID:             consumerID,
+		OrganizationID: orgID,
+		Name:           "test-consumer",
+		IsActive:       true,
+	}
+	ctx := blockauth.SetConsumer(context.Background(), consumer)
+
+	req := &proxy.Request{Method: "GET", Path: "/api/users/1", Headers: map[string][]string{}}
+	resp, err := p(ctx, req)
+	require.NoError(t, err)
+	require.NotNil(t, resp)
+
+	data, _ := json.Marshal(resp.Data)
+	assert.NotContains(t, string(data), "alice@example.com", "email should be masked")
+	assert.Contains(t, string(data), "[REDACTED]")
+}
+
+func TestBlock_Masking_NoConsumerInContext_PassesThrough(t *testing.T) {
+	t.Parallel()
+
+	orgID := uuid.New()
+	consumerID := uuid.New()
+
+	store := newMockPolicyStore(map[uuid.UUID]masking.MaskingPolicy{
+		consumerID: {
+			ConsumerID: consumerID,
+			Fields: []masking.FieldPolicy{
+				{Field: "email", Strategy: "redact", PIIType: "email"},
+			},
+		},
+	})
+
+	b := newTestBlock(t, Config{
+		MaskingEnabled:        true,
+		OrgID:                 orgID,
+		PolicyStore:           store,
+		PolicyRefreshInterval: 10 * time.Minute,
+	})
+
+	mw := b.Middleware()
+	upstream := &proxy.Response{
+		Data: map[string]interface{}{
+			"email": "alice@example.com",
+		},
+		IsComplete: true,
+	}
+	p := mw(makeProxy(upstream, nil))
+
+	// No consumer in context — masking should not be applied.
+	req := &proxy.Request{Method: "GET", Path: "/api/pub/1", Headers: map[string][]string{}}
+	resp, err := p(context.Background(), req)
+	require.NoError(t, err)
+	require.NotNil(t, resp)
+
+	data, _ := json.Marshal(resp.Data)
+	assert.Contains(t, string(data), "alice@example.com", "no consumer in context means no consumer masking")
+}
+
+func TestBlock_Masking_Disabled_SkipsMasking(t *testing.T) {
+	t.Parallel()
+
+	consumerID := uuid.New()
+	b := newTestBlock(t, Config{
+		MaskingEnabled: false,
+	})
+
+	mw := b.Middleware()
+	upstream := &proxy.Response{
+		Data: map[string]interface{}{
+			"email": "alice@example.com",
+		},
+		IsComplete: true,
+	}
+	p := mw(makeProxy(upstream, nil))
+
+	consumer := &domain.Consumer{ID: consumerID, IsActive: true}
+	ctx := blockauth.SetConsumer(context.Background(), consumer)
+	req := &proxy.Request{Method: "GET", Path: "/api/users/1", Headers: map[string][]string{}}
+
+	resp, err := p(ctx, req)
+	require.NoError(t, err)
+	require.NotNil(t, resp)
+
+	data, _ := json.Marshal(resp.Data)
+	assert.Contains(t, string(data), "alice@example.com", "masking disabled means data passes through unchanged")
+}
+
+func TestBlock_Masking_SyntheticStrategy_ReplacesPII(t *testing.T) {
+	t.Parallel()
+
+	orgID := uuid.New()
+	consumerID := uuid.New()
+
+	store := newMockPolicyStore(map[uuid.UUID]masking.MaskingPolicy{
+		consumerID: {
+			ConsumerID: consumerID,
+			Fields: []masking.FieldPolicy{
+				{Field: "email", Strategy: "synthetic", PIIType: "email"},
+			},
+		},
+	})
+
+	b := newTestBlock(t, Config{
+		MaskingEnabled:        true,
+		OrgID:                 orgID,
+		PolicyStore:           store,
+		PolicyRefreshInterval: 10 * time.Minute,
+	})
+
+	mw := b.Middleware()
+	upstream := &proxy.Response{
+		Data: map[string]interface{}{
+			"email": "real-user@company.com",
+		},
+		IsComplete: true,
+	}
+	p := mw(makeProxy(upstream, nil))
+
+	consumer := &domain.Consumer{ID: consumerID, OrganizationID: orgID, IsActive: true}
+	ctx := blockauth.SetConsumer(context.Background(), consumer)
+	req := &proxy.Request{Method: "GET", Path: "/api/users/1", Headers: map[string][]string{}}
+
+	resp, err := p(ctx, req)
+	require.NoError(t, err)
+	require.NotNil(t, resp)
+
+	data, _ := json.Marshal(resp.Data)
+	assert.NotContains(t, string(data), "real-user@company.com")
+	assert.Contains(t, string(data), "@example-masked.com")
 }
