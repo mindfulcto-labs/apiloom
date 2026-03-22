@@ -226,13 +226,15 @@ Plans:
   3. Intelligence results include suggested actions with a preview diff and an undo path
   4. User can execute a config change from the NL interface (e.g., "set rate limit 500/min for free tier on /products") and see it applied
   5. Query history and saved queries persist per user and are accessible from the Cmd+K palette
-  6. MCP server exposes 15 named tools consumable by Claude Code, Cursor, and Codex via the MCP protocol
-**Plans**: 3 plans
+  6. MCP server exposes 15+ named tools consumable by Claude Code, Cursor, and Codex via the MCP protocol
+**Plans**: 5 plans
 
 Plans:
-- [ ] v07-01-01-PLAN.md — Materialized views migration (026) + MatViewRefresher 30s ticker (ONT-11)
-- [ ] v07-01-02-PLAN.md — Traversal benchmarks at 50K nodes proving < 100ms (ONT-10)
-- [ ] v07-01-03-PLAN.md — ONT-03 timing integration test + control plane wiring (ONT-03, ONT-09)
+- [ ] v07-06-01-PLAN.md — NL API domain types + Go handler endpoints + TypeScript types (INT-01, NL-03, NL-04, NL-05)
+- [ ] v07-06-02-PLAN.md — Cmd+K command palette: entity search + NL queries + action preview modal (NL-01, NL-03, NL-04)
+- [ ] v07-06-03-PLAN.md — Chat panel upgrades: multi-turn threading, history, saved queries, suggested actions (INT-01, NL-02, NL-03, NL-04, NL-05)
+- [ ] v07-06-04-PLAN.md — MCP intelligence tools (impact-analysis, get-insights) + HTTP transport (NL-06)
+- [ ] v07-06-05-PLAN.md — Integration: intelligence page type migration + visual checkpoint (all NL requirements)
 
 ### Phase 17: Agent Identity & MCP Gateway
 **Goal**: AI agents are first-class ontology citizens with verified identity, scoped tool access, enforced token budgets, DLP-inspected payloads, and a full audit trail
@@ -248,12 +250,14 @@ Plans:
   7. X-Request-Depth header is tracked and requests exceeding max_call_depth are rejected
   8. Response content is inspected and sensitive data is masked before returning to the agent
   9. Full agent audit trail captures who authorized, what was checked, why it was allowed or denied, and the cost for every tool call
-**Plans**: 3 plans
+**Plans**: 5 plans
 
 Plans:
-- [ ] v07-01-01-PLAN.md — Materialized views migration (026) + MatViewRefresher 30s ticker (ONT-11)
-- [ ] v07-01-02-PLAN.md — Traversal benchmarks at 50K nodes proving < 100ms (ONT-10)
-- [ ] v07-01-03-PLAN.md — ONT-03 timing integration test + control plane wiring (ONT-03, ONT-09)
+- [ ] v07-07-01-PLAN.md — Agent domain extension (AutonomyLevel, MaxCallDepth, AllowedTools) [AGT-01]
+- [ ] v07-07-02-PLAN.md — DLP scanner (Presidio) and per-agent-per-tool rate limiter [AGT-05, AGT-06]
+- [ ] v07-07-03-PLAN.md — Decision-chain audit trail (DecisionChain, RecordToolCall) [AGT-09]
+- [ ] v07-07-04-PLAN.md — Full 10-step enforcement pipeline wiring in server.go [AGT-04 through AGT-09]
+- [ ] v07-07-05-PLAN.md — HTTP/SSE transport and gateway mount [AGT-02, AGT-03, AGT-07]
 
 ### Phase 18: A2A & Behavioral Governance
 **Goal**: Agent-to-agent communication is governed with per-pair rate limits, trust verification, recursive loop detection, pessimistic budget reservation, and behavioral profiles stored in the ontology
@@ -302,12 +306,15 @@ Plans:
   4. Golden path templates create a fully configured, secure API (route + auth block + rate limit block + ontology registration) in under 30 seconds
   5. Guardrail enforcement blocks deployment of any API configuration missing mandatory blocks (auth, rate limit)
   6. Continuous compliance checking validates runtime configuration against governance rules on an ongoing basis
-**Plans**: 3 plans
+**Plans**: 6 plans
 
 Plans:
-- [ ] v07-01-01-PLAN.md — Materialized views migration (026) + MatViewRefresher 30s ticker (ONT-11)
-- [ ] v07-01-02-PLAN.md — Traversal benchmarks at 50K nodes proving < 100ms (ONT-10)
-- [ ] v07-01-03-PLAN.md — ONT-03 timing integration test + control plane wiring (ONT-03, ONT-09)
+- [ ] v07-10-01-PLAN.md — Migrations (026-029) + domain type contracts (healing, golden, guardrail) (AO-04, AO-05, AO-06, AO-07, AO-08, AO-09)
+- [ ] v07-10-02-PLAN.md — Self-healing pipeline: state machine, auto-execution, escalation, learn step (AO-04, AO-05, AO-06)
+- [ ] v07-10-03-PLAN.md — Golden path applier: template store, atomic route+block creation (AO-07)
+- [ ] v07-10-04-PLAN.md — Guardrail engine + chi middleware: deployment-time enforcement (AO-08)
+- [ ] v07-10-05-PLAN.md — Compliance checker: continuous runtime scanning, delta violations (AO-09)
+- [ ] v07-10-06-PLAN.md — Control plane wiring: 8 REST endpoints, middleware registration, background runners (AO-04 through AO-09)
 
 ### Phase 21: Security Foundation
 **Goal**: Plugins run in a WASM sandbox with no host access, all requests and responses are DLP-scanned with under 50ms overhead, agents never receive raw secrets, and every mutation is recorded in a tamper-evident audit log
@@ -315,20 +322,21 @@ Plans:
 **Requirements**: SEC-01, SEC-02, SEC-03, SEC-04, SEC-05, SEC-06, SEC-07, SEC-08
 **Success Criteria** (what must be TRUE):
   1. WASM sandbox (Wasmtime) executes plugins in isolation with no access to host memory, filesystem, or unapproved network destinations
-  2. DLP/PII scanning pipeline (Presidio) detects PII in request and response payloads with under 50ms added latency
+  2. DLP/PII scanning pipeline detects PII in request and response payloads with under 50ms added latency
   3. Data masking engine supports per-consumer and per-field masking strategies (mask, redact, synthetic replacement)
   4. Credential vaulting ensures agents authenticate to the gateway and the gateway injects credentials to upstreams — agents never see raw secrets in logs or responses
   5. Gateway acts as credential broker: agent presents identity, gateway injects the scoped credential to the upstream call
   6. Immutable audit log uses SHA-256 hash chain (append-only, tamper-evident) for all mutations and policy decisions
   7. Before/after config diffs are captured and logged on every configuration mutation
   8. Audit log is exportable in JSON and CSV formats and integrates with SIEM systems
-**Plans**: 3 plans
+**Plans**: 5 plans
 
 Plans:
-- [ ] v07-01-01-PLAN.md — Materialized views migration (026) + MatViewRefresher 30s ticker (ONT-11)
-- [ ] v07-01-02-PLAN.md — Traversal benchmarks at 50K nodes proving < 100ms (ONT-10)
-- [ ] v07-01-03-PLAN.md — ONT-03 timing integration test + control plane wiring (ONT-03, ONT-09)
-
+- [ ] v07-11-02-PLAN.md — WASM sandbox (Wazero): CapabilitySet, Sandbox, HostFuncs, CGO_ENABLED=0 (SEC-01)
+- [ ] v07-11-03-PLAN.md — DLP masking policy engine: per-consumer per-field strategies, Postgres store, block integration (SEC-02, SEC-03)
+- [ ] v07-11-04-PLAN.md — Credential vault (AES-256-GCM) + CredentialBroker: four injection types (SEC-04, SEC-05)
+- [ ] v07-11-05-PLAN.md — Config diff interceptor: before/after diffs with secret redaction, chi middleware (SEC-06, SEC-07)
+- [ ] v07-11-06-PLAN.md — Audit export API: NDJSON + CSV streaming, chain verify endpoint, SIEM-compatible (SEC-08)
 ### Phase 22: Zero Trust Infrastructure
 **Goal**: All internal component communication uses mTLS, every control plane operation is authorized per-request, outbound payloads are scanned for exfiltration, and all secrets are encrypted at rest with per-org envelope encryption
 **Depends on**: Phase 21
@@ -338,12 +346,13 @@ Plans:
   2. Every control plane operation performs per-request authorization (not relying on session state) before executing
   3. Outbound exfiltration detection identifies API keys, tokens, and PII in outbound payloads and blocks or alerts
   4. All secrets are encrypted at rest using envelope encryption with per-org KMS keys
-**Plans**: 3 plans
+**Plans**: 4 plans
 
 Plans:
-- [ ] v07-01-01-PLAN.md — Materialized views migration (026) + MatViewRefresher 30s ticker (ONT-11)
-- [ ] v07-01-02-PLAN.md — Traversal benchmarks at 50K nodes proving < 100ms (ONT-10)
-- [ ] v07-01-03-PLAN.md — ONT-03 timing integration test + control plane wiring (ONT-03, ONT-09)
+- [ ] v07-12-01-PLAN.md — mTLS transport package + SPIFFE URI SAN validation scaffolding (SEC-09)
+- [ ] v07-12-02-PLAN.md — Per-request Authorizer interface, StubAuthorizer, OpenFGAAuthorizer, PerRequestAuthzMiddleware (SEC-10)
+- [ ] v07-12-03-PLAN.md — ExfiltrationBlock scanning outbound responses for secrets and PII (SEC-11)
+- [ ] v07-12-04-PLAN.md — Per-org KEK registry, SecretsStore, migrations 026+027 (SEC-12)
 
 ### Phase 23: Observability
 **Goal**: Operators have a New Relic-style observability suite: real-time traffic graphs, distributed traces, unified log-trace-metric correlation, alert thresholds, latency heatmaps, streaming metrics, AI-specific dashboards, custom widgets, and auto-generated service maps
@@ -385,11 +394,11 @@ Plans:
 | 13. Ontology API & Visualization | v0.7.0 | 0/TBD | Not started | - |
 | 14. Graph RAG Core | v0.7.0 | 0/TBD | Not started | - |
 | 15. Intelligence Features | v0.7.0 | 0/TBD | Not started | - |
-| 16. NL Interface | v0.7.0 | 0/TBD | Not started | - |
+| 16. NL Interface | v0.7.0 | 0/5 | Planned | - |
 | 17. Agent Identity & MCP Gateway | v0.7.0 | 0/TBD | Not started | - |
 | 18. A2A & Behavioral Governance | v0.7.0 | 0/TBD | Not started | - |
 | 19. Self-Healing Core | v0.7.0 | 0/TBD | Not started | - |
-| 20. Autonomous Operations | v0.7.0 | 0/TBD | Not started | - |
-| 21. Security Foundation | v0.7.0 | 0/TBD | Not started | - |
-| 22. Zero Trust Infrastructure | v0.7.0 | 0/TBD | Not started | - |
+| 20. Autonomous Operations | v0.7.0 | 0/6 | In progress | - |
+| 21. Security Foundation | v0.7.0 | 0/5 | Planned | - |
+| 22. Zero Trust Infrastructure | v0.7.0 | 0/4 | Planned | - |
 | 23. Observability | v0.7.0 | 0/TBD | Not started | - |
