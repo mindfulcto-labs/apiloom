@@ -99,6 +99,19 @@
 - [ ] **SEC-11**: Outbound exfiltration detection identifies API keys, tokens, PII in outbound payloads
 - [ ] **SEC-12**: All secrets encrypted at rest with envelope encryption (per-org KMS keys)
 
+### Observability (New Relic-style)
+
+- [ ] **OBS-01**: User can view real-time interactive traffic graphs with drill-down by route, consumer, method, status code
+- [ ] **OBS-02**: User can view distributed tracing visualization with flame charts and span waterfall for any request
+- [ ] **OBS-03**: User can correlate logs, traces, and metrics for a single request in one unified view
+- [ ] **OBS-04**: User can set threshold alerts on any metric (latency, error rate, volume, cost) with configurable conditions
+- [ ] **OBS-05**: User can view latency heatmaps (time x endpoint, color-coded by percentile)
+- [ ] **OBS-06**: User can drill down from dashboard metric to specific requests to individual trace to log entries
+- [ ] **OBS-07**: User can view real-time streaming metrics (SSE-powered, sub-second updates)
+- [ ] **OBS-08**: User can view AI-specific observability (token usage per model, cost per provider, latency, budget burn rate)
+- [ ] **OBS-09**: User can create custom dashboards with configurable metric widgets
+- [ ] **OBS-10**: User can view auto-generated service map showing health, latency, and throughput per edge
+
 ## v0.8.0 Requirements (Deferred)
 
 ### API Lifecycle
@@ -149,85 +162,95 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| ONT-01 | Phase 1: Ontology Core | Pending |
-| ONT-02 | Phase 1: Ontology Core | Pending |
-| ONT-03 | Phase 1: Ontology Core | Pending |
-| ONT-09 | Phase 1: Ontology Core | Pending |
-| ONT-10 | Phase 1: Ontology Core | Pending |
-| ONT-11 | Phase 1: Ontology Core | Pending |
-| ONT-04 | Phase 2: Traffic Population | Pending |
-| ONT-05 | Phase 2: Traffic Population | Pending |
-| ONT-06 | Phase 2: Traffic Population | Pending |
-| ONT-07 | Phase 2: Traffic Population | Pending |
-| ONT-08 | Phase 2: Traffic Population | Pending |
-| ONT-12 | Phase 3: Ontology API & Viz | Pending |
-| VIZ-01 | Phase 3: Ontology API & Viz | Pending |
-| VIZ-02 | Phase 3: Ontology API & Viz | Pending |
-| VIZ-03 | Phase 3: Ontology API & Viz | Pending |
-| VIZ-04 | Phase 3: Ontology API & Viz | Pending |
-| VIZ-05 | Phase 3: Ontology API & Viz | Pending |
-| INT-02 | Phase 4: Graph RAG Core | Pending |
-| INT-03 | Phase 4: Graph RAG Core | Pending |
-| INT-04 | Phase 4: Graph RAG Core | Pending |
-| INT-11 | Phase 4: Graph RAG Core | Pending |
-| INT-05 | Phase 5: Intelligence Features | Pending |
-| INT-06 | Phase 5: Intelligence Features | Pending |
-| INT-07 | Phase 5: Intelligence Features | Pending |
-| INT-08 | Phase 5: Intelligence Features | Pending |
-| INT-09 | Phase 5: Intelligence Features | Pending |
-| INT-10 | Phase 5: Intelligence Features | Pending |
-| INT-12 | Phase 5: Intelligence Features | Pending |
-| INT-01 | Phase 6: NL Interface | Pending |
-| NL-01 | Phase 6: NL Interface | Pending |
-| NL-02 | Phase 6: NL Interface | Pending |
-| NL-03 | Phase 6: NL Interface | Pending |
-| NL-04 | Phase 6: NL Interface | Pending |
-| NL-05 | Phase 6: NL Interface | Pending |
-| NL-06 | Phase 6: NL Interface | Pending |
-| AGT-01 | Phase 7: MCP Gateway | Pending |
-| AGT-02 | Phase 7: MCP Gateway | Pending |
-| AGT-03 | Phase 7: MCP Gateway | Pending |
-| AGT-04 | Phase 7: MCP Gateway | Pending |
-| AGT-05 | Phase 7: MCP Gateway | Pending |
-| AGT-06 | Phase 7: MCP Gateway | Pending |
-| AGT-07 | Phase 7: MCP Gateway | Pending |
-| AGT-08 | Phase 7: MCP Gateway | Pending |
-| AGT-09 | Phase 7: MCP Gateway | Pending |
-| AGT-10 | Phase 8: A2A & Governance | Pending |
-| AGT-11 | Phase 8: A2A & Governance | Pending |
-| AGT-12 | Phase 8: A2A & Governance | Pending |
-| AGT-13 | Phase 8: A2A & Governance | Pending |
-| AGT-14 | Phase 8: A2A & Governance | Pending |
-| AGT-15 | Phase 8: A2A & Governance | Pending |
-| AGT-16 | Phase 8: A2A & Governance | Pending |
-| AO-01 | Phase 9: Self-Healing Core | Pending |
-| AO-02 | Phase 9: Self-Healing Core | Pending |
-| AO-03 | Phase 9: Self-Healing Core | Pending |
-| AO-10 | Phase 9: Self-Healing Core | Pending |
-| AO-04 | Phase 10: Autonomous Ops | Pending |
-| AO-05 | Phase 10: Autonomous Ops | Pending |
-| AO-06 | Phase 10: Autonomous Ops | Pending |
-| AO-07 | Phase 10: Autonomous Ops | Pending |
-| AO-08 | Phase 10: Autonomous Ops | Pending |
-| AO-09 | Phase 10: Autonomous Ops | Pending |
-| SEC-01 | Phase 11: Security Foundation | Pending |
-| SEC-02 | Phase 11: Security Foundation | Pending |
-| SEC-03 | Phase 11: Security Foundation | Pending |
-| SEC-04 | Phase 11: Security Foundation | Pending |
-| SEC-05 | Phase 11: Security Foundation | Pending |
-| SEC-06 | Phase 11: Security Foundation | Pending |
-| SEC-07 | Phase 11: Security Foundation | Pending |
-| SEC-08 | Phase 11: Security Foundation | Pending |
-| SEC-09 | Phase 12: Zero Trust Infra | Pending |
-| SEC-10 | Phase 12: Zero Trust Infra | Pending |
-| SEC-11 | Phase 12: Zero Trust Infra | Pending |
-| SEC-12 | Phase 12: Zero Trust Infra | Pending |
+| ONT-01 | Phase 11: Ontology Core | Pending |
+| ONT-02 | Phase 11: Ontology Core | Pending |
+| ONT-03 | Phase 11: Ontology Core | Pending |
+| ONT-09 | Phase 11: Ontology Core | Pending |
+| ONT-10 | Phase 11: Ontology Core | Pending |
+| ONT-11 | Phase 11: Ontology Core | Pending |
+| ONT-04 | Phase 12: Traffic-Based Population | Pending |
+| ONT-05 | Phase 12: Traffic-Based Population | Pending |
+| ONT-06 | Phase 12: Traffic-Based Population | Pending |
+| ONT-07 | Phase 12: Traffic-Based Population | Pending |
+| ONT-08 | Phase 12: Traffic-Based Population | Pending |
+| ONT-12 | Phase 13: Ontology API & Visualization | Pending |
+| VIZ-01 | Phase 13: Ontology API & Visualization | Pending |
+| VIZ-02 | Phase 13: Ontology API & Visualization | Pending |
+| VIZ-03 | Phase 13: Ontology API & Visualization | Pending |
+| VIZ-04 | Phase 13: Ontology API & Visualization | Pending |
+| VIZ-05 | Phase 13: Ontology API & Visualization | Pending |
+| INT-02 | Phase 14: Graph RAG Core | Pending |
+| INT-03 | Phase 14: Graph RAG Core | Pending |
+| INT-04 | Phase 14: Graph RAG Core | Pending |
+| INT-11 | Phase 14: Graph RAG Core | Pending |
+| INT-05 | Phase 15: Intelligence Features | Pending |
+| INT-06 | Phase 15: Intelligence Features | Pending |
+| INT-07 | Phase 15: Intelligence Features | Pending |
+| INT-08 | Phase 15: Intelligence Features | Pending |
+| INT-09 | Phase 15: Intelligence Features | Pending |
+| INT-10 | Phase 15: Intelligence Features | Pending |
+| INT-12 | Phase 15: Intelligence Features | Pending |
+| INT-01 | Phase 16: NL Interface | Pending |
+| NL-01 | Phase 16: NL Interface | Pending |
+| NL-02 | Phase 16: NL Interface | Pending |
+| NL-03 | Phase 16: NL Interface | Pending |
+| NL-04 | Phase 16: NL Interface | Pending |
+| NL-05 | Phase 16: NL Interface | Pending |
+| NL-06 | Phase 16: NL Interface | Pending |
+| AGT-01 | Phase 17: Agent Identity & MCP Gateway | Pending |
+| AGT-02 | Phase 17: Agent Identity & MCP Gateway | Pending |
+| AGT-03 | Phase 17: Agent Identity & MCP Gateway | Pending |
+| AGT-04 | Phase 17: Agent Identity & MCP Gateway | Pending |
+| AGT-05 | Phase 17: Agent Identity & MCP Gateway | Pending |
+| AGT-06 | Phase 17: Agent Identity & MCP Gateway | Pending |
+| AGT-07 | Phase 17: Agent Identity & MCP Gateway | Pending |
+| AGT-08 | Phase 17: Agent Identity & MCP Gateway | Pending |
+| AGT-09 | Phase 17: Agent Identity & MCP Gateway | Pending |
+| AGT-10 | Phase 18: A2A & Behavioral Governance | Pending |
+| AGT-11 | Phase 18: A2A & Behavioral Governance | Pending |
+| AGT-12 | Phase 18: A2A & Behavioral Governance | Pending |
+| AGT-13 | Phase 18: A2A & Behavioral Governance | Pending |
+| AGT-14 | Phase 18: A2A & Behavioral Governance | Pending |
+| AGT-15 | Phase 18: A2A & Behavioral Governance | Pending |
+| AGT-16 | Phase 18: A2A & Behavioral Governance | Pending |
+| AO-01 | Phase 19: Self-Healing Core | Pending |
+| AO-02 | Phase 19: Self-Healing Core | Pending |
+| AO-03 | Phase 19: Self-Healing Core | Pending |
+| AO-10 | Phase 19: Self-Healing Core | Pending |
+| AO-04 | Phase 20: Autonomous Operations | Pending |
+| AO-05 | Phase 20: Autonomous Operations | Pending |
+| AO-06 | Phase 20: Autonomous Operations | Pending |
+| AO-07 | Phase 20: Autonomous Operations | Pending |
+| AO-08 | Phase 20: Autonomous Operations | Pending |
+| AO-09 | Phase 20: Autonomous Operations | Pending |
+| SEC-01 | Phase 21: Security Foundation | Pending |
+| SEC-02 | Phase 21: Security Foundation | Pending |
+| SEC-03 | Phase 21: Security Foundation | Pending |
+| SEC-04 | Phase 21: Security Foundation | Pending |
+| SEC-05 | Phase 21: Security Foundation | Pending |
+| SEC-06 | Phase 21: Security Foundation | Pending |
+| SEC-07 | Phase 21: Security Foundation | Pending |
+| SEC-08 | Phase 21: Security Foundation | Pending |
+| SEC-09 | Phase 22: Zero Trust Infrastructure | Pending |
+| SEC-10 | Phase 22: Zero Trust Infrastructure | Pending |
+| SEC-11 | Phase 22: Zero Trust Infrastructure | Pending |
+| SEC-12 | Phase 22: Zero Trust Infrastructure | Pending |
+| OBS-01 | Phase 23: Observability | Pending |
+| OBS-02 | Phase 23: Observability | Pending |
+| OBS-03 | Phase 23: Observability | Pending |
+| OBS-04 | Phase 23: Observability | Pending |
+| OBS-05 | Phase 23: Observability | Pending |
+| OBS-06 | Phase 23: Observability | Pending |
+| OBS-07 | Phase 23: Observability | Pending |
+| OBS-08 | Phase 23: Observability | Pending |
+| OBS-09 | Phase 23: Observability | Pending |
+| OBS-10 | Phase 23: Observability | Pending |
 
 **Coverage:**
-- v0.7.0 requirements: 65 total
-- Mapped to phases: 65
+- v0.7.0 requirements: 75 total
+- Mapped to phases: 75
 - Unmapped: 0
 
 ---
 *Requirements defined: 2026-03-22*
-*Last updated: 2026-03-22 after milestone v0.7.0 definition*
+*Last updated: 2026-03-22 after v0.7.0 roadmap created (phases renumbered 11–23)*
