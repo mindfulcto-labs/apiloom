@@ -16,7 +16,7 @@
 - [x] **ONT-07**: Platform discovers relationship observations (source-destination, call count, latency) from traffic
 - [x] **ONT-08**: Confidence scores on traffic-inferred edges decay over time without reinforcing observations
 - [x] **ONT-09**: GraphStore interface abstracts AGE queries (escape hatch for future graph DB migration)
-- [ ] **ONT-10**: 3-hop graph traversals complete in under 100ms at 50K nodes
+- [x] **ONT-10**: 3-hop graph traversals complete in under 100ms at 50K nodes
 - [x] **ONT-11**: Materialized views refresh every 30 seconds for top 10 common queries
 - [ ] **ONT-12**: REST API exposes ontology queries (graph traversal, search, filter by type/confidence)
 
@@ -250,7 +250,7 @@
 | ONT-02 | Phase 11: Ontology Core | Pending |
 | ONT-03 | Phase 11: Ontology Core | Complete |
 | ONT-09 | Phase 11: Ontology Core | Complete |
-| ONT-10 | Phase 11: Ontology Core | Pending |
+| ONT-10 | Phase 11: Ontology Core | Complete |
 | ONT-11 | Phase 11: Ontology Core | Complete |
 | ONT-04 | Phase 12: Traffic-Based Population | Complete |
 | ONT-05 | Phase 12: Traffic-Based Population | Complete |

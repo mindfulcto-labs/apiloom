@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 status: planning
-stopped_at: Completed v07-12-04-PLAN.md (SEC-12 Envelope Encryption at Rest)
-last_updated: "2026-03-22T22:41:00.000Z"
-last_activity: 2026-03-22 — Phase v07-12 (Zero-Trust Infra) all 4 plans complete
+stopped_at: Completed v07-01-02-PLAN.md (Traversal Benchmarks at 50K Nodes)
+last_updated: "2026-03-22T23:11:11.573Z"
+last_activity: 2026-03-22 — v0.7.0 roadmap created (Phases 11–23)
 progress:
-  total_phases: 23
+  total_phases: 24
   completed_phases: 7
   total_plans: 32
-  completed_plans: 35
+  completed_plans: 31
   percent: 0
 ---
 
@@ -93,6 +93,8 @@ Progress: [░░░░░░░░░░] 0% (0/13 v0.7.0 phases complete)
 - [Phase v07-12-04]: Per-org KEK derived randomly (not HKDF) — each org gets truly independent key material
 - [Phase v07-12-04]: Nullable JSONB columns for encrypted blobs allow gradual migration of existing plaintext secrets
 - [Phase v07-12-04]: Migration numbers 030/031 used (026/027 already taken by materialized views and masking migrations)
+- [Phase v07-01-ontology-core]: AGE Cypher requires connection-level session setup — acquire conn, exec LOAD+SET, query on same conn
+- [Phase v07-01-ontology-core]: AGE v1.5 ALL() predicate unsupported — confidence filtering moved to Go post-query
 
 ### Pending Todos
 
@@ -106,6 +108,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-22T22:41:00.000Z
-Stopped at: Completed v07-12-04-PLAN.md (SEC-12 Envelope Encryption at Rest) — Phase v07-12 all 4 plans complete
+Last session: 2026-03-22T23:11:11.571Z
+Stopped at: Completed v07-01-02-PLAN.md (Traversal Benchmarks at 50K Nodes)
 Resume file: None
