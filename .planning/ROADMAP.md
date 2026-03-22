@@ -7,7 +7,7 @@
 ### Phase 1: Frontend Foundation
 **Goal:** SPA nav, wire ALL pages to real API, empty states, sandbox data seeding.
 **Requirements:** [FF-01, FF-02, FF-03, FF-04, FF-05]
-**Plans:** 2 plans
+**Plans:** 4/4 plans complete
 
 Plans:
 - [ ] v06-01-01-PLAN.md — Wire all pages to real API, remove mock data, add empty states
