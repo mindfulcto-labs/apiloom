@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
-current_plan: 1 of 3 (complete)
-status: unknown
-stopped_at: Completed v05-04-02-PLAN.md
-last_updated: "2026-03-22T12:29:44.054Z"
+current_plan: 2 of 3
+status: in-progress
+stopped_at: Completed v05-05-01-PLAN.md
+last_updated: "2026-03-22T12:31:43.814Z"
 progress:
   total_phases: 5
   completed_phases: 5
   total_plans: 20
   completed_plans: 20
-  percent: 93
+  percent: 95
 ---
 
 # Project State — FlexGateway
@@ -29,7 +29,7 @@ v0.5.0 — Ecosystem & Compliance (FINAL)
 v05-04-marketplace — API Marketplace
 
 **Current Plan:** 1 of 3 (complete)
-**Progress:** [█████████░] 93%
+**Progress:** [██████████] 95%
 
 ## Decisions
 - SystemProber interface decouples SOC 2 controls from live infrastructure for testability
@@ -47,9 +47,11 @@ v05-04-marketplace — API Marketplace
 - [Phase v05-04]: Marketplace domain in separate package; partner status transitions enforced at domain level
 - [Phase v05-01]: Static provider for security status; SecurityStatusProvider interface keeps checks lightweight
 - [Phase v05-04]: Sandbox uses SandboxExecutor injection for testability; plugin status transitions mirror listing lifecycle
+- [Phase v05-05]: In-memory ClusterManager; ConfigSyncer parallel push via errgroup; A2A per-pair token bucket rate limiting
+- [Phase v05-02]: MultiEvaluator merges SOC2+GDPR into single report; in-memory TTL cache for evaluation results; ControlStatus JSON marshaling in compliance package
 
 ## Last Session
-- **Stopped at:** Completed v05-04-02-PLAN.md
+- **Stopped at:** Completed v05-02-03-PLAN.md
 - **Timestamp:** 2026-03-22T12:20:48Z
 
 ## Performance Metrics
@@ -65,6 +67,8 @@ v05-04-marketplace — API Marketplace
 | v05-04 | 01 | 9min | 2 | 13 |
 | Phase v05-01 P03 | 2min | 1 tasks | 5 files |
 | Phase v05-04 P02 | 4min | 1 tasks | 6 files |
+| Phase v05-05 P01 | 5min | 2 tasks | 6 files |
+| Phase v05-02 P03 | 5min | 2 tasks | 8 files |
 
 ## Blockers
 None

@@ -20,7 +20,7 @@ Plans:
 ### Phase 2: Compliance Framework
 **Goal:** SOC 2, GDPR, compliance dashboard, encryption at rest.
 **Requirements:** COM-2.1 through COM-2.5
-**Plans:** 3 plans
+**Plans:** 4/4 plans complete
 
 Plans:
 - [ ] v05-02-01-PLAN.md — SOC 2 controls + envelope encryption
