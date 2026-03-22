@@ -1,4 +1,4 @@
--- 027_create_vault_secrets.up.sql
+-- 029_create_vault_secrets.up.sql
 -- Credential vault: stores AES-256-GCM encrypted secrets per org.
 -- The plaintext is never stored; only ciphertext and the per-encryption nonce are persisted.
 
