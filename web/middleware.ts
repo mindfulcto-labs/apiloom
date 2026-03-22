@@ -11,7 +11,7 @@ import { withAuth } from "@/lib/auth/middleware"
  * Replace with Zitadel OIDC in production. See DS-2.3.
  */
 
-const PUBLIC_PATHS = ["/login", "/api/auth"]
+const PUBLIC_PATHS = ["/login", "/api/auth", "/api/proxy", "/docs"]
 
 function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.some((path) => pathname.startsWith(path))
