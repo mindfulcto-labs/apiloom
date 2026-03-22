@@ -10,10 +10,10 @@ v0.4.0 — Intelligence & Agents
 
 ## Current Phase
 Phase 1: Ontology Knowledge Graph (Executing)
-Current Plan: 2 of 3
+Current Plan: 3 of 3
 
 ## Progress
-[==========....................] Plan 1/3 complete
+[====================..........] Plan 2/3 complete
 
 ## Completed Milestones
 - v0.1.0 — Gateway Core (8 phases, 32 plans)
@@ -29,10 +29,13 @@ Current Plan: 2 of 3
 - [v04-01-ontology-01] NodeType/EdgeType as string types for AGE cypher readability
 - [v04-01-ontology-01] GraphStore composed from 3 sub-interfaces (Reader/Writer/Analyzer)
 - [v04-01-ontology-01] Property indexes on entity_id + org_id for all 13 vertex labels
+- [v04-01-ontology-02] AGE cypher queries built via fmt.Sprintf with validated UUIDs (safe, AGE has limited parameterization)
+- [v04-01-ontology-02] agtype parsed by stripping ::vertex/::edge suffix then JSON unmarshaling
+- [v04-01-ontology-02] Edge properties store source_id/target_id/edge_id as domain UUIDs for round-trip fidelity
 
 ## Last Session
-- **Stopped at:** Completed v04-01-ontology-01-PLAN.md
-- **Timestamp:** 2026-03-22T10:08:39Z
+- **Stopped at:** Completed v04-01-ontology-02-PLAN.md
+- **Timestamp:** 2026-03-22T10:17:18Z
 
 ## Blockers
 None
