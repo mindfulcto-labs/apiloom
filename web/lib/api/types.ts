@@ -291,6 +291,47 @@ export interface ClientWebhookDelivery {
   created_at: string
 }
 
+// --- Billing ---
+
+export interface BillingPlan {
+  id: string
+  name: string
+  slug: string
+  tier: string
+  price_monthly: number
+  request_limit: number
+  rate_limit_rps: number
+  features: Record<string, string>
+}
+
+export interface BillingSubscription {
+  id: string
+  plan: BillingPlan
+  status: string
+  current_period_start: string
+  current_period_end: string
+  stripe_customer_id: string
+}
+
+export interface BillingUsage {
+  current_usage: number
+  plan_limit: number
+  daily_breakdown: { date: string; requests: number; errors: number }[]
+  forecast: {
+    estimated_total: number
+    days_remaining: number
+    daily_rate: number
+    will_exceed_limit: boolean
+  }
+}
+
+export interface BudgetAlert {
+  id: string
+  threshold: number
+  notified_at: string | null
+  period_start: string
+}
+
 // --- Organization ---
 
 export interface Organization {
