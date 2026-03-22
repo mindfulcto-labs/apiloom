@@ -25,7 +25,7 @@ import {
  * Replace with Zitadel OIDC in production. See DS-2.3.
  */
 
-const PUBLIC_PATHS = ["/login", "/api/auth", "/api/proxy", "/docs"]
+const PUBLIC_PATHS = ["/", "/login", "/api/auth", "/api/proxy", "/docs"]
 
 const MUTATION_METHODS = new Set(["POST", "PUT", "DELETE", "PATCH"])
 
@@ -64,16 +64,6 @@ export function middleware(request: NextRequest) {
 
   if (isPublicPath(pathname)) {
     response = NextResponse.next()
-  } else if (pathname === "/") {
-    // Authenticated users on "/" get role-based redirect
-    const { authenticated, session } = withAuth(request)
-    if (authenticated && session?.user?.role) {
-      const landing = getLandingPage(session.user.role)
-      response = NextResponse.redirect(new URL(landing, request.url))
-    } else {
-      // Unauthenticated on "/" -> login
-      response = NextResponse.redirect(new URL("/login", request.url))
-    }
   } else if (isProtectedGroup(pathname)) {
     // Check auth for protected routes
     const { authenticated } = withAuth(request)
