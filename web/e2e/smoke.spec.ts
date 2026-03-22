@@ -4,7 +4,7 @@ test.describe("Smoke Tests", () => {
   test("docs page loads", async ({ page }) => {
     await page.goto("/docs");
     await expect(page.locator("h1")).toBeVisible();
-    await expect(page).toHaveTitle(/FlexGateway|Docs|Documentation/i);
+    await expect(page).toHaveTitle(/Apiloom|Docs|Documentation/i);
   });
 
   test("login page loads", async ({ page }) => {

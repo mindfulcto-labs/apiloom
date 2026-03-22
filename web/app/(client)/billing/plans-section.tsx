@@ -110,7 +110,7 @@ export function PlansSection({ plans, subscription }: PlansSectionProps) {
                   </Badge>
                 ) : isEnterprise ? (
                   <a
-                    href="mailto:sales@flexgateway.io"
+                    href="mailto:sales@apiloom.io"
                     className="inline-flex w-full items-center justify-center rounded-md border border-border bg-background px-4 py-2 text-sm font-medium text-foreground hover:bg-muted transition-colors"
                   >
                     Contact Sales

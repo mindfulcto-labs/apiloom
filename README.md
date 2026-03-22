@@ -1,17 +1,17 @@
-# FlexGateway
+# Apiloom
 
 The unified API management platform. One place to manage, monitor, and govern your entire API ecosystem.
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![Go](https://img.shields.io/badge/Go-1.25+-00ADD8.svg)](https://go.dev)
 
-## What is FlexGateway?
+## What is Apiloom?
 
-FlexGateway is an open-source API intelligence platform that replaces 6 disconnected tools with 1. Built in Go on the [Lura framework](https://luraproject.org/) with PostgreSQL, it combines API gateway, developer portal, AI proxy, and management console into a single, connected platform.
+Apiloom is an open-source API intelligence platform that replaces 6 disconnected tools with 1. Built in Go on the [Lura framework](https://luraproject.org/) with PostgreSQL, it combines API gateway, developer portal, AI proxy, and management console into a single, connected platform.
 
-### Why FlexGateway?
+### Why Apiloom?
 
-Platform engineers manage their API ecosystem across 6-7 disconnected tools — gateway, portal, monitoring, docs, billing, SDK generation. When something breaks at scale, nobody can tell you why. FlexGateway fixes this.
+Platform engineers manage their API ecosystem across 6-7 disconnected tools — gateway, portal, monitoring, docs, billing, SDK generation. When something breaks at scale, nobody can tell you why. Apiloom fixes this.
 
 **One platform for three ecosystems:**
 - **Internal teams** — manage APIs, monitor traffic, troubleshoot issues, govern AI agents
@@ -56,7 +56,7 @@ fgctl apply -f routes.yaml
 ### Helm (Kubernetes)
 
 ```bash
-helm install flexgateway charts/flexgateway \
+helm install apiloom charts/apiloom \
   --set postgresql.auth.password=your-password
 ```
 
@@ -95,7 +95,7 @@ internal/controlplane/ — REST API handlers, stores
 internal/observability/ — OTel, Prometheus, structured logging
 internal/plugin/     — Plugin SDK host, gRPC adapter, lifecycle
 pkg/flex/            — Public plugin SDK
-charts/flexgateway/  — Helm chart
+charts/apiloom/  — Helm chart
 ```
 
 ## Roadmap

@@ -331,7 +331,7 @@ async function seedAPIKeys(): Promise<SeedResult> {
 // ---------------------------------------------------------------------------
 
 async function main() {
-  console.log("=== FlexGateway Demo Data Seeder ===")
+  console.log("=== Apiloom Demo Data Seeder ===")
   console.log(`Control Plane: ${BASE_URL}`)
   console.log(`Organization:  ${ORG_ID}`)
   console.log()

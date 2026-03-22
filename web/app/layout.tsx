@@ -17,8 +17,8 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "FlexGateway Portal",
-  description: "Unified control plane for FlexGateway API intelligence platform",
+  title: "Apiloom Portal",
+  description: "Unified control plane for Apiloom API intelligence platform",
 };
 
 export default function RootLayout({

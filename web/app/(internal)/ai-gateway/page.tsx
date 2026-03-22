@@ -360,7 +360,7 @@ export default function AIGatewayPage() {
                 Set up budgets to control AI token spend.
               </p>
               <a
-                href="https://docs.flexgateway.io/ai/budgets"
+                href="https://docs.apiloom.io/ai/budgets"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="mt-4 inline-flex items-center gap-1 text-sm text-primary hover:underline"

@@ -53,8 +53,8 @@ export interface GatewaySettings {
 
 const DEFAULT_SETTINGS: GatewaySettings = {
   general: {
-    gateway_name: "FlexGateway Production",
-    gateway_url: "https://api.flexgateway.io",
+    gateway_name: "Apiloom Production",
+    gateway_url: "https://api.apiloom.io",
     environment: "production",
     log_level: "info",
     request_timeout_ms: 30000,
@@ -64,7 +64,7 @@ const DEFAULT_SETTINGS: GatewaySettings = {
   },
   security: {
     cors_enabled: true,
-    cors_allowed_origins: ["https://app.flexgateway.io", "https://docs.flexgateway.io"],
+    cors_allowed_origins: ["https://app.apiloom.io", "https://docs.apiloom.io"],
     cors_allowed_methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     rate_limit_enabled: true,
     rate_limit_requests_per_minute: 1000,
@@ -77,7 +77,7 @@ const DEFAULT_SETTINGS: GatewaySettings = {
   },
   notifications: {
     email_alerts_enabled: true,
-    alert_email: "ops@flexgateway.io",
+    alert_email: "ops@apiloom.io",
     webhook_url: "",
     alert_on_error_rate: true,
     error_rate_threshold: 5,

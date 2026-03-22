@@ -39,9 +39,9 @@ const DEFAULT_PLUGINS: Plugin[] = [
     priority: 1,
     config: {
       jwt: {
-        issuer: "https://auth.flexgateway.io",
-        audience: "flexgateway",
-        jwks_url: "https://auth.flexgateway.io/.well-known/jwks.json",
+        issuer: "https://auth.apiloom.io",
+        audience: "apiloom",
+        jwks_url: "https://auth.apiloom.io/.well-known/jwks.json",
         jwks_cache_ttl: "1h",
       },
       api_key: {
@@ -112,7 +112,7 @@ const DEFAULT_PLUGINS: Plugin[] = [
         path_rewrite: {},
       },
       response: {
-        add_headers: { "X-Powered-By": "FlexGateway" },
+        add_headers: { "X-Powered-By": "Apiloom" },
         remove_headers: ["Server"],
       },
     },

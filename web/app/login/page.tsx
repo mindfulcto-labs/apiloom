@@ -43,9 +43,9 @@ function LoginForm() {
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-primary text-primary-foreground font-bold text-lg">
-            FG
+            AL
           </div>
-          <CardTitle className="text-xl">FlexGateway Portal</CardTitle>
+          <CardTitle className="text-xl">Apiloom Portal</CardTitle>
           <CardDescription>
             Development login -- select a mock user
           </CardDescription>

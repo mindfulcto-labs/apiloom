@@ -67,7 +67,7 @@ export function FirstRunWizard() {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Rocket className="h-5 w-5 text-primary" />
-            Welcome to FlexGateway
+            Welcome to Apiloom
           </DialogTitle>
           <DialogDescription>
             Get started in three steps. You can always come back to this later.

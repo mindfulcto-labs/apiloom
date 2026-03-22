@@ -9,7 +9,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     <RootProvider>
       <DocsLayout
         tree={source.pageTree}
-        nav={{ title: "FlexGateway" }}
+        nav={{ title: "Apiloom" }}
       >
         {children}
       </DocsLayout>

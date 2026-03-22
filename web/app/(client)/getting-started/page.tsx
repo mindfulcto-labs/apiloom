@@ -69,14 +69,14 @@ type Language = "curl" | "python" | "go" | "javascript"
 
 const CODE_EXAMPLES: Record<Language, string> = {
   curl: `curl -X GET \\
-  https://api.flexgateway.io/v1/your-endpoint \\
+  https://api.apiloom.io/v1/your-endpoint \\
   -H "Authorization: Bearer YOUR_API_KEY" \\
   -H "Content-Type: application/json"`,
 
   python: `import requests
 
 response = requests.get(
-    "https://api.flexgateway.io/v1/your-endpoint",
+    "https://api.apiloom.io/v1/your-endpoint",
     headers={
         "Authorization": "Bearer YOUR_API_KEY",
         "Content-Type": "application/json",
@@ -96,7 +96,7 @@ import (
 
 func main() {
     req, _ := http.NewRequest("GET",
-        "https://api.flexgateway.io/v1/your-endpoint", nil)
+        "https://api.apiloom.io/v1/your-endpoint", nil)
     req.Header.Set("Authorization", "Bearer YOUR_API_KEY")
     req.Header.Set("Content-Type", "application/json")
 
@@ -111,7 +111,7 @@ func main() {
 }`,
 
   javascript: `const response = await fetch(
-  "https://api.flexgateway.io/v1/your-endpoint",
+  "https://api.apiloom.io/v1/your-endpoint",
   {
     method: "GET",
     headers: {
@@ -147,7 +147,7 @@ export default function GettingStartedPage() {
           Getting Started
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Start using FlexGateway APIs in minutes
+          Start using Apiloom APIs in minutes
         </p>
       </div>
 
@@ -174,7 +174,7 @@ export default function GettingStartedPage() {
                 <pre className="rounded-lg bg-muted/10 border border-border p-4 overflow-x-auto">
                   <code className="text-xs font-mono text-foreground">
 {`curl -H "Authorization: Bearer YOUR_API_KEY" \\
-  https://api.flexgateway.io/v1/your-endpoint`}
+  https://api.apiloom.io/v1/your-endpoint`}
                   </code>
                 </pre>
               )}

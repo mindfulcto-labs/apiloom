@@ -86,11 +86,11 @@ function SidebarLogo({ collapsed }: { collapsed: boolean }) {
     <div className="flex h-14 items-center border-b border-border px-4">
       <Link href="/dashboard" className="flex items-center gap-2">
         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground font-bold text-sm">
-          FG
+          AL
         </div>
         {!collapsed && (
           <span className="font-heading text-base font-semibold text-foreground">
-            FlexGateway
+            Apiloom
           </span>
         )}
       </Link>
