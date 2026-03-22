@@ -31,16 +31,16 @@
 ### Intelligence Layer
 
 - [ ] **INT-01**: User can ask natural language questions via Cmd+K or chat panel and receive structured answers
-- [ ] **INT-02**: NL query parser classifies intent as graph query, metric query, or hybrid
-- [ ] **INT-03**: Deterministic Cypher generation handles 80%+ of structured queries without LLM
-- [ ] **INT-04**: Graph RAG synthesizes answers for ambiguous queries using LLM grounded in ontology + metrics
+- [x] **INT-02**: NL query parser classifies intent as graph query, metric query, or hybrid
+- [x] **INT-03**: Deterministic Cypher generation handles 80%+ of structured queries without LLM
+- [x] **INT-04**: Graph RAG synthesizes answers for ambiguous queries using LLM grounded in ontology + metrics
 - [ ] **INT-05**: Impact analysis answers "what breaks if I deprecate X?" with affected consumers, services, and revenue impact
 - [ ] **INT-06**: Root cause analysis answers "why is X slow?" by traversing dependency graph with causal chain construction
 - [ ] **INT-07**: Cost attribution answers "what does API X cost per request?" by aggregating AI token costs through the graph
 - [ ] **INT-08**: Anomaly detection computes statistical baselines (p50/p95/p99 latency, error rate, volume) per route/consumer
 - [ ] **INT-09**: Platform correlates anomalies with recent config changes to suggest root cause
 - [ ] **INT-10**: Proactive insights surface actionable recommendations (rate limit warnings, budget alerts, schema drift, churn signals)
-- [ ] **INT-11**: Semantic metric layer provides a structured catalog of all metrics with descriptions, units, dimensions
+- [x] **INT-11**: Semantic metric layer provides a structured catalog of all metrics with descriptions, units, dimensions
 - [ ] **INT-12**: All intelligence queries complete in under 2 seconds
 
 ### Natural Language Interface
@@ -139,6 +139,23 @@
 - [ ] **LCT-02**: Stage transitions trigger automated actions (beta→GA: generate SDK, update docs; deprecated: notify consumers)
 - [ ] **LCT-03**: User can view lifecycle dashboard showing all APIs by stage with transition history
 - [ ] **LCT-04**: Platform enforces stage-specific policies (draft: internal only; beta: limited consumers; GA: full access)
+
+### Migration Wizards (Migrate from Any Platform)
+
+### Low-Code/No-Code API Studio
+
+- [ ] **LCD-01**: Visual API designer — drag blocks from palette to compose API pipelines (auth → transform → route → respond), no YAML/code required
+- [ ] **LCD-02**: Block palette with all available blocks as draggable components with config forms
+- [ ] **LCD-03**: Visual endpoint builder — define path, method, parameters, response schema via form UI, auto-generates OpenAPI spec
+- [ ] **LCD-04**: Live request/response preview — test API flow in real-time as you design, see data flowing through each block
+- [ ] **LCD-05**: Visual debugging — trace a live request through the block chain, highlight where it fails or slows down
+- [ ] **LCD-06**: Template gallery — pre-built API patterns (REST CRUD, GraphQL proxy, AI gateway, webhook relay, aggregator) as one-click starters
+- [ ] **LCD-07**: One-click deploy from canvas — design on canvas → validate → deploy to gateway instantly
+- [ ] **LCD-08**: Visual test builder — create API test cases by recording request/response flows, assert via UI (no code)
+- [ ] **LCD-09**: Mock server from canvas — auto-generate stateful mock from visual design, shareable URL for frontend teams
+- [ ] **LCD-10**: Version comparison — visual side-by-side diff between API versions showing added/removed/changed blocks
+- [ ] **LCD-11**: Collaboration — multiple users can view/edit same API canvas with comments and approval workflow
+- [ ] **LCD-12**: NL-to-API — describe API in natural language, platform generates full visual design on canvas
 
 ### Migration Wizards (Migrate from Any Platform)
 
@@ -275,10 +292,10 @@
 | VIZ-03 | Phase 13: Ontology API & Visualization | Pending |
 | VIZ-04 | Phase 13: Ontology API & Visualization | Pending |
 | VIZ-05 | Phase 13: Ontology API & Visualization | Pending |
-| INT-02 | Phase 14: Graph RAG Core | Pending |
-| INT-03 | Phase 14: Graph RAG Core | Pending |
-| INT-04 | Phase 14: Graph RAG Core | Pending |
-| INT-11 | Phase 14: Graph RAG Core | Pending |
+| INT-02 | Phase 14: Graph RAG Core | Complete |
+| INT-03 | Phase 14: Graph RAG Core | Complete |
+| INT-04 | Phase 14: Graph RAG Core | Complete |
+| INT-11 | Phase 14: Graph RAG Core | Complete |
 | INT-05 | Phase 15: Intelligence Features | Pending |
 | INT-06 | Phase 15: Intelligence Features | Pending |
 | INT-07 | Phase 15: Intelligence Features | Pending |
@@ -385,6 +402,18 @@
 | SUP-05 | Phase 24: Platform Ops | Pending |
 | SUP-06 | Phase 24: Platform Ops | Pending |
 | SUP-07 | Phase 24: Platform Ops | Pending |
+| LCD-01 | Phase 24: Platform Ops | Pending |
+| LCD-02 | Phase 24: Platform Ops | Pending |
+| LCD-03 | Phase 24: Platform Ops | Pending |
+| LCD-04 | Phase 24: Platform Ops | Pending |
+| LCD-05 | Phase 24: Platform Ops | Pending |
+| LCD-06 | Phase 24: Platform Ops | Pending |
+| LCD-07 | Phase 24: Platform Ops | Pending |
+| LCD-08 | Phase 24: Platform Ops | Pending |
+| LCD-09 | Phase 24: Platform Ops | Pending |
+| LCD-10 | Phase 24: Platform Ops | Pending |
+| LCD-11 | Phase 24: Platform Ops | Pending |
+| LCD-12 | Phase 24: Platform Ops | Pending |
 | MIG-01 | Phase 24: Platform Ops | Pending |
 | MIG-02 | Phase 24: Platform Ops | Pending |
 | MIG-03 | Phase 24: Platform Ops | Pending |
@@ -396,8 +425,8 @@
 | MIG-09 | Phase 24: Platform Ops | Pending |
 
 **Coverage:**
-- v0.7.0 requirements: 127 total
-- Mapped to phases: 127
+- v0.7.0 requirements: 139 total
+- Mapped to phases: 139
 - Unmapped: 0
 
 ---
