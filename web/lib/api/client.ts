@@ -5,6 +5,8 @@ import type {
   APIKeyCreateResponse,
   APIKeyListResponse,
   APIVersion,
+  AuditListParams,
+  AuditListResponse,
   Backend,
   BackendListResponse,
   BillingPlan,
@@ -25,19 +27,28 @@ import type {
   CreateVersionRequest,
   DiffResponse,
   Environment,
+  GraphQueryRequest,
+  GraphQueryResponse,
   ImportApplyRequest,
   ImportApplyResponse,
   ImportPreviewResponse,
+  Insight,
   PagedResponse,
   PaginationParams,
   ProblemDetails,
   PromoteResponse,
+  RequestLog,
+  RequestLogListParams,
+  RequestLogListResponse,
   Route,
   RouteListResponse,
   SetCanaryRequest,
   StatusResponse,
   TokenBudget,
   TokenBudgetListResponse,
+  TopRoute,
+  TrafficMetrics,
+  TrafficMetricsParams,
   UpdateAIModelRequest,
   UpdateBackendRequest,
   UpdateConsumerRequest,
@@ -83,10 +94,16 @@ function getHeaders(): Record<string, string> {
   return headers
 }
 
-function buildUrl(path: string, params?: PaginationParams): string {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function buildUrl(path: string, params?: any): string {
   const url = new URL(`${BASE_URL}${path}`, window.location.origin)
-  if (params?.cursor) url.searchParams.set("cursor", params.cursor)
-  if (params?.limit) url.searchParams.set("limit", String(params.limit))
+  if (params) {
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined && value !== null && value !== "") {
+        url.searchParams.set(key, String(value))
+      }
+    }
+  }
   return url.toString()
 }
 
@@ -297,5 +314,39 @@ export const apiClient = {
       request<PagedResponse<ClientWebhookDelivery>>(
         buildUrl(`/webhooks/${id}/deliveries`, params)
       ),
+  },
+
+  audit: {
+    list: (params?: AuditListParams) =>
+      request<AuditListResponse>(buildUrl("/audit", params)),
+  },
+
+  logs: {
+    list: (params?: RequestLogListParams) =>
+      request<RequestLogListResponse>(buildUrl("/logs", params)),
+    get: (id: string) =>
+      request<RequestLog>(buildUrl(`/logs/${id}`)),
+  },
+
+  traffic: {
+    metrics: (params?: TrafficMetricsParams) =>
+      request<TrafficMetrics>(buildUrl("/traffic/metrics", params)),
+    topRoutes: (params?: TrafficMetricsParams) =>
+      request<TopRoute[]>(buildUrl("/traffic/top-routes", params)),
+  },
+
+  graph: {
+    query: (data: GraphQueryRequest) =>
+      request<GraphQueryResponse>(buildUrl("/graph/query"), {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+  },
+
+  insights: {
+    list: (params?: PaginationParams & { status?: string }) =>
+      request<Insight[]>(buildUrl("/insights", params)),
+    dismiss: (id: string) =>
+      request<void>(buildUrl(`/insights/${id}/dismiss`), { method: "POST" }),
   },
 }

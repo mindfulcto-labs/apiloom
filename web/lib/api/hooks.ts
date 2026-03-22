@@ -11,6 +11,8 @@ import type {
   APIKeyCreateResponse,
   APIKeyListResponse,
   APIVersion,
+  AuditListParams,
+  AuditListResponse,
   Backend,
   BackendListResponse,
   BillingPlan,
@@ -34,15 +36,22 @@ import type {
   ImportApplyRequest,
   ImportApplyResponse,
   ImportPreviewResponse,
+  Insight,
   PagedResponse,
   PaginationParams,
   PromoteResponse,
+  RequestLog,
+  RequestLogListParams,
+  RequestLogListResponse,
   Route,
   RouteListResponse,
   SetCanaryRequest,
   StatusResponse,
   TokenBudget,
   TokenBudgetListResponse,
+  TopRoute,
+  TrafficMetrics,
+  TrafficMetricsParams,
   UpdateAIModelRequest,
   UpdateBackendRequest,
   UpdateConsumerRequest,
@@ -601,6 +610,75 @@ export function useDeleteWebhookEndpoint() {
     mutationFn: (id) => apiClient.webhooks.delete(id),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["webhooks"] })
+    },
+  })
+}
+
+// ---------------------------------------------------------------------------
+// Audit Log
+// ---------------------------------------------------------------------------
+
+export function useAuditLog(params?: AuditListParams) {
+  return useQuery<AuditListResponse, ApiError>({
+    queryKey: ["audit", params],
+    queryFn: () => apiClient.audit.list(params),
+  })
+}
+
+// ---------------------------------------------------------------------------
+// Request Logs
+// ---------------------------------------------------------------------------
+
+export function useRequestLogs(params?: RequestLogListParams) {
+  return useQuery<RequestLogListResponse, ApiError>({
+    queryKey: ["logs", params],
+    queryFn: () => apiClient.logs.list(params),
+  })
+}
+
+export function useRequestLog(id: string | undefined) {
+  return useQuery<RequestLog, ApiError>({
+    queryKey: ["logs", id],
+    queryFn: () => apiClient.logs.get(id!),
+    enabled: !!id,
+  })
+}
+
+// ---------------------------------------------------------------------------
+// Traffic Metrics
+// ---------------------------------------------------------------------------
+
+export function useTrafficMetrics(params?: TrafficMetricsParams) {
+  return useQuery<TrafficMetrics, ApiError>({
+    queryKey: ["traffic", "metrics", params],
+    queryFn: () => apiClient.traffic.metrics(params),
+  })
+}
+
+export function useTopRoutes(params?: TrafficMetricsParams) {
+  return useQuery<TopRoute[], ApiError>({
+    queryKey: ["traffic", "top-routes", params],
+    queryFn: () => apiClient.traffic.topRoutes(params),
+  })
+}
+
+// ---------------------------------------------------------------------------
+// Insights
+// ---------------------------------------------------------------------------
+
+export function useInsights(params?: PaginationParams & { status?: string }) {
+  return useQuery<Insight[], ApiError>({
+    queryKey: ["insights", params],
+    queryFn: () => apiClient.insights.list(params),
+  })
+}
+
+export function useDismissInsight() {
+  const qc = useQueryClient()
+  return useMutation<void, ApiError, string>({
+    mutationFn: (id) => apiClient.insights.dismiss(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["insights"] })
     },
   })
 }

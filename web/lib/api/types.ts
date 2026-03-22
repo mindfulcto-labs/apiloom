@@ -487,3 +487,123 @@ export interface SetCanaryRequest {
   canary_version_id: string
   weight: number
 }
+
+// --- Audit ---
+
+export interface AuditEntry {
+  id: string
+  timestamp: string
+  actor_name: string
+  actor_email: string
+  action: string
+  resource_type: string
+  resource_name: string
+  details?: string
+  ip?: string
+}
+
+export type AuditListResponse = PagedResponse<AuditEntry>
+
+export interface AuditListParams extends PaginationParams {
+  search?: string
+  action?: string
+  resource_type?: string
+  actor?: string
+  start_date?: string
+  end_date?: string
+}
+
+// --- Request Logs ---
+
+export interface RequestLog {
+  id: string
+  timestamp: string
+  method: string
+  path: string
+  status: number
+  latency_ms: number
+  route_id?: string
+  route_name?: string
+  consumer_id?: string
+  consumer_name?: string
+  request_size?: number
+  response_size?: number
+  request_id?: string
+  ip?: string
+  user_agent?: string
+  request_headers?: Record<string, string>
+  request_body?: unknown
+  response_headers?: Record<string, string>
+  response_body?: unknown
+  error?: string
+}
+
+export type RequestLogListResponse = PagedResponse<RequestLog>
+
+export interface RequestLogListParams extends PaginationParams {
+  status?: string
+  route_id?: string
+  consumer_id?: string
+  start_date?: string
+  end_date?: string
+}
+
+// --- Traffic Metrics ---
+
+export interface TrafficMetrics {
+  total_requests: number
+  error_rate: number
+  avg_latency_ms: number
+  p99_latency_ms: number
+  requests_per_second: number
+  time_series: Array<{
+    timestamp: string
+    requests: number
+    errors: number
+    latency_ms: number
+  }>
+}
+
+export interface TrafficMetricsParams {
+  route_id?: string
+  consumer_id?: string
+  period?: string
+  start_date?: string
+  end_date?: string
+}
+
+export interface TopRoute {
+  route_id: string
+  route_name: string
+  request_count: number
+  error_count: number
+  avg_latency_ms: number
+}
+
+// --- Graph Query ---
+
+export interface GraphQueryRequest {
+  query: string
+  context?: Record<string, unknown>
+}
+
+export interface GraphQueryResponse {
+  answer: string
+  sources?: string[]
+}
+
+// --- Insights ---
+
+export interface Insight {
+  id: string
+  org_id: string
+  type: string
+  severity: "info" | "warning" | "critical"
+  title: string
+  description: string
+  recommendation: string
+  action_url?: string
+  node_id?: string
+  node_type?: string
+  created_at: string
+}
