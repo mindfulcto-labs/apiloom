@@ -212,12 +212,15 @@ Plans:
   5. Platform correlates detected anomalies with recent config changes and surfaces the correlation as a root cause suggestion
   6. Proactive insights pipeline generates actionable recommendations (rate limit warnings, budget alerts, schema drift, churn signals) on a scheduled basis
   7. All intelligence query responses complete in under 2 seconds
-**Plans**: 3 plans
+**Plans**: 6 plans
 
 Plans:
-- [ ] v07-01-01-PLAN.md — Materialized views migration (026) + MatViewRefresher 30s ticker (ONT-11)
-- [ ] v07-01-02-PLAN.md — Traversal benchmarks at 50K nodes proving < 100ms (ONT-10)
-- [ ] v07-01-03-PLAN.md — ONT-03 timing integration test + control plane wiring (ONT-03, ONT-09)
+- [ ] v07-05-01-PLAN.md — Baseline storage (migration 026), computation job, Detector integration (INT-08)
+- [ ] v07-05-02-PLAN.md — Impact analysis enrichment, root cause service, cost-per-request, intelligence handler (INT-05, INT-06, INT-07)
+- [ ] v07-05-03-PLAN.md — Config-anomaly correlation engine + endpoint (INT-09)
+- [ ] v07-05-04-PLAN.md — Proactive insight rules: rate limit saturation, churn, schema drift, team budget (INT-10)
+- [ ] v07-05-05-PLAN.md — Intelligence API surface: baselines endpoint, performance indexes, SLA tests (INT-12)
+- [ ] v07-05-06-PLAN.md — Web UI: intelligence page tabs for Impact, Root Cause, Cost, Baselines (INT-05 to INT-10)
 
 ### Phase 16: NL Interface
 **Goal**: Operators interact with the platform through natural language — Cmd+K for queries and actions, a chat panel for multi-turn investigation, and an MCP server for IDE integration
@@ -283,20 +286,22 @@ Plans:
 - [ ] v07-08-04-PLAN.md — Portal UI: approval queue, A2A policy management, behavioral profile dashboard
 
 ### Phase 19: Self-Healing Core
-**Goal**: The platform continuously monitors for anomalies, correlates them with config changes, and has a registry of automatable remediation actions plus a notification pipeline for alerts
+**Goal**: The platform continuously monitors for anomalies at route/consumer granularity, correlates them with config changes, and delivers alerts through a unified multi-channel notification pipeline
 **Depends on**: Phase 15
 **Requirements**: AO-01, AO-02, AO-03, AO-10
 **Success Criteria** (what must be TRUE):
-  1. Anomaly detection engine runs continuously and monitors latency, error rate, cost, and traffic volume across all routes
-  2. Config-metric correlation engine identifies which config changes match observed metric shifts and surfaces the correlation
-  3. Remediation action registry defines the set of actions that can be automated (cert rotation, cache clear, config revert, scaling)
-  4. Notification pipeline delivers alerts via in-app notifications, email, Slack webhook, and generic webhook channels
-**Plans**: 3 plans
+  1. Anomaly detector fires per-route and per-consumer alerts (not just gateway aggregates) for latency, error rate, throughput, and cost deviations
+  2. Config-metric correlator attaches a ConfigCorrelation to any anomaly that follows a config change by less than 5 minutes
+  3. Remediation action registry lists 5 typed automatable actions with risk levels via GET /api/v1/remediation/actions
+  4. In-app notifications are backed by a real Postgres store (replacing stub data); unread count and mark-read endpoints work
+  5. All four channels (in-app, email, Slack, webhook) deliver anomaly alerts through the unified Alerter with deduplication
+**Plans**: 4 plans
 
 Plans:
-- [ ] v07-01-01-PLAN.md — Materialized views migration (026) + MatViewRefresher 30s ticker (ONT-11)
-- [ ] v07-01-02-PLAN.md — Traversal benchmarks at 50K nodes proving < 100ms (ONT-10)
-- [ ] v07-01-03-PLAN.md — ONT-03 timing integration test + control plane wiring (ONT-03, ONT-09)
+- [ ] v07-09-01-PLAN.md — Per-route/consumer anomaly detection: RouteProvider interface, BuildRouteChecks, extended Detector
+- [ ] v07-09-02-PLAN.md — Config-metric correlator: Correlator, ConfigCorrelation type, ConfigVersionQuerier on Store
+- [ ] v07-09-03-PLAN.md — Remediation action registry: 5 typed actions, risk levels, GET /api/v1/remediation/actions
+- [ ] v07-09-04-PLAN.md — Notification pipeline: notifications table, Store, InAppAlertChannel, Dispatcher, real REST handlers
 
 ### Phase 20: Autonomous Operations
 **Goal**: The self-healing pipeline executes end-to-end — detect, diagnose, propose, and execute or escalate — with golden path templates, mandatory guardrails, and continuous compliance checking
@@ -396,11 +401,11 @@ Plans:
 | 12. Traffic-Based Population | v0.7.0 | 0/6 | Planned | - |
 | 13. Ontology API & Visualization | v0.7.0 | 0/TBD | Not started | - |
 | 14. Graph RAG Core | v0.7.0 | 0/TBD | Not started | - |
-| 15. Intelligence Features | v0.7.0 | 0/TBD | Not started | - |
+| 15. Intelligence Features | v0.7.0 | 0/6 | Planned | - |
 | 16. NL Interface | v0.7.0 | 0/5 | Planned | - |
 | 17. Agent Identity & MCP Gateway | v0.7.0 | 0/TBD | Not started | - |
 | 18. A2A & Behavioral Governance | v0.7.0 | 0/TBD | Not started | - |
-| 19. Self-Healing Core | v0.7.0 | 0/TBD | Not started | - |
+| 19. Self-Healing Core | v0.7.0 | 0/4 | Planned 2026-03-22 | - |
 | 20. Autonomous Operations | v0.7.0 | 0/6 | In progress | - |
 | 21. Security Foundation | v0.7.0 | 0/5 | Planned | - |
 | 22. Zero Trust Infrastructure | v0.7.0 | 0/4 | Planned | - |
