@@ -1,15 +1,17 @@
 ---
 gsd_state_version: 1.0
-milestone: v0.7.0
-milestone_name: The Intelligent API Operating System
-status: roadmap_complete
-stopped_at: null
-last_updated: "2026-03-22T23:30:00.000Z"
+milestone: v0.1
+milestone_name: milestone
+status: planning
+stopped_at: Completed v07-01-01-PLAN.md
+last_updated: "2026-03-22T21:45:10.401Z"
+last_activity: 2026-03-22 — v0.7.0 roadmap created (Phases 11–23)
 progress:
-  total_phases: 13
-  completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
+  total_phases: 23
+  completed_phases: 7
+  total_plans: 32
+  completed_plans: 31
+  percent: 0
 ---
 
 # Project State — Apiloom
@@ -57,6 +59,8 @@ Progress: [░░░░░░░░░░] 0% (0/13 v0.7.0 phases complete)
 - Progressive autonomy model: low=auto, medium=notify, high=approve
 - Intelligence is admin-time only — never on data plane hot path
 - GraphStore interface provides escape hatch for future dedicated graph DB
+- [Phase v07-01-ontology-core]: Refresh errors non-fatal in MatViewRefresher: log and continue rather than stopping ticker loop — stale views better than no views
+- [Phase v07-01-ontology-core]: REFRESH MATERIALIZED VIEW CONCURRENTLY for all 10 ontology views to allow concurrent reads during refresh
 
 ### Pending Todos
 
@@ -70,6 +74,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-22
-Stopped at: v0.7.0 roadmap written (ROADMAP.md phases 11–23, STATE.md, REQUIREMENTS.md traceability)
+Last session: 2026-03-22T21:45:10.398Z
+Stopped at: Completed v07-01-01-PLAN.md
 Resume file: None
