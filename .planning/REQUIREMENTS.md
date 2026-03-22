@@ -91,8 +91,8 @@
 - [x] **SEC-03**: Data masking engine supports per-consumer, per-field masking (mask, redact, synthetic replacement)
 - [x] **SEC-04**: Credential vaulting ensures agents never receive raw secrets in logs or responses
 - [x] **SEC-05**: Gateway acts as credential broker (agent authenticates to gateway, gateway injects credentials to upstream)
-- [ ] **SEC-06**: Immutable audit log uses SHA-256 hash chain (append-only, tamper-evident)
-- [ ] **SEC-07**: Before/after config diffs logged on every mutation
+- [x] **SEC-06**: Immutable audit log uses SHA-256 hash chain (append-only, tamper-evident)
+- [x] **SEC-07**: Before/after config diffs logged on every mutation
 - [ ] **SEC-08**: Audit log exportable (JSON, CSV) with SIEM integration support
 - [ ] **SEC-09**: mTLS between control plane and data plane components
 - [ ] **SEC-10**: Per-request authorization (not session-based) for all control plane operations
@@ -228,8 +228,8 @@
 | SEC-03 | Phase 21: Security Foundation | Complete |
 | SEC-04 | Phase 21: Security Foundation | Complete |
 | SEC-05 | Phase 21: Security Foundation | Complete |
-| SEC-06 | Phase 21: Security Foundation | Pending |
-| SEC-07 | Phase 21: Security Foundation | Pending |
+| SEC-06 | Phase 21: Security Foundation | Complete |
+| SEC-07 | Phase 21: Security Foundation | Complete |
 | SEC-08 | Phase 21: Security Foundation | Pending |
 | SEC-09 | Phase 22: Zero Trust Infrastructure | Pending |
 | SEC-10 | Phase 22: Zero Trust Infrastructure | Pending |
