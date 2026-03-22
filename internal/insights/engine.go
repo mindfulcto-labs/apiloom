@@ -96,11 +96,15 @@ func defaultNotificationPreferences() *NotificationPreferences {
 			"webhook": true,
 		},
 		InsightTypes: map[string]bool{
-			"budget_approaching": true,
-			"slo_degrading":      true,
-			"unused_route":       true,
-			"cert_expiry":        true,
-			"high_error_rate":    true,
+			"budget_approaching":    true,
+			"slo_degrading":         true,
+			"unused_route":          true,
+			"cert_expiry":           true,
+			"high_error_rate":       true,
+			"rate_limit_saturation": true,
+			"consumer_churn_risk":   true,
+			"schema_drift":          true,
+			"team_budget_alert":     true,
 		},
 	}
 }
@@ -302,11 +306,15 @@ func FormatSummary(counts map[string]int) InsightSummary {
 // ValidInsightTypes returns the set of valid insight type strings.
 func ValidInsightTypes() map[string]bool {
 	return map[string]bool{
-		"budget_approaching": true,
-		"slo_degrading":      true,
-		"unused_route":       true,
-		"cert_expiry":        true,
-		"high_error_rate":    true,
+		"budget_approaching":    true,
+		"slo_degrading":         true,
+		"unused_route":          true,
+		"cert_expiry":           true,
+		"high_error_rate":       true,
+		"rate_limit_saturation": true,
+		"consumer_churn_risk":   true,
+		"schema_drift":          true,
+		"team_budget_alert":     true,
 	}
 }
 
