@@ -1,0 +1,180 @@
+---
+title: Configuration
+description: Environment variables, declarative YAML config, and plugin settings.
+---
+
+## Environment Variables
+
+All FlexGateway environment variables use the `FLEXGW_` prefix.
+
+### Core Variables
+
+| Variable                    | Default                  | Description                          |
+| --------------------------- | ------------------------ | ------------------------------------ |
+| `FLEXGW_DATABASE_URL`       | (required)               | PostgreSQL connection string         |
+| `FLEXGW_LOG_LEVEL`          | `info`                   | Log level: debug, info, warn, error  |
+| `FLEXGW_GATEWAY_PORT`       | `8080`                   | Data plane listen port               |
+| `FLEXGW_CONTROLPLANE_PORT`  | `8081`                   | Control plane listen port            |
+| `FLEXGW_GRPC_PORT`          | `9090`                   | gRPC API listen port                 |
+
+### Auth Variables
+
+| Variable                    | Default | Description                                  |
+| --------------------------- | ------- | -------------------------------------------- |
+| `FLEXGW_AUTH_ISSUER`        | —       | JWT issuer URL (e.g., Zitadel instance)      |
+| `FLEXGW_AUTH_AUDIENCE`      | —       | Expected JWT audience                        |
+| `FLEXGW_AUTH_JWKS_URL`      | —       | JWKS endpoint for key validation             |
+| `FLEXGW_AUTH_JWKS_TTL`      | `1h`    | JWKS cache TTL (background refresh)          |
+
+### Observability Variables
+
+| Variable                    | Default | Description                                  |
+| --------------------------- | ------- | -------------------------------------------- |
+| `FLEXGW_OTEL_ENDPOINT`     | —       | OpenTelemetry collector endpoint             |
+| `FLEXGW_OTEL_SERVICE_NAME` | `flexgateway` | Service name for traces and metrics    |
+| `FLEXGW_SENTRY_DSN`        | —       | Sentry DSN for error tracking                |
+
+### MCP Variables
+
+| Variable                    | Default | Description                                  |
+| --------------------------- | ------- | -------------------------------------------- |
+| `FLEXGATEWAY_MCP_KEY`      | —       | API key for MCP server authentication        |
+
+## Declarative YAML Config
+
+FlexGateway supports declarative configuration through YAML files. Define your desired state and apply it with `fgctl`.
+
+### Config File Format
+
+```yaml
+# flexgateway.yaml
+version: "1"
+org: my-org
+
+backends:
+  - name: users-api
+    host: https://users.internal:8080
+    timeout: 30s
+
+  - name: catalog-api
+    host: https://catalog.internal:8080
+    timeout: 15s
+
+routes:
+  - path: /api/v1/users
+    method: GET
+    backend: users-api
+    plugins:
+      - name: auth
+        enabled: true
+      - name: rate-limit
+        enabled: true
+        config:
+          requests_per_minute: 100
+
+  - path: /api/v1/products
+    method: GET
+    backend: catalog-api
+    plugins:
+      - name: rate-limit
+        enabled: true
+        config:
+          requests_per_minute: 500
+```
+
+### Apply, Export, and Diff
+
+```bash
+# Apply config (creates/updates/deletes to match desired state)
+fgctl config apply -f flexgateway.yaml --server http://localhost:18081
+
+# Export current config to YAML
+fgctl config export --org my-org --server http://localhost:18081 > current.yaml
+
+# Diff two config files
+fgctl config diff -f current.yaml -f desired.yaml
+```
+
+The `apply` command executes changes in ordered phases to avoid dependency issues:
+
+1. Create new backends
+2. Update existing backends
+3. Create/update routes (backends must exist first)
+4. Delete routes (remove references first)
+5. Delete backends (no remaining references)
+
+## Plugin Configuration
+
+Plugins are configured through the `ExtraConfig` field on routes. Each plugin has a namespace key.
+
+### Auth Plugin
+
+```json
+{
+  "plugin/auth": {
+    "strategy": "jwt",
+    "issuer": "https://auth.example.com",
+    "audience": "flexgateway",
+    "required_claims": {
+      "role": ["admin", "developer"]
+    }
+  }
+}
+```
+
+### Rate Limit Plugin
+
+```json
+{
+  "plugin/rate-limit": {
+    "requests_per_minute": 100,
+    "burst": 20,
+    "strategy": "sliding-window",
+    "key": "consumer_id"
+  }
+}
+```
+
+Rate limit keys are prefixed with the org UUID (`OrgScopedKey`) for per-organization isolation. Counters use an `UNLOGGED` table to avoid WAL overhead.
+
+### CORS Plugin
+
+```json
+{
+  "plugin/cors": {
+    "allowed_origins": ["https://app.example.com"],
+    "allowed_methods": ["GET", "POST", "PUT", "DELETE"],
+    "allowed_headers": ["Authorization", "Content-Type"],
+    "max_age": 86400
+  }
+}
+```
+
+### AI Proxy Plugin
+
+```json
+{
+  "plugin/ai-proxy": {
+    "provider": "openai",
+    "model": "gpt-4",
+    "budget_limit": 100.00,
+    "token_counting": true
+  }
+}
+```
+
+## Config Validation
+
+Plugin configurations are validated against JSON schemas at load time. The gateway rejects invalid configs before applying them, preventing misconfigured routes from entering production.
+
+```bash
+# Validate without applying
+fgctl config validate -f flexgateway.yaml
+```
+
+Validation checks:
+- Required fields present
+- Types match schema definitions
+- Backend references exist
+- Plugin names match registered blocks
+- No duplicate route path/method combinations

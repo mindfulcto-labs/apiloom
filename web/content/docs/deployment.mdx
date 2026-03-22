@@ -1,0 +1,200 @@
+---
+title: Deployment
+description: Docker Compose for development, Kubernetes for production, and the deployment checklist.
+---
+
+## Docker Compose (Development)
+
+The included `docker-compose.yml` runs the full stack locally.
+
+```yaml
+services:
+  postgres:
+    image: postgres:16
+    ports:
+      - "15432:5432"
+    environment:
+      POSTGRES_USER: flexgw
+      POSTGRES_PASSWORD: flexgw
+      POSTGRES_DB: flexgw
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flexgw"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  gateway:
+    build: .
+    ports:
+      - "18080:8080"
+    environment:
+      FLEXGW_DATABASE_URL: postgres://flexgw:flexgw@postgres:5432/flexgw?sslmode=disable
+      FLEXGW_LOG_LEVEL: debug
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  controlplane:
+    build:
+      context: .
+      target: controlplane
+    ports:
+      - "18081:8081"
+    environment:
+      FLEXGW_DATABASE_URL: postgres://flexgw:flexgw@postgres:5432/flexgw?sslmode=disable
+      FLEXGW_LOG_LEVEL: debug
+    depends_on:
+      postgres:
+        condition: service_healthy
+```
+
+Start the stack:
+
+```bash
+docker compose up -d
+docker compose logs -f    # Watch logs
+docker compose down       # Stop everything
+```
+
+## Kubernetes
+
+### Helm Chart
+
+FlexGateway ships a Helm chart for Kubernetes deployments.
+
+```bash
+helm repo add flexgateway https://charts.flexgateway.io
+helm repo update
+
+helm install flexgateway flexgateway/flexgateway \
+  --namespace flexgateway \
+  --create-namespace \
+  --set database.url="postgres://user:pass@postgres:5432/flexgw?sslmode=require"
+```
+
+### Key Values
+
+```yaml
+# values.yaml
+replicaCount: 3
+
+gateway:
+  image:
+    repository: ghcr.io/flexgateway/gateway
+    tag: latest
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+
+controlplane:
+  image:
+    repository: ghcr.io/flexgateway/controlplane
+    tag: latest
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+database:
+  url: ""  # Required: PostgreSQL connection string
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilization: 70
+```
+
+### Pod Disruption Budget
+
+The Helm chart creates a PDB to maintain availability during upgrades:
+
+```yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: flexgateway
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: flexgateway
+```
+
+### Topology Spread
+
+For multi-zone clusters, the chart configures topology spread constraints to distribute gateway pods across availability zones:
+
+```yaml
+topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: topology.kubernetes.io/zone
+    whenUnsatisfiable: DoNotSchedule
+```
+
+## Dockerfile
+
+FlexGateway uses a multi-stage build with a distroless base image. The final image is under 50MB.
+
+```dockerfile
+# Build stage
+FROM golang:1.22-alpine AS builder
+WORKDIR /app
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=0 go build -o /gateway ./cmd/gateway/
+
+# Runtime stage
+FROM gcr.io/distroless/static-debian12:nonroot
+COPY --from=builder /gateway /gateway
+ENTRYPOINT ["/gateway"]
+```
+
+Key points:
+- `CGO_ENABLED=0` produces a static binary with no system dependencies
+- Distroless base has no shell, package manager, or unnecessary binaries
+- `nonroot` tag runs as a non-root user by default
+
+## Production Checklist
+
+### TLS
+
+- Terminate TLS at the load balancer or ingress controller
+- Use TLS for PostgreSQL connections (`sslmode=require` or `sslmode=verify-full`)
+- Configure HTTPS-only redirects upstream of the gateway
+
+### Authentication
+
+- Deploy Zitadel or another OIDC provider for portal and API authentication
+- Configure `FLEXGW_AUTH_ISSUER` and `FLEXGW_AUTH_JWKS_URL`
+- Create separate API keys for MCP and CI/CD integrations
+
+### Monitoring
+
+- Configure `FLEXGW_OTEL_ENDPOINT` for OpenTelemetry traces and metrics
+- Set up `FLEXGW_SENTRY_DSN` for error tracking
+- Monitor PostgreSQL connection pool and LISTEN/NOTIFY lag
+- Set alerts on gateway latency p99 and error rate
+
+### Database
+
+- Use a managed PostgreSQL service (RDS, Cloud SQL, Supabase)
+- Enable connection pooling (PgBouncer) for high-traffic deployments
+- Run migrations before deploying new binary versions: `fgctl migrate up`
+- Back up the database regularly; config versions are your rollback mechanism
+
+### Security
+
+- Enable CORS plugin on all public routes
+- Configure rate limiting to prevent abuse
+- Review webhook URLs for SSRF (private IPs and cloud metadata endpoints are blocked by default)
+- Rotate API keys and webhook signing secrets on a regular schedule
+- Use the non-superuser `flexgateway_app` role for RLS enforcement

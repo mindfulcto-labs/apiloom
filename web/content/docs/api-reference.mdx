@@ -1,0 +1,171 @@
+---
+title: API Reference
+description: Control plane REST API resources, authentication, and common patterns.
+---
+
+## Overview
+
+The FlexGateway control plane exposes a REST API for managing all gateway resources. The base URL is `/api/v1` on the control plane server (default port 18081).
+
+An interactive API explorer powered by Scalar is available at `/api-docs` on the control plane.
+
+## Authentication
+
+All API requests require a Bearer token in the `Authorization` header:
+
+```bash
+curl -H "Authorization: Bearer <token>" \
+  http://localhost:18081/api/v1/routes
+```
+
+Tokens can be either JWT tokens (issued by the configured identity provider) or API keys (created via the `/api/v1/api-keys` endpoint). API keys use the format `fgk_{type}_{random24chars}`.
+
+## Resources
+
+### Routes
+
+Routes define how the gateway matches and processes incoming requests.
+
+```
+GET    /api/v1/routes          # List routes (paginated)
+GET    /api/v1/routes/:id      # Get route by ID
+POST   /api/v1/routes          # Create route
+PUT    /api/v1/routes/:id      # Update route
+DELETE /api/v1/routes/:id      # Delete route
+```
+
+Example: Create a route
+
+```bash
+curl -X POST http://localhost:18081/api/v1/routes \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $TOKEN" \
+  -d '{
+    "path": "/api/v1/users",
+    "method": "GET",
+    "backend_id": "backend-uuid-here",
+    "plugins": ["auth", "rate-limit"]
+  }'
+```
+
+### Backends
+
+Backends define upstream services that the gateway proxies requests to.
+
+```
+GET    /api/v1/backends          # List backends
+GET    /api/v1/backends/:id      # Get backend
+POST   /api/v1/backends          # Create backend
+PUT    /api/v1/backends/:id      # Update backend
+DELETE /api/v1/backends/:id      # Delete backend
+```
+
+### Consumers
+
+Consumers represent API clients with specific access policies and rate limits.
+
+```
+GET    /api/v1/consumers          # List consumers
+GET    /api/v1/consumers/:id      # Get consumer
+POST   /api/v1/consumers          # Create consumer
+PUT    /api/v1/consumers/:id      # Update consumer
+DELETE /api/v1/consumers/:id      # Delete consumer
+```
+
+### API Keys
+
+API keys authenticate consumers against the gateway.
+
+```
+GET    /api/v1/api-keys           # List keys (prefix only, never full key)
+POST   /api/v1/api-keys           # Create key (full key shown once)
+DELETE /api/v1/api-keys/:id       # Revoke key
+```
+
+The full API key is returned only on creation. Store it securely; it cannot be retrieved again.
+
+### Plugins
+
+Plugins configure blocks in the gateway pipeline.
+
+```
+GET    /api/v1/plugins            # List plugins
+GET    /api/v1/plugins/:id        # Get plugin config
+POST   /api/v1/plugins            # Create plugin
+PUT    /api/v1/plugins/:id        # Update plugin config
+DELETE /api/v1/plugins/:id        # Delete plugin
+```
+
+### Config Versions
+
+Immutable snapshots of the gateway configuration.
+
+```
+GET    /api/v1/config-versions          # List versions (without snapshot)
+GET    /api/v1/config-versions/:id      # Get version (with full snapshot)
+POST   /api/v1/config-versions/rollback # Rollback to a previous version
+```
+
+### Webhooks
+
+Webhooks send event notifications to external URLs.
+
+```
+GET    /api/v1/webhooks           # List webhooks
+POST   /api/v1/webhooks           # Create webhook
+PUT    /api/v1/webhooks/:id       # Update webhook
+DELETE /api/v1/webhooks/:id       # Delete webhook
+```
+
+Webhook payloads are signed with HMAC-SHA256. The signing secret (prefixed `whsec_`) is generated server-side and shown once on creation.
+
+## Common Patterns
+
+### Pagination
+
+List endpoints support offset-based pagination:
+
+```bash
+GET /api/v1/routes?offset=0&limit=20
+```
+
+Response includes total count in headers or response body for building pagination controls.
+
+### Error Format
+
+Errors follow RFC 7807 Problem Details:
+
+```json
+{
+  "type": "https://flexgateway.io/errors/not-found",
+  "title": "Not Found",
+  "status": 404,
+  "detail": "Route with ID abc-123 does not exist"
+}
+```
+
+### Filtering
+
+List endpoints support filtering by common fields:
+
+```bash
+GET /api/v1/routes?method=GET
+GET /api/v1/consumers?plan=enterprise
+```
+
+## Rate Limits
+
+The API enforces rate limits per API key. Default limits:
+
+| Tier       | Requests/min | Burst |
+| ---------- | ------------ | ----- |
+| Default    | 60           | 10    |
+| Enterprise | 600          | 100   |
+
+Rate limit headers are included in every response:
+
+```
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 58
+X-RateLimit-Reset: 1700000000
+```

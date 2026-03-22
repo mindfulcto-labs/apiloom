@@ -1,0 +1,35 @@
+---
+title: FlexGateway Documentation
+description: Open-source API intelligence platform built on Go, Lura, and PostgreSQL.
+---
+
+FlexGateway is an open-source API intelligence platform. It combines a high-performance data plane (built on Lura) with a unified control plane, CLI, and web portal for managing API routes, consumers, plugins, and configuration.
+
+## Core Concepts
+
+**Data Plane** — The gateway itself. Routes HTTP requests through a configurable block chain of plugins (auth, rate limiting, AI proxy, CORS, transforms) before proxying to upstream backends.
+
+**Control Plane** — REST and gRPC API for managing routes, backends, consumers, API keys, plugins, and configuration versions. Writes to PostgreSQL and pushes changes to data planes via LISTEN/NOTIFY.
+
+**CLI (fgctl)** — Command-line tool for importing OpenAPI specs, applying declarative configs, and managing gateway operations. Also serves as an MCP server for Claude Code integration.
+
+**Portal** — Next.js web dashboard for visual management, monitoring, and configuration.
+
+## Quick Navigation
+
+- [Getting Started](/docs/getting-started) — Prerequisites, installation, and first steps
+- [Architecture](/docs/architecture) — System design, data flow, and extension model
+- [API Reference](/docs/api-reference) — Control plane REST API resources and patterns
+- [MCP Server](/docs/mcp-server) — Using FlexGateway as a tool server for Claude Code
+- [Configuration](/docs/configuration) — Environment variables, YAML config, and plugin settings
+- [Deployment](/docs/deployment) — Docker Compose, Kubernetes, and production checklist
+
+## Design Principles
+
+1. **Everything is a Block.** All functionality beyond core routing is implemented as a Block with `Name()` and `Middleware()`. No feature logic in the gateway kernel.
+
+2. **PostgreSQL as the source of truth.** Configuration, rate limit state, and analytics all live in Postgres. LISTEN/NOTIFY propagates changes to data planes without polling.
+
+3. **Multi-tenant by default.** Row-level security with `org_id` on every table. Tenant isolation is enforced at the database layer, not the application layer.
+
+4. **Declarative configuration.** Define your desired state in YAML, run `fgctl config apply`, and the system converges. Config versions are immutable snapshots with rollback support.

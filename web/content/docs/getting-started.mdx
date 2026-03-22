@@ -1,0 +1,115 @@
+---
+title: Getting Started
+description: Install FlexGateway, run the stack locally, and route your first API request.
+---
+
+## Prerequisites
+
+- **Go** 1.22 or later
+- **PostgreSQL** 16 or later
+- **Node.js** 20 or later (for the web portal)
+- **Docker** and Docker Compose (recommended for local development)
+
+## Quick Start with Docker Compose
+
+The fastest way to get FlexGateway running is with Docker Compose. This starts PostgreSQL, the gateway (data plane), and the control plane as containers.
+
+```bash
+git clone https://github.com/flexgateway/flexgateway.git
+cd flexgateway
+docker compose up -d
+```
+
+Default ports:
+
+| Service        | Port  | URL                          |
+| -------------- | ----- | ---------------------------- |
+| PostgreSQL     | 15432 | `postgres://localhost:15432` |
+| Gateway        | 18080 | `http://localhost:18080`     |
+| Control Plane  | 18081 | `http://localhost:18081`     |
+
+Wait for health checks to pass:
+
+```bash
+curl http://localhost:18081/healthz
+# {"status":"ok"}
+```
+
+## First Steps
+
+### 1. Create an Organization
+
+FlexGateway is multi-tenant. Every resource belongs to an organization.
+
+```bash
+curl -X POST http://localhost:18081/api/v1/orgs \
+  -H "Content-Type: application/json" \
+  -d '{"name": "my-org", "display_name": "My Organization"}'
+```
+
+### 2. Import APIs from an OpenAPI Spec
+
+Use `fgctl` to import routes and backends from an existing OpenAPI specification:
+
+```bash
+# Install fgctl
+go install github.com/flexgateway/flexgateway/cmd/fgctl@latest
+
+# Import an OpenAPI spec
+fgctl import openapi ./petstore.yaml \
+  --org my-org \
+  --backend-host https://api.example.com \
+  --server http://localhost:18081
+```
+
+This creates routes and backends matching the paths and operations in your spec.
+
+### 3. Verify in the Portal
+
+Start the web portal and view your imported APIs:
+
+```bash
+cd web
+pnpm install
+pnpm dev
+```
+
+Open [http://localhost:3000](http://localhost:3000) and navigate to **Routes** to see the imported endpoints.
+
+### 4. Send a Request Through the Gateway
+
+```bash
+curl -v http://localhost:18080/api/v1/pets
+```
+
+The gateway routes the request through the configured block chain (auth, rate limiting, etc.) and proxies to the upstream backend.
+
+## Building from Source
+
+```bash
+make build
+# Produces: bin/flexgateway, bin/flexcontrolplane, bin/fgctl
+```
+
+Run tests:
+
+```bash
+make test          # Unit tests (no Postgres required with -short)
+make test-short    # Skip integration tests
+```
+
+## Environment Variables
+
+FlexGateway uses the `FLEXGW_` prefix for all configuration. The minimum required variable is the database connection:
+
+```bash
+export FLEXGW_DATABASE_URL="postgres://flexgw:flexgw@localhost:15432/flexgw?sslmode=disable"
+```
+
+See the [Configuration](/docs/configuration) page for the full variable reference.
+
+## Next Steps
+
+- Read the [Architecture](/docs/architecture) overview to understand the system design
+- Explore the [API Reference](/docs/api-reference) for the control plane REST API
+- Set up [MCP Server](/docs/mcp-server) integration with Claude Code

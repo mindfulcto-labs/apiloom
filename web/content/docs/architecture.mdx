@@ -1,0 +1,109 @@
+---
+title: Architecture
+description: System design, data flow, and extension model of FlexGateway.
+---
+
+## System Overview
+
+FlexGateway separates concerns into a data plane (request processing) and a control plane (configuration management). PostgreSQL sits between them as the single source of truth.
+
+```
+Dashboard ──┐
+             ├──> Control Plane (REST + gRPC) ──> PostgreSQL
+CLI (fgctl) ─┘                                       │
+                                              LISTEN/NOTIFY
+                                                     │
+                                              Data Plane (Lura)
+```
+
+The control plane writes configuration to PostgreSQL. PostgreSQL sends LISTEN/NOTIFY events. The data plane picks up changes and hot-reloads its routing table without restarts.
+
+## Data Plane Pipeline
+
+Every request flows through a pipeline of four stages:
+
+```
+Client Request ──> Router ──> Block Chain ──> Proxy ──> Backend
+                                                          │
+Client Response <── Block Chain (reverse) <───────────────┘
+```
+
+**Router** — Matches the incoming HTTP method and path to a configured route.
+
+**Block Chain** — Executes an ordered sequence of Blocks. Each Block can inspect or modify the request, reject it, or pass it to the next Block in the chain.
+
+**Proxy** — Forwards the request to one or more upstream backends. Handles load balancing, timeouts, and retry logic.
+
+**Backend** — The upstream service that processes the request and returns a response.
+
+## The Block Interface
+
+The architectural invariant: everything beyond core routing is a Block.
+
+```go
+type Block interface {
+    Name() string
+    Middleware() proxy.Middleware
+}
+```
+
+`Name()` returns a unique identifier. `Middleware()` returns a Lura middleware function that wraps the next proxy in the chain. Blocks compose by chaining their middleware functions.
+
+Built-in blocks: Auth, RateLimit, AIProxy, CORS, Transform, CircuitBreaker.
+
+The Block interface has two methods by design. Optional capabilities (configuration validation, health checks, metrics) use composition through additional interfaces rather than growing the core interface.
+
+## Config Propagation
+
+Configuration changes reach the data plane through PostgreSQL LISTEN/NOTIFY:
+
+```
+API call ──> Control Plane ──> INSERT/UPDATE ──> PostgreSQL
+                                                     │
+                                               pg_notify('config_changed')
+                                                     │
+                                               Data Plane listener
+                                                     │
+                                               Hot reload routing table
+```
+
+The data plane maintains a dedicated `pgx.Conn` (not from the pool) for LISTEN/NOTIFY to avoid deadlocks. When a notification arrives, it fetches the latest config version and atomically swaps the routing table.
+
+## Multi-Tenancy
+
+FlexGateway uses PostgreSQL Row-Level Security (RLS) for tenant isolation:
+
+- Every table has an `org_id` column
+- RLS policies enforce that queries only see rows matching the current organization
+- The application sets `app.current_org` via `SET LOCAL` at the start of each transaction
+- A non-superuser database role (`flexgateway_app`) ensures RLS is never bypassed
+
+This means tenant isolation is enforced at the database layer. Application code does not need to add `WHERE org_id = ?` to queries.
+
+## Config Versioning
+
+Configuration is versioned as immutable snapshots:
+
+1. Each `fgctl config apply` or API change creates a new config version
+2. Version numbers auto-increment per organization
+3. Each version stores a complete JSON snapshot of routes, backends, and plugins
+4. Rollback creates a new version with the old snapshot (append-only, never destructive)
+5. The control plane diffs versions to determine what changed
+
+## Component Map
+
+| Component        | Binary              | Responsibility                                  |
+| ---------------- | ------------------- | ----------------------------------------------- |
+| Gateway Core     | `flexgateway`       | HTTP routing, block chain, backend proxying     |
+| Control Plane    | `flexcontrolplane`  | CRUD API, config validation, version management |
+| CLI              | `fgctl`             | Import, apply, diff, MCP server                 |
+| K8s Operator     | (embedded)          | Watch CRDs, sync to PostgreSQL                  |
+| Web Portal       | (Next.js)           | Dashboard, management UI, monitoring            |
+
+## Key Design Decisions
+
+- **Lura framework** as data plane foundation — battle-tested HTTP proxy with middleware composition
+- **PostgreSQL** as single data store — config, rate limits, and analytics in one place
+- **LISTEN/NOTIFY** over polling — sub-second config propagation without polling overhead
+- **Multi-stage Docker build** with distroless base — production images under 50MB
+- **CGO_ENABLED=0** for all production builds — static binaries with no system dependencies
