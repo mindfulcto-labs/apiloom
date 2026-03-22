@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
-current_plan: 4 of 4
-status: phase-complete
-stopped_at: Completed v04-02-04-PLAN.md
-last_updated: "2026-03-22T10:44:37Z"
+current_plan: 1 of 3
+status: in-progress
+stopped_at: Completed v04-03-01-PLAN.md
+last_updated: "2026-03-22T10:57:00Z"
 progress:
-  total_phases: 5
+  total_phases: 6
   completed_phases: 5
-  total_plans: 21
-  completed_plans: 21
+  total_plans: 24
+  completed_plans: 22
 ---
 
 # Project State — FlexGateway
@@ -19,11 +19,11 @@ progress:
 v0.4.0 — Intelligence & Agents
 
 ## Current Phase
-Phase 2: Intelligence & Analysis
-Current Plan: 4 of 4
+Phase 3: Agent Governance
+Current Plan: 1 of 3
 
 ## Progress
-[==============================] Plan 4/4 complete
+[==========                    ] Plan 1/3 complete
 
 ## Completed Milestones
 - v0.1.0 — Gateway Core (8 phases, 32 plans)
@@ -57,10 +57,14 @@ Current Plan: 4 of 4
 - [v04-02-04] Semantic metric catalog embedded in LLM system prompt for grounded responses
 - [v04-02-04] In-memory sliding window rate limiter (10 req/min per org) for NL queries
 - [v04-02-04] Write operation sanitization via regex (CREATE, DELETE, SET, MERGE, REMOVE, DROP, DETACH)
+- [v04-03-01] Agent store uses direct pgxpool queries (not config.ConfigStore transactions) for agent-specific logic
+- [v04-03-01] Audit log append-only enforced via Postgres triggers (BEFORE UPDATE/DELETE raise exception)
+- [v04-03-01] Revoked status is terminal - no transitions allowed from revoked state
+- [v04-03-01] API key returned once on agent creation, only bcrypt hash stored (cost 12)
 
 ## Last Session
-- **Stopped at:** Completed v04-02-04-PLAN.md
-- **Timestamp:** 2026-03-22T10:44:37Z
+- **Stopped at:** Completed v04-03-01-PLAN.md
+- **Timestamp:** 2026-03-22T10:57:00Z
 
 ## Blockers
 None
