@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 status: planning
-stopped_at: Completed v07-02-05-PLAN.md (ConfidenceDecayer)
-last_updated: "2026-03-22T22:31:23.783Z"
+stopped_at: Completed v07-02-06-PLAN.md (Gateway Wiring + Integration Tests)
+last_updated: "2026-03-22T22:38:17.465Z"
 last_activity: 2026-03-22 — v0.7.0 roadmap created (Phases 11–23)
 progress:
   total_phases: 23
@@ -80,6 +80,10 @@ Progress: [░░░░░░░░░░] 0% (0/13 v0.7.0 phases complete)
 - [Phase v07-02-04]: FingerprintDetector interface defined in schemafp consumer package not ontology — follows Go interfaces-in-consumer-package rule
 - [Phase v07-02-05]: Decay targets observation_count in relationships.metadata (not confidence directly) — TrafficPopulator recomputes confidence from decayed count, single source of truth
 - [Phase v07-02-05]: Config-sourced edges excluded from decay via WHERE observation_count IS NOT NULL — config edges never have this metadata field
+- [Phase v07-02-03]: requestTraceRow internal struct used in WindowAggregator (not domain.RequestTrace) to carry BIGSERIAL id for batch UPDATE
+- [Phase v07-02-03]: relationships table uses organization_id column (not org_id) — matches TrafficPopulator query and migration 027
+- [Phase v07-02-06]: TraceCollector and SchemaFingerprintBlock registered first in block chain so they capture all traffic regardless of auth/ratelimit rejection
+- [Phase v07-02-06]: Worker intervals exposed via FLEXGW_AGGREGATOR_INTERVAL, FLEXGW_POPULATOR_INTERVAL, FLEXGW_DECAY_INTERVAL env vars for operational flexibility
 
 ### Pending Todos
 
@@ -93,6 +97,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-22T22:31:23.717Z
-Stopped at: Completed v07-02-05-PLAN.md (ConfidenceDecayer)
+Last session: 2026-03-22T22:38:17.462Z
+Stopped at: Completed v07-02-06-PLAN.md (Gateway Wiring + Integration Tests)
 Resume file: None
