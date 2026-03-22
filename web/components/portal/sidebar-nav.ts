@@ -25,11 +25,22 @@ export type NavItem = {
   badge?: string
 }
 
+export type NavSection = {
+  label: string
+  items: NavItem[]
+}
+
 export const SIDEBAR_NAV: NavItem[] = [
   {
     label: "Dashboard",
     href: "/dashboard",
     icon: LayoutDashboard,
+    roles: ["owner", "admin", "developer", "viewer"],
+  },
+  {
+    label: "Traffic",
+    href: "/traffic",
+    icon: Activity,
     roles: ["owner", "admin", "developer", "viewer"],
   },
   {
@@ -49,12 +60,6 @@ export const SIDEBAR_NAV: NavItem[] = [
     href: "/consumers",
     icon: Users,
     roles: ["owner", "admin", "developer"],
-  },
-  {
-    label: "Traffic",
-    href: "/traffic",
-    icon: Activity,
-    roles: ["owner", "admin", "developer", "viewer"],
   },
   {
     label: "Intelligence",
@@ -83,12 +88,6 @@ export const SIDEBAR_NAV: NavItem[] = [
     roles: ["owner", "admin"],
   },
   {
-    label: "Compliance",
-    href: "/compliance",
-    icon: ShieldCheck,
-    roles: ["owner", "admin"],
-  },
-  {
     label: "Marketplace",
     href: "/marketplace",
     icon: Store,
@@ -107,9 +106,67 @@ export const SIDEBAR_NAV: NavItem[] = [
     roles: ["owner", "admin"],
   },
   {
+    label: "Compliance",
+    href: "/compliance",
+    icon: ShieldCheck,
+    roles: ["owner", "admin"],
+  },
+  {
     label: "Settings",
     href: "/settings",
     icon: Settings,
     roles: ["owner", "admin"],
   },
 ]
+
+export const SIDEBAR_SECTIONS: NavSection[] = [
+  {
+    label: "Overview",
+    items: [
+      SIDEBAR_NAV.find((i) => i.label === "Dashboard")!,
+      SIDEBAR_NAV.find((i) => i.label === "Traffic")!,
+    ],
+  },
+  {
+    label: "API Management",
+    items: [
+      SIDEBAR_NAV.find((i) => i.label === "Routes")!,
+      SIDEBAR_NAV.find((i) => i.label === "Environments")!,
+      SIDEBAR_NAV.find((i) => i.label === "Consumers")!,
+    ],
+  },
+  {
+    label: "Intelligence",
+    items: [
+      SIDEBAR_NAV.find((i) => i.label === "Intelligence")!,
+      SIDEBAR_NAV.find((i) => i.label === "AI Gateway")!,
+    ],
+  },
+  {
+    label: "Observability",
+    items: [
+      SIDEBAR_NAV.find((i) => i.label === "Request Logs")!,
+      SIDEBAR_NAV.find((i) => i.label === "Audit Log")!,
+    ],
+  },
+  {
+    label: "Platform",
+    items: [
+      SIDEBAR_NAV.find((i) => i.label === "Marketplace")!,
+      SIDEBAR_NAV.find((i) => i.label === "Revenue")!,
+      SIDEBAR_NAV.find((i) => i.label === "Plugins")!,
+      SIDEBAR_NAV.find((i) => i.label === "Compliance")!,
+    ],
+  },
+  {
+    label: "System",
+    items: [SIDEBAR_NAV.find((i) => i.label === "Settings")!],
+  },
+]
+
+export function getNavForRole(role: Role): NavSection[] {
+  return SIDEBAR_SECTIONS.map((section) => ({
+    ...section,
+    items: section.items.filter((item) => item.roles.includes(role)),
+  })).filter((section) => section.items.length > 0)
+}
