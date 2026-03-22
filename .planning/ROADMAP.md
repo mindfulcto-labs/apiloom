@@ -73,4 +73,4 @@ Plans:
 Plans:
 - [ ] 06-01-PLAN.md — Fumadocs setup with 6 MDX documentation sections (getting started, architecture, API ref, MCP guide, config, deployment)
 - [ ] 06-02-PLAN.md — Error handling components (ErrorBoundary, ApiError, EmptyState) and onboarding flows (first-run wizard, checklist)
-- [ ] 06-03-PLAN.md — Docker Compose portal integration and Playwright E2E scaffold with smoke tests
+- [x] 06-03-PLAN.md — Docker Compose portal integration and Playwright E2E scaffold with smoke tests

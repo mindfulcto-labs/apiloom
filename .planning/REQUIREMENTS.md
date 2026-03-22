@@ -36,7 +36,7 @@ Source: PRD-PLATFORM.md (March 21, 2026, revised post-review)
 - DOC-6.1: Fumadocs site (getting started, architecture, API ref, MCP guide) [P0]
 - DOC-6.2: Onboarding flows (first-run wizard, empty states, tooltips) [P0]
 - DOC-6.3: Error design (what/why/action on every error) [P0]
-- DOC-6.4: E2E testing (Playwright, multi-tenant isolation, performance) [P0]
+- [x] DOC-6.4: E2E testing (Playwright, multi-tenant isolation, performance) [P0]
 
 ## Day 1 Data Capture (Continuous)
 - DATA-1: Request trace pairs [P0]

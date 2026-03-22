@@ -21,11 +21,11 @@ v0.2.0 — Unified Control Plane
 Phase 6: Docs and Polish (In Progress)
 
 ## Progress
-Plan 2 of 2 complete | [====================] 100%
+Plan 3 of 3 complete | [====================] 100%
 
 ## Last Session
-- **Timestamp:** 2026-03-22T01:24:37Z
-- **Stopped At:** Completed v02-06-02-PLAN.md
+- **Timestamp:** 2026-03-22T01:37:03Z
+- **Stopped At:** Completed v02-06-03-PLAN.md
 
 ## Completed Phases (v0.2.0)
 - Phase 1: Multi-Tenancy Foundation (4 plans, complete)
@@ -33,7 +33,7 @@ Plan 2 of 2 complete | [====================] 100%
 - Phase 3: Internal Portal (5/5 plans complete)
 - Phase 4: MCP Server (4/4 plans complete)
 - Phase 5: Client Experience (2/2 plans complete)
-- Phase 6: Docs and Polish (2/2 plans complete)
+- Phase 6: Docs and Polish (3/3 plans complete)
 
 ## Completed Milestones
 - v0.1.0 — Gateway Core (8 phases, 32 plans, all complete)
@@ -108,6 +108,10 @@ Plan 2 of 2 complete | [====================] 100%
 - fumadocs-mdx v14 uses defineDocs + source.config.ts (not deprecated createMDXSource)
 - RootProvider from fumadocs-ui/provider/next required for framework integration
 - Import from @/.source/server for generated type-safe content bindings
+- Portal Dockerfile: 3-stage standalone build (deps, build, runner) with node:20-alpine
+- Portal docker-compose port 13000 (consistent 1XXXX pattern)
+- Playwright chromium-only for E2E speed (firefox/webkit deferred)
+- webServer config in playwright auto-starts pnpm dev for local runs
 
 ## Blockers
 None
