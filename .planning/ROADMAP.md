@@ -22,7 +22,13 @@ Plans:
 ### Phase 2: OpenMeter Billing
 **Goal:** Usage metering with OpenMeter, Stripe payment processing, subscription plans, billing dashboard.
 **Requirements:** BIL-2.1, BIL-2.2, BIL-2.3, BIL-2.4, BIL-2.5, BIL-2.6, BIL-2.7
-**Weeks:** 3-6
+**Plans:** 4 plans
+
+Plans:
+- [ ] v03-02-01-PLAN.md — Durable outbox, usage event emission, gateway UsageBlock (BIL-2.1, BIL-2.2, BIL-2.3)
+- [ ] v03-02-02-PLAN.md — Subscription plans and Stripe integration (BIL-2.4, BIL-2.5)
+- [ ] v03-02-03-PLAN.md — OpenMeter drain worker and deployment config (BIL-2.1, BIL-2.3)
+- [ ] v03-02-04-PLAN.md — Billing dashboard UI and budget alerts (BIL-2.6, BIL-2.7)
 
 ### Phase 3: Advanced Self-Service
 **Goal:** API onboarding wizard, bulk import (Postman/Kong), environment management, API versioning, canary deploys.
