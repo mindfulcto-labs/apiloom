@@ -62,11 +62,39 @@ func RegisterNotificationStubRoutes(r chi.Router) {
 		})
 	})
 
-	// Audit stub (if not already registered)
+	// Audit stub
 	r.Get("/audit", func(w http.ResponseWriter, r *http.Request) {
 		WriteJSON(w, http.StatusOK, map[string]any{
 			"data":     []any{},
 			"has_more": false,
+		})
+	})
+
+	// Request logs stub
+	r.Get("/logs", func(w http.ResponseWriter, r *http.Request) {
+		WriteJSON(w, http.StatusOK, map[string]any{
+			"data":     []any{},
+			"has_more": false,
+		})
+	})
+	r.Get("/logs/{id}", func(w http.ResponseWriter, r *http.Request) {
+		WriteJSON(w, http.StatusOK, map[string]any{})
+	})
+
+	// Billing usage stub
+	r.Get("/billing/usage", func(w http.ResponseWriter, r *http.Request) {
+		WriteJSON(w, http.StatusOK, map[string]any{
+			"current_period": map[string]any{
+				"requests": 0, "tokens": 0, "cost_usd": 0,
+			},
+		})
+	})
+
+	// Graph query stub (for NL chat)
+	r.Post("/graph/query", func(w http.ResponseWriter, r *http.Request) {
+		WriteJSON(w, http.StatusOK, map[string]any{
+			"answer": "I'm Apiloom Brain. The graph database is still building — ask me questions once APIs are flowing through the gateway.",
+			"sources": []any{},
 		})
 	})
 }

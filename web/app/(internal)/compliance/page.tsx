@@ -81,7 +81,7 @@ export default function CompliancePage() {
 
   const fetchStatus = React.useCallback(async () => {
     try {
-      const res = await fetch("/api/v1/compliance/status")
+      const res = await fetch("/api/proxy/compliance/status")
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       const json: ComplianceStatusResponse = await res.json()
       setData(json)
