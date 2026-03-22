@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 status: unknown
-stopped_at: Completed v02-05-02-PLAN.md
-last_updated: "2026-03-22T01:12:10.597Z"
+stopped_at: Completed v02-06-02-PLAN.md
+last_updated: "2026-03-22T01:24:37Z"
 progress:
   total_phases: 6
   completed_phases: 6
-  total_plans: 24
-  completed_plans: 24
+  total_plans: 26
+  completed_plans: 26
 ---
 
 # Project State — FlexGateway
@@ -18,14 +18,14 @@ progress:
 v0.2.0 — Unified Control Plane
 
 ## Current Phase
-Phase 5: Client Experience (Complete)
+Phase 6: Docs and Polish (In Progress)
 
 ## Progress
 Plan 2 of 2 complete | [====================] 100%
 
 ## Last Session
-- **Timestamp:** 2026-03-22T01:03:00Z
-- **Stopped At:** Completed v02-05-02-PLAN.md
+- **Timestamp:** 2026-03-22T01:24:37Z
+- **Stopped At:** Completed v02-06-02-PLAN.md
 
 ## Completed Phases (v0.2.0)
 - Phase 1: Multi-Tenancy Foundation (4 plans, complete)
@@ -33,6 +33,7 @@ Plan 2 of 2 complete | [====================] 100%
 - Phase 3: Internal Portal (5/5 plans complete)
 - Phase 4: MCP Server (4/4 plans complete)
 - Phase 5: Client Experience (2/2 plans complete)
+- Phase 6: Docs and Polish (2/2 plans complete)
 
 ## Completed Milestones
 - v0.1.0 — Gateway Core (8 phases, 32 plans, all complete)
@@ -100,6 +101,10 @@ Plan 2 of 2 complete | [====================] 100%
 - Client sidebar is separate component tree from internal portal sidebar
 - Login page detects client role and redirects to /catalog instead of /dashboard
 - 5 auth roles now: owner > admin > developer > viewer + client (client is separate portal)
+
+- ErrorBoundary uses class component (React requirement for error boundaries)
+- Onboarding state persisted in localStorage with fg- prefixed keys
+- what/why/action pattern for all error display components (ApiError, ErrorBoundary fallback)
 
 ## Blockers
 None

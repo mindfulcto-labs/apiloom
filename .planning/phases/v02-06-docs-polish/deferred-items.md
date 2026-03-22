@@ -1,0 +1,1 @@
+- [ ] **Pre-existing:** web/lib/source.ts imports @/.source which is not configured in tsconfig paths (fumadocs setup incomplete)

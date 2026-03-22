@@ -67,7 +67,7 @@ Plans:
 ### Phase 6: Documentation & Polish
 **Goal:** Fumadocs documentation site, onboarding flows (first-run wizard, checklist), error design (ErrorBoundary, API error display), Docker Compose integration, Playwright E2E scaffold.
 **Requirements:** DOC-6.1, DOC-6.2, DOC-6.3, DOC-6.4
-**Plans:** 3 plans
+**Plans:** 4/4 plans complete
 **Weeks:** 10-13
 
 Plans:
