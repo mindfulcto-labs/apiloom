@@ -21,6 +21,9 @@ const (
 	EventPluginDisabled       = "plugin.disabled"
 	EventPluginConfigChanged  = "plugin.config.changed"
 	EventConfigVersionChanged = "config.version.changed"
+	EventAnomalyDetected      = "anomaly.detected"
+	EventAnomalyResolved      = "anomaly.resolved"
+	EventSLOBreached          = "slo.breached"
 )
 
 // KnownEvents is the set of valid event type strings.
@@ -35,6 +38,9 @@ var KnownEvents = map[string]bool{
 	EventPluginDisabled:       true,
 	EventPluginConfigChanged:  true,
 	EventConfigVersionChanged: true,
+	EventAnomalyDetected:      true,
+	EventAnomalyResolved:      true,
+	EventSLOBreached:          true,
 }
 
 // WebhookEndpoint represents a registered webhook target.
