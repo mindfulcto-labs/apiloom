@@ -109,6 +109,66 @@ internal/observability/ -- OTel setup, metrics, logging
 pkg/flex/              -- public plugin SDK (the only exported package)
 ```
 
+## v0.5 Components
+
+FlexGateway v0.5 adds several subsystems on top of the core gateway architecture.
+
+### Security Block Pipeline
+
+The security block is a composite block that chains multiple security checks in a single block chain position:
+
+```
+Request -> [OWASP Checks] -> [DLP / PII Masking] -> [Secret Scanning] -> next block
+```
+
+- **OWASP checks:** Automated checks for the OWASP API Security Top 10 (broken auth, injection, excessive data exposure, etc.) using Go regexp pattern matching.
+- **DLP / PII masking:** Presidio-style PII detection with configurable masking strategies (redact, hash, mask). Fields are identified via regex and context rules.
+- **Secret scanning:** Entropy analysis (Shannon entropy at 4.5 threshold) combined with pattern matching to detect secrets in request/response bodies and headers.
+- **Immutable audit log:** Append-only log with SHA-256 cryptographic hash chain. Each entry includes a hash of the previous entry, creating a tamper-evident chain. UUIDs generated in Go before INSERT.
+
+### Compliance Framework
+
+The compliance subsystem evaluates infrastructure against regulatory frameworks:
+
+- **SOC 2 Type I controls:** SystemProber interface evaluates controls against live infrastructure. Probers are injected for testability.
+- **GDPR:** Data residency routing per region, right-to-erasure with ontology graph-powered cascade discovery (uses `GetNeighbors` for related data). Audit entries are anonymized, not deleted.
+- **Envelope encryption:** Secrets at rest are encrypted using envelope encryption. LocalKEKProvider validates 32-byte KEK size; KEKProvider interface supports external KMS integration.
+- **Compliance dashboard:** MultiEvaluator merges SOC 2 and GDPR into a single report. In-memory TTL cache for evaluation results. Readiness score excludes `not_applicable` controls.
+
+### Enterprise Identity
+
+- **SSO:** OIDC and SAML authentication via Zitadel integration. Configuration validated via live OIDC discovery or SAML metadata fetch before persisting. Uses `lestrrat-go/jwx/v2` for JWKS caching.
+- **SCIM 2.0:** User and group provisioning server with store interfaces for testability. Constant-time token comparison for authentication.
+- **IP allowlisting:** Per-organization IP allowlists. Private ranges rejected at configuration time (SSRF prevention).
+- **MFA enforcement:** Per-organization MFA policy. Checks boolean `mfa_verified` claim; string values rejected.
+
+### Marketplace and Partner Portal
+
+- **Partner registration:** Separate marketplace domain package. Partner status transitions enforced at domain level.
+- **API product listings:** Partners publish APIs with metadata, pricing, and documentation.
+- **Plugin marketplace:** Browse, install, rate, and purchase plugins. Sandbox uses SandboxExecutor injection for testability. Plugin status transitions mirror listing lifecycle.
+- **Revenue sharing:** Configurable revenue split with Stripe Connect for partner payouts.
+
+### Multi-Cluster Federation
+
+```
+                    +-------------------+
+                    |  Control Plane    |
+                    |  (ClusterManager) |
+                    +--------+----------+
+                             |
+              +--------------+--------------+
+              |              |              |
+         +----v----+   +----v----+   +----v----+
+         | Cluster |   | Cluster |   | Cluster |
+         |   A     |   |   B     |   |   C     |
+         +---------+   +---------+   +---------+
+```
+
+- **ClusterManager:** In-memory cluster registry with health monitoring.
+- **ConfigSyncer:** Parallel configuration push to all clusters via errgroup.
+- **A2A protocol:** Agent-to-agent communication with per-pair token bucket rate limiting.
+
 ## Next Steps
 
 - [Block System](./block-system.md) -- how blocks compose and the built-in block catalog

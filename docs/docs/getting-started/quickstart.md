@@ -173,6 +173,58 @@ To also remove the data volume:
 docker compose down -v
 ```
 
+## Enable security checks (optional, 1 minute)
+
+FlexGateway v0.5 includes a security block pipeline with OWASP checks, DLP, and secret scanning. Enable it on your route:
+
+```bash
+curl -s -X PATCH http://localhost:18081/api/v1/routes/ROUTE_ID \
+  -H "Content-Type: application/json" \
+  -d '{
+    "config": {
+      "blocks": [
+        {
+          "type": "security",
+          "config": {
+            "owasp_enabled": true,
+            "dlp_enabled": true,
+            "secret_scanning_enabled": true
+          }
+        }
+      ]
+    }
+  }' | jq .
+```
+
+Requests to `/demo/*` will now pass through OWASP, DLP, and secret scanning checks before reaching the backend.
+
+## Configure SSO (optional, 2 minutes)
+
+If you have an OIDC provider (Zitadel, Auth0, Okta, etc.), you can enable SSO for the control plane:
+
+```bash
+curl -s -X POST http://localhost:18081/api/v1/sso/oidc \
+  -H "Content-Type: application/json" \
+  -d '{
+    "issuer": "https://your-idp.example.com",
+    "client_id": "your-client-id",
+    "client_secret": "your-client-secret",
+    "redirect_uri": "http://localhost:18081/auth/callback"
+  }' | jq .
+```
+
+FlexGateway validates the configuration by fetching the OIDC discovery document before persisting.
+
+## Check compliance status (optional, 30 seconds)
+
+View your gateway's compliance posture:
+
+```bash
+curl -s http://localhost:18081/api/v1/compliance/status | jq .
+```
+
+This returns SOC 2 and GDPR control evaluation results with readiness scores.
+
 ## What's next
 
 - [Installation Guide](./installation.md) -- building from source, Helm, environment variables

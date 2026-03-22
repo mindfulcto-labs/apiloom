@@ -62,6 +62,23 @@ Dashboard   -> REST API     -> Postgres -> NOTIFY -> Data Plane
 CLI         -> REST API     -> Postgres -> NOTIFY -> Data Plane
 ```
 
+## v0.5 Components
+
+### Security Block Pipeline
+Composite block chaining OWASP checks, DLP/PII masking, and secret scanning. Immutable audit log with SHA-256 hash chain.
+
+### Compliance Framework
+SOC 2 Type I and GDPR control evaluation via SystemProber/GDPRProber interfaces. Envelope encryption for secrets. Compliance dashboard with readiness scores.
+
+### Enterprise Identity
+OIDC and SAML SSO, SCIM 2.0 provisioning, IP allowlisting (SSRF-safe), MFA enforcement.
+
+### Marketplace
+Partner portal, API product listings, plugin marketplace with gRPC sandbox, revenue sharing via Stripe Connect.
+
+### Multi-Cluster Federation
+ClusterManager with health monitoring. ConfigSyncer for parallel config push. A2A protocol with per-pair rate limiting.
+
 ## Key Design Decisions
 
 See `docs/DECISIONS.md` for the full ADR log.
