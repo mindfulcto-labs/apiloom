@@ -18,7 +18,7 @@ progress:
 v0.3.0 — Client Portal & Billing
 
 ## Current Phase
-Phase 2: Billing Foundation (Plan 4/4 complete)
+Phase 3: Advanced Self-Service (Plan 1/4 complete)
 
 ## Completed Milestones
 - v0.1.0 — Gateway Core (8 phases, 32 plans)
@@ -59,10 +59,13 @@ Phase 2: Billing Foundation (Plan 4/4 complete)
 - Postman types defined locally (no external dependency) since v2.1 schema is straightforward
 - Shared handleImportResult helper eliminates duplication across three fgctl import commands
 - parseByFormat dispatch in handler_import.go for format-aware preview endpoint
+- Multipart file upload to temp file for ParseOpenAPI (reuses existing file-based parser)
+- Apply endpoint uses existing SaveRoute/SaveBackend, 409 conflicts counted as skipped
+- 3-step wizard dialog pattern: upload -> preview with checkboxes -> confirm
 
 ## Last Session
-- **Stopped at:** Completed v03-03-02-PLAN.md
-- **Timestamp:** 2026-03-22T08:58:20Z
+- **Stopped at:** Completed v03-03-01-PLAN.md
+- **Timestamp:** 2026-03-22T09:00:09Z
 
 ## Blockers
 None

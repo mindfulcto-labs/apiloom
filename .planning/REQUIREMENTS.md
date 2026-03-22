@@ -20,7 +20,7 @@ Source: PRD-PLATFORM.md
 - BIL-2.7: Budget alerts (80%, 90%, 100%) [P1]
 
 ## Phase 3: Advanced Self-Service (Weeks 4-7)
-- SS-3.1: API onboarding wizard (OpenAPI → auto-configure) [P0]
+- [x] SS-3.1: API onboarding wizard (OpenAPI → auto-configure) [P0]
 - SS-3.2: Bulk import from Postman/Kong [P1]
 - SS-3.3: Environment management (dev/staging/prod) [P0]
 - SS-3.4: API versioning with migration guides [P1]

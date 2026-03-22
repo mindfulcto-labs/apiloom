@@ -36,7 +36,7 @@ Plans:
 **Plans:** 4 plans
 
 Plans:
-- [ ] v03-03-01-PLAN.md — API onboarding wizard: import preview/apply endpoints + portal wizard UI (SS-3.1)
+- [x] v03-03-01-PLAN.md — API onboarding wizard: import preview/apply endpoints + portal wizard UI (SS-3.1)
 - [ ] v03-03-02-PLAN.md — Environment management: domain model, store, endpoints, portal UI (SS-3.3)
 - [ ] v03-03-03-PLAN.md — Postman/Kong parsers + fgctl import subcommands (SS-3.2)
 - [ ] v03-03-04-PLAN.md — API versioning with diff/migration notes + canary routing (SS-3.4, SS-3.5)
