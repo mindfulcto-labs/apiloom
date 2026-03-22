@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 status: planning
-stopped_at: Completed v07-01-02-PLAN.md (Traversal Benchmarks at 50K Nodes)
-last_updated: "2026-03-22T23:11:11.573Z"
+stopped_at: Completed v07-04-03-PLAN.md (Graph RAG Synthesizer + Unified Pipeline)
+last_updated: "2026-03-22T23:18:23.808Z"
 last_activity: 2026-03-22 — v0.7.0 roadmap created (Phases 11–23)
 progress:
   total_phases: 24
@@ -20,9 +20,9 @@ progress:
 v0.7.0 — The Intelligent API Operating System
 
 ## Current Phase
-Phase: Not started (roadmap defined, ready to plan Phase 11)
-Status: Ready to plan
-Last activity: 2026-03-22 — v0.7.0 roadmap created (Phases 11–23)
+Phase: v07-04-graph-rag-core (completed)
+Status: Completed — all 3 plans executed
+Last activity: 2026-03-22 — v07-04-graph-rag-core complete (Graph RAG Core: intent classifier, Cypher generator, RAG pipeline)
 
 ## Project Reference
 
@@ -95,6 +95,8 @@ Progress: [░░░░░░░░░░] 0% (0/13 v0.7.0 phases complete)
 - [Phase v07-12-04]: Migration numbers 030/031 used (026/027 already taken by materialized views and masking migrations)
 - [Phase v07-01-ontology-core]: AGE Cypher requires connection-level session setup — acquire conn, exec LOAD+SET, query on same conn
 - [Phase v07-01-ontology-core]: AGE v1.5 ALL() predicate unsupported — confidence filtering moved to Go post-query
+- [Phase v07-04-graph-rag-core]: RAG override check runs before metric classification — analytical questions with metric keywords route to Graph+RAG not metric SQL
+- [Phase v07-04-graph-rag-core]: IntelligenceResult in ontology package (not domain/) to avoid circular import with domain/graph.go
 
 ### Pending Todos
 
@@ -108,6 +110,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-22T23:11:11.571Z
-Stopped at: Completed v07-01-02-PLAN.md (Traversal Benchmarks at 50K Nodes)
+Last session: 2026-03-22T23:18:15.165Z
+Stopped at: Completed v07-04-03-PLAN.md (Graph RAG Synthesizer + Unified Pipeline)
 Resume file: None
