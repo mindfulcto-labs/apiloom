@@ -510,6 +510,8 @@ These agents are Go code + ontology queries + rule engine. No external API key r
 | **IncidentAgent** | Detect and manage incidents | Error + latency correlation | Create incident, notify, track resolution |
 | **CostAgent** | Optimize spending | Daily analysis | Suggest cheaper models, flag waste |
 | **DeprecationAgent** | Manage API sunset | Scheduled + on traffic | Graduated warnings, migration tracking |
+| **CompatibilityAgent** | Prevent breaking changes | On every deploy | Compare specs, check consumer compatibility, auto-rollback |
+| **OnboardingAgent** | Guide new clients | On signup/first login | Suggest APIs, auto-configure, personalized setup |
 
 Each agent is a Go struct implementing a simple interface:
 ```go

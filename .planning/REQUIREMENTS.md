@@ -130,6 +130,8 @@
 - [ ] **AGN-05**: IncidentAgent detects incidents (error + latency spike correlation), creates timeline, notifies, tracks resolution
 - [ ] **AGN-06**: CostAgent analyzes spending patterns, suggests cheaper model alternatives, flags underused resources
 - [ ] **AGN-07**: DeprecationAgent monitors deprecated API usage, sends graduated warnings, tracks consumer migration
+- [ ] **AGN-08**: CompatibilityAgent compares new API spec against current on every deploy, blocks breaking changes unless all affected consumers are compatible
+- [ ] **AGN-09**: OnboardingAgent guides new clients through setup, suggests APIs based on their profile, auto-configures common patterns
 
 ### API Lifecycle Tracking
 
@@ -315,10 +317,12 @@
 | LCT-02 | Phase 20: Autonomous Operations | Pending |
 | LCT-03 | Phase 23: Observability | Pending |
 | LCT-04 | Phase 20: Autonomous Operations | Pending |
+| AGN-08 | Phase 20: Autonomous Operations | Pending |
+| AGN-09 | Phase 20: Autonomous Operations | Pending |
 
 **Coverage:**
-- v0.7.0 requirements: 92 total
-- Mapped to phases: 92
+- v0.7.0 requirements: 94 total
+- Mapped to phases: 94
 - Unmapped: 0
 
 ---
