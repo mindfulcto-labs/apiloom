@@ -109,3 +109,46 @@ export async function fetchDrift(): Promise<DriftItem[]> {
 export async function fetchShadowAPIs(): Promise<ShadowAPI[]> {
   return graphRequest<ShadowAPI[]>("/graph/shadow-apis")
 }
+
+// ---------------------------------------------------------------------------
+// Live metrics types & fetcher
+// ---------------------------------------------------------------------------
+
+export interface LiveMetrics {
+  rps: number
+  latencyP50: number
+  errorRate: number
+}
+
+/**
+ * Fetch live metrics for a set of node IDs.
+ * Returns slightly varying values each call to simulate real-time data.
+ */
+export async function fetchLiveMetrics(
+  nodeIds: string[]
+): Promise<Record<string, LiveMetrics>> {
+  // TODO: Replace with real API call when backend supports it
+  const result: Record<string, LiveMetrics> = {}
+  for (const id of nodeIds) {
+    // Deterministic base from node ID hash, with random jitter
+    const hash = simpleHash(id)
+    const baseRps = (hash % 500) + 10
+    const baseLatency = (hash % 180) + 5
+    const baseError = ((hash % 50) / 1000)
+
+    result[id] = {
+      rps: Math.max(0, baseRps + Math.round((Math.random() - 0.5) * 40)),
+      latencyP50: Math.max(1, baseLatency + Math.round((Math.random() - 0.5) * 20)),
+      errorRate: Math.max(0, Math.min(0.1, baseError + (Math.random() - 0.5) * 0.01)),
+    }
+  }
+  return result
+}
+
+function simpleHash(str: string): number {
+  let h = 0
+  for (let i = 0; i < str.length; i++) {
+    h = ((h << 5) - h + str.charCodeAt(i)) | 0
+  }
+  return Math.abs(h)
+}
