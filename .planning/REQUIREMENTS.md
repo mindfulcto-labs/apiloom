@@ -145,6 +145,9 @@
 - [ ] **DOC-01**: CE docs site (public) — gateway core, routing, blocks, plugin dev (Go + gRPC SDK), CLI reference, contributing guide
 - [ ] **DOC-13**: CE install guides for every deployment option: Docker (one-command), Helm/K8s, AWS (ECS/EKS/EC2), GCP (GKE/Cloud Run), Azure (AKS), DigitalOcean, Hetzner, bare-metal Linux/macOS/Windows, VM (cloud-init script), docker-compose (full stack)
 - [ ] **DOC-14**: CE one-line install scripts per OS: `curl | sh` for Linux/macOS, PowerShell for Windows, brew tap, apt/yum repos, snap package
+- [ ] **DOC-15**: Cloud marketplace listings — AWS Marketplace (AMI + container), GCP Marketplace, Azure Marketplace with automated deployment templates (CloudFormation, Deployment Manager, ARM)
+- [ ] **DOC-16**: CNCF sandbox application package — GOVERNANCE.md, CONTRIBUTING.md, SECURITY.md, ADOPTERS.md, CODE_OF_CONDUCT.md, CLA, DCO, TOC sponsor proposal, due diligence doc, presentation deck
+- [ ] **DOC-17**: CNCF conformance — Kubernetes Gateway API conformance tests, OTel compatibility, Apache 2.0 license compliance, neutral governance structure documentation
 - [ ] **DOC-02**: Enterprise docs site (authenticated) — ontology, intelligence, Graph RAG, NL queries, impact analysis, root cause
 - [ ] **DOC-03**: Enterprise docs — agentic gateway (MCP, A2A, agent identity, governance, budgets, behavioral profiling)
 - [ ] **DOC-04**: Enterprise docs — all 9 built-in platform agents with configuration and customization guides
@@ -350,8 +353,8 @@
 | DOC-12 | Phase 24: Platform Ops | Pending |
 
 **Coverage:**
-- v0.7.0 requirements: 108 total
-- Mapped to phases: 108
+- v0.7.0 requirements: 111 total
+- Mapped to phases: 111
 - Unmapped: 0
 
 ---
