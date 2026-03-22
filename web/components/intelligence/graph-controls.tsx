@@ -38,6 +38,7 @@ interface GraphControlsProps {
   onDepthChange: (depth: number) => void
   searchQuery: string
   onSearchChange: (query: string) => void
+  hideDepth?: boolean
 }
 
 export function GraphControls({
@@ -47,6 +48,7 @@ export function GraphControls({
   onDepthChange,
   searchQuery,
   onSearchChange,
+  hideDepth = false,
 }: GraphControlsProps) {
   return (
     <div className="flex flex-wrap items-center gap-4 rounded-lg border border-border bg-card p-3">
@@ -61,21 +63,23 @@ export function GraphControls({
         />
       </div>
 
-      {/* Depth slider */}
-      <div className="flex items-center gap-2">
-        <Label htmlFor="depth-slider" className="text-xs text-muted-foreground whitespace-nowrap">
-          Depth: {depth}
-        </Label>
-        <input
-          id="depth-slider"
-          type="range"
-          min={1}
-          max={5}
-          value={depth}
-          onChange={(e) => onDepthChange(Number(e.target.value))}
-          className="h-1.5 w-20 cursor-pointer accent-primary"
-        />
-      </div>
+      {/* Depth slider (hidden in live topology mode) */}
+      {!hideDepth && (
+        <div className="flex items-center gap-2">
+          <Label htmlFor="depth-slider" className="text-xs text-muted-foreground whitespace-nowrap">
+            Depth: {depth}
+          </Label>
+          <input
+            id="depth-slider"
+            type="range"
+            min={1}
+            max={5}
+            value={depth}
+            onChange={(e) => onDepthChange(Number(e.target.value))}
+            className="h-1.5 w-20 cursor-pointer accent-primary"
+          />
+        </div>
+      )}
 
       {/* Node type filters */}
       <div className="flex flex-wrap items-center gap-3">
