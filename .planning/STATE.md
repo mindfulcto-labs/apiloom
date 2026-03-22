@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
-current_plan: 3 of 4
-status: unknown
-stopped_at: Completed v04-02-03-PLAN.md
-last_updated: "2026-03-22T10:37:26.513Z"
+current_plan: 4 of 4
+status: phase-complete
+stopped_at: Completed v04-02-04-PLAN.md
+last_updated: "2026-03-22T10:44:37Z"
 progress:
   total_phases: 5
   completed_phases: 5
-  total_plans: 20
-  completed_plans: 20
+  total_plans: 21
+  completed_plans: 21
 ---
 
 # Project State — FlexGateway
@@ -20,10 +20,10 @@ v0.4.0 — Intelligence & Agents
 
 ## Current Phase
 Phase 2: Intelligence & Analysis
-Current Plan: 3 of 4
+Current Plan: 4 of 4
 
 ## Progress
-[======================        ] Plan 3/4 complete
+[==============================] Plan 4/4 complete
 
 ## Completed Milestones
 - v0.1.0 — Gateway Core (8 phases, 32 plans)
@@ -52,10 +52,15 @@ Current Plan: 3 of 4
 - [v04-02-03] PromQuerier uses Go-native types instead of Prometheus client model.Value
 - [v04-02-03] Latency percent-of-total calculated from p50 values
 - [v04-02-03] Cost attribution sorted by totalCostDollars descending
+- [v04-02-04] LLMClient and CypherExecutor as consumer-defined interfaces (decoupled from provider.Provider)
+- [v04-02-04] Query classifier uses regex patterns: RAG for why/explain/summarize, Cypher for structured queries
+- [v04-02-04] Semantic metric catalog embedded in LLM system prompt for grounded responses
+- [v04-02-04] In-memory sliding window rate limiter (10 req/min per org) for NL queries
+- [v04-02-04] Write operation sanitization via regex (CREATE, DELETE, SET, MERGE, REMOVE, DROP, DETACH)
 
 ## Last Session
-- **Stopped at:** Completed v04-02-03-PLAN.md
-- **Timestamp:** 2026-03-22T10:35:32Z
+- **Stopped at:** Completed v04-02-04-PLAN.md
+- **Timestamp:** 2026-03-22T10:44:37Z
 
 ## Blockers
 None
