@@ -19,6 +19,7 @@ import (
 
 	"github.com/flexgateway/flexgateway/internal/config"
 	"github.com/flexgateway/flexgateway/internal/controlplane"
+	"github.com/flexgateway/flexgateway/internal/ontology"
 )
 
 var (
@@ -96,6 +97,18 @@ func run() error {
 	}
 	slog.Info("migrations complete")
 
+	// Wire ontology services. GraphStore interface is the only ontology
+	// dependency here — no direct reference to AGEStore.
+	ageStore := ontology.NewAGEStore(pool)
+	configSync := ontology.NewConfigSync(
+		ontology.GraphStore(ageStore), dsn, pool,
+		ontology.WithConfigSyncLogger(slog.Default()),
+	)
+	matViewRefresher := ontology.NewMatViewRefresher(pool,
+		ontology.WithMatViewLogger(slog.Default()),
+	)
+	slog.Info("ontology services started", "config_sync", true, "matview_refresher", true)
+
 	// Create the control plane server.
 	startTime := time.Now()
 	srv := controlplane.NewServer(pool, version, startTime)
@@ -139,6 +152,18 @@ func run() error {
 			return fmt.Errorf("serving: %w", err)
 		}
 		return nil
+	})
+
+	// Ontology: ConfigSync listens for config_changes NOTIFY events and
+	// propagates them to the graph (dedicated connection, not from pool).
+	g.Go(func() error {
+		return configSync.Run(gCtx)
+	})
+
+	// Ontology: MatViewRefresher refreshes the 10 ontology materialized views
+	// on a 30-second ticker to keep aggregated views current.
+	g.Go(func() error {
+		return matViewRefresher.Run(gCtx)
 	})
 
 	// Graceful shutdown handler.
