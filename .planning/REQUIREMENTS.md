@@ -1,38 +1,233 @@
-# Requirements — FlexGateway v0.5.0 Ecosystem & Compliance
+# Requirements: Apiloom v0.7.0 — The Intelligent API Operating System
 
-Source: PRD-PLATFORM.md
+**Defined:** 2026-03-22
+**Core Value:** The ONE platform that understands your API ecosystem — ontology-powered intelligence that detects, diagnoses, and acts.
 
-## Phase 1: Security Hardening (Weeks 1-4)
-- SEC-1.1: OWASP API Security Top 10 coverage (automated checks) [P0]
-- SEC-1.2: DLP integration (Presidio PII detection, field-level masking) [P0]
-- SEC-1.3: Secret scanning in config/logs [P0]
-- SEC-1.4: Immutable audit log (append-only, cryptographically chained) [P0]
-- SEC-1.5: Vulnerability disclosure program setup [P1]
+## v0.7.0 Requirements
 
-## Phase 2: Compliance Framework (Weeks 3-6)
-- COM-2.1: SOC 2 Type I controls and policies [P0]
-- COM-2.2: GDPR data residency routing [P0]
-- COM-2.3: GDPR right to erasure (ontology-powered cascade delete) [P0]
-- COM-2.4: Compliance dashboard (control status, readiness scores) [P0]
-- COM-2.5: Encryption at rest for secrets (envelope encryption) [P0]
+### Ontology Engine
 
-## Phase 3: Enterprise Identity (Weeks 4-7)
-- ENT-3.1: OIDC/SAML SSO for portal (via Zitadel) [P0]
-- ENT-3.2: SCIM provisioning [P1]
-- ENT-3.3: IP allowlisting per org [P0]
-- ENT-3.4: MFA enforcement per org policy [P1]
+- [ ] **ONT-01**: Platform stores typed object definitions (Route, Backend, Consumer, Agent, AIModel, Policy, Team, etc.) in Apache AGE graph
+- [ ] **ONT-02**: Platform stores typed link definitions (owns, subscribes_to, depends_on, routes_to, applies_to, consumes, authorizes, budgets) with confidence scores
+- [ ] **ONT-03**: Ontology auto-populates from config changes via LISTEN/NOTIFY within 1 second
+- [ ] **ONT-04**: Ontology auto-populates from traffic patterns in 1-minute observation windows
+- [ ] **ONT-05**: Platform computes schema fingerprints (SHA-256) per endpoint and detects drift
+- [ ] **ONT-06**: Platform computes consumer behavioral profiles (endpoint frequency, time patterns)
+- [ ] **ONT-07**: Platform discovers relationship observations (source-destination, call count, latency) from traffic
+- [ ] **ONT-08**: Confidence scores on traffic-inferred edges decay over time without reinforcing observations
+- [ ] **ONT-09**: GraphStore interface abstracts AGE queries (escape hatch for future graph DB migration)
+- [ ] **ONT-10**: 3-hop graph traversals complete in under 100ms at 50K nodes
+- [ ] **ONT-11**: Materialized views refresh every 30 seconds for top 10 common queries
+- [ ] **ONT-12**: REST API exposes ontology queries (graph traversal, search, filter by type/confidence)
 
-## Phase 4: Partner Portal & Marketplace (Weeks 5-9)
-- MKT-4.1: Partner registration and onboarding [P0]
-- MKT-4.2: API product listing (partner publishes APIs) [P0]
-- MKT-4.3: Plugin marketplace (browse, install, rate, purchase) [P0]
-- MKT-4.4: Revenue sharing (85/15, 0% on first $100K lifetime) [P0]
-- MKT-4.5: Stripe Connect for partner payouts [P1]
-- MKT-4.6: Plugin security (gRPC-only marketplace, sandboxed) [P0]
+### Ontology Visualization
 
-## Phase 5: Scale & Launch (Weeks 7-12)
-- SCL-5.1: Multi-cluster federation (control plane manages multiple data planes) [P1]
-- SCL-5.2: A2A protocol support [P2]
-- SCL-5.3: 100K+ RPS benchmark published [P0]
-- SCL-5.4: CNCF sandbox application prepared [P0]
-- SCL-5.5: Final documentation pass + launch blog update [P0]
+- [ ] **VIZ-01**: User can view interactive dependency graph with typed nodes and edges
+- [ ] **VIZ-02**: User can click-to-expand nodes to explore subgraphs
+- [ ] **VIZ-03**: User can filter graph by object type, confidence threshold, and time range
+- [ ] **VIZ-04**: User can view object detail panel showing all properties, relationships, and available actions
+- [ ] **VIZ-05**: Shadow APIs (undocumented endpoints with traffic) are highlighted in the graph within 24 hours of first observation
+
+### Intelligence Layer
+
+- [ ] **INT-01**: User can ask natural language questions via Cmd+K or chat panel and receive structured answers
+- [ ] **INT-02**: NL query parser classifies intent as graph query, metric query, or hybrid
+- [ ] **INT-03**: Deterministic Cypher generation handles 80%+ of structured queries without LLM
+- [ ] **INT-04**: Graph RAG synthesizes answers for ambiguous queries using LLM grounded in ontology + metrics
+- [ ] **INT-05**: Impact analysis answers "what breaks if I deprecate X?" with affected consumers, services, and revenue impact
+- [ ] **INT-06**: Root cause analysis answers "why is X slow?" by traversing dependency graph with causal chain construction
+- [ ] **INT-07**: Cost attribution answers "what does API X cost per request?" by aggregating AI token costs through the graph
+- [ ] **INT-08**: Anomaly detection computes statistical baselines (p50/p95/p99 latency, error rate, volume) per route/consumer
+- [ ] **INT-09**: Platform correlates anomalies with recent config changes to suggest root cause
+- [ ] **INT-10**: Proactive insights surface actionable recommendations (rate limit warnings, budget alerts, schema drift, churn signals)
+- [ ] **INT-11**: Semantic metric layer provides a structured catalog of all metrics with descriptions, units, dimensions
+- [ ] **INT-12**: All intelligence queries complete in under 2 seconds
+
+### Natural Language Interface
+
+- [ ] **NL-01**: Cmd+K command palette supports both entity search and natural language queries
+- [ ] **NL-02**: Chat panel (sliding drawer) supports conversational multi-turn investigations
+- [ ] **NL-03**: Intelligence results include suggested actions (with preview and undo)
+- [ ] **NL-04**: User can execute actions from NL interface ("set rate limit 500/min for free tier on /products")
+- [ ] **NL-05**: Query history and saved queries persist per user
+- [ ] **NL-06**: MCP server exposes 15 tools for Claude Code/Cursor/Codex integration
+
+### AI/Agentic Gateway
+
+- [ ] **AGT-01**: Agent is a first-class object in the ontology with identity, capabilities, budget, autonomy level
+- [ ] **AGT-02**: MCP protocol handler authenticates agents (SPIFFE, JWT, or scoped API key)
+- [ ] **AGT-03**: MCP gateway authorizes tool calls against per-agent policy (which agent can call which tools)
+- [ ] **AGT-04**: MCP gateway enforces token budgets per agent per session
+- [ ] **AGT-05**: MCP gateway inspects request content for PII/DLP violations before proxying to upstream
+- [ ] **AGT-06**: MCP gateway rate limits per agent, per tool, per session
+- [ ] **AGT-07**: MCP gateway tracks request depth (X-Request-Depth header) and rejects at max_call_depth
+- [ ] **AGT-08**: MCP gateway inspects response content and masks sensitive data before returning to agent
+- [ ] **AGT-09**: Full agent audit trail captures decision chain (who authorized, what checked, why allowed/denied, cost)
+- [ ] **AGT-10**: A2A protocol mediation enforces per-pair rate limits and trust policies
+- [ ] **AGT-11**: Recursive loop detection triggers circuit break within 3 iterations (A-B-C-A)
+- [ ] **AGT-12**: Denial of Wallet prevention enforces hard budget ceiling with less than 1% overshoot
+- [ ] **AGT-13**: Pessimistic token reservation deducts estimated tokens pre-request, refunds delta post-response
+- [ ] **AGT-14**: Progressive autonomy engine classifies actions by risk level (low/medium/high/critical)
+- [ ] **AGT-15**: Low-risk agent actions execute automatically, high-risk require human approval
+- [ ] **AGT-16**: Agent behavioral profiling tracks patterns from traffic and stores in ontology
+
+### Autonomous Operations
+
+- [ ] **AO-01**: Anomaly detection engine runs continuously on latency, error rate, cost, and traffic volume
+- [ ] **AO-02**: Config-metric correlation engine identifies root cause by matching metric shifts to config changes
+- [ ] **AO-03**: Remediation action registry defines what can be automated (cert rotation, scaling, cache clear, config revert)
+- [ ] **AO-04**: Self-healing pipeline executes: detect-diagnose-propose-execute/escalate-learn
+- [ ] **AO-05**: Low-risk self-healing actions execute without human intervention within 60 seconds
+- [ ] **AO-06**: High-risk actions present evidence and wait for human approval
+- [ ] **AO-07**: Golden path templates create fully configured, secure API in under 30 seconds
+- [ ] **AO-08**: Guardrail enforcement blocks deployment of APIs missing mandatory blocks (auth, rate limit)
+- [ ] **AO-09**: Continuous compliance checking validates runtime configuration against governance rules
+- [ ] **AO-10**: Notification pipeline delivers alerts via in-app, email, Slack, and webhook channels
+
+### Zero Trust Security
+
+- [ ] **SEC-01**: WASM sandbox (Wasmtime) executes plugins with no host memory, filesystem, or unapproved network access
+- [ ] **SEC-02**: DLP/PII scanning pipeline (Presidio) detects PII in requests/responses with under 50ms overhead
+- [ ] **SEC-03**: Data masking engine supports per-consumer, per-field masking (mask, redact, synthetic replacement)
+- [ ] **SEC-04**: Credential vaulting ensures agents never receive raw secrets in logs or responses
+- [ ] **SEC-05**: Gateway acts as credential broker (agent authenticates to gateway, gateway injects credentials to upstream)
+- [ ] **SEC-06**: Immutable audit log uses SHA-256 hash chain (append-only, tamper-evident)
+- [ ] **SEC-07**: Before/after config diffs logged on every mutation
+- [ ] **SEC-08**: Audit log exportable (JSON, CSV) with SIEM integration support
+- [ ] **SEC-09**: mTLS between control plane and data plane components
+- [ ] **SEC-10**: Per-request authorization (not session-based) for all control plane operations
+- [ ] **SEC-11**: Outbound exfiltration detection identifies API keys, tokens, PII in outbound payloads
+- [ ] **SEC-12**: All secrets encrypted at rest with envelope encryption (per-org KMS keys)
+
+## v0.8.0 Requirements (Deferred)
+
+### API Lifecycle
+- **LC-01**: AI-assisted API design from natural language intent
+- **LC-02**: Spec-synchronized mock server with stateful simulation
+- **LC-03**: Auto-generated contract tests from traffic patterns
+- **LC-04**: Intelligent canary deployment with semantic comparison
+- **LC-05**: Living documentation generated from running API
+- **LC-06**: Semantic monitoring (correctness, not just uptime)
+- **LC-07**: Graduated sunset pipeline with automated consumer notification
+- **LC-08**: SDK generation (10+ languages, continuous, idiomatic)
+
+### Client Portal
+- **CP-01**: Self-service onboarding (signup to first call under 5 minutes)
+- **CP-02**: API catalog with AI-powered search and recommendations
+- **CP-03**: Consumer-specific intelligence and personalized recommendations
+
+### Partner Hub and Marketplace
+- **MKT-01**: Partner registration, API product listings, revenue sharing
+- **MKT-02**: Plugin marketplace with WASM sandbox, ratings, reviews
+- **MKT-03**: Stripe Connect for partner payouts (85/15 split)
+
+### Monetization
+- **MON-01**: OpenMeter and Stripe billing pipeline
+- **MON-02**: Flexible pricing engine (tiered, usage-based, per-token, hybrid)
+
+### Infrastructure
+- **INF-01**: Multi-cluster federation (ClusterManager, ConfigSyncer)
+- **INF-02**: Edge deployment via WASM at CDN PoPs
+- **INF-03**: Terraform provider (auto-generated from OpenAPI)
+
+### Compliance
+- **GOV-01**: SOC 2 / GDPR / HIPAA / PCI DSS / EU AI Act continuous compliance
+- **GOV-02**: GDPR right-to-erasure cascade via ontology
+
+## Out of Scope
+
+| Feature | Reason |
+|---------|--------|
+| Service mesh (L4) | Apiloom governs L7 API traffic, complements meshes |
+| CDN / content delivery | Edge deployment is for policy enforcement, not content |
+| Custom billing engine | OpenMeter + Stripe handle metering/payments (v0.8.0) |
+| Mobile app | Web-first, responsive design |
+| Video/media processing | Not an API management concern |
+| Custom LLM training | Use existing models via providers, not train new ones |
+
+## Traceability
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| ONT-01 | Phase 1: Ontology Core | Pending |
+| ONT-02 | Phase 1: Ontology Core | Pending |
+| ONT-03 | Phase 1: Ontology Core | Pending |
+| ONT-09 | Phase 1: Ontology Core | Pending |
+| ONT-10 | Phase 1: Ontology Core | Pending |
+| ONT-11 | Phase 1: Ontology Core | Pending |
+| ONT-04 | Phase 2: Traffic Population | Pending |
+| ONT-05 | Phase 2: Traffic Population | Pending |
+| ONT-06 | Phase 2: Traffic Population | Pending |
+| ONT-07 | Phase 2: Traffic Population | Pending |
+| ONT-08 | Phase 2: Traffic Population | Pending |
+| ONT-12 | Phase 3: Ontology API & Viz | Pending |
+| VIZ-01 | Phase 3: Ontology API & Viz | Pending |
+| VIZ-02 | Phase 3: Ontology API & Viz | Pending |
+| VIZ-03 | Phase 3: Ontology API & Viz | Pending |
+| VIZ-04 | Phase 3: Ontology API & Viz | Pending |
+| VIZ-05 | Phase 3: Ontology API & Viz | Pending |
+| INT-02 | Phase 4: Graph RAG Core | Pending |
+| INT-03 | Phase 4: Graph RAG Core | Pending |
+| INT-04 | Phase 4: Graph RAG Core | Pending |
+| INT-11 | Phase 4: Graph RAG Core | Pending |
+| INT-05 | Phase 5: Intelligence Features | Pending |
+| INT-06 | Phase 5: Intelligence Features | Pending |
+| INT-07 | Phase 5: Intelligence Features | Pending |
+| INT-08 | Phase 5: Intelligence Features | Pending |
+| INT-09 | Phase 5: Intelligence Features | Pending |
+| INT-10 | Phase 5: Intelligence Features | Pending |
+| INT-12 | Phase 5: Intelligence Features | Pending |
+| INT-01 | Phase 6: NL Interface | Pending |
+| NL-01 | Phase 6: NL Interface | Pending |
+| NL-02 | Phase 6: NL Interface | Pending |
+| NL-03 | Phase 6: NL Interface | Pending |
+| NL-04 | Phase 6: NL Interface | Pending |
+| NL-05 | Phase 6: NL Interface | Pending |
+| NL-06 | Phase 6: NL Interface | Pending |
+| AGT-01 | Phase 7: MCP Gateway | Pending |
+| AGT-02 | Phase 7: MCP Gateway | Pending |
+| AGT-03 | Phase 7: MCP Gateway | Pending |
+| AGT-04 | Phase 7: MCP Gateway | Pending |
+| AGT-05 | Phase 7: MCP Gateway | Pending |
+| AGT-06 | Phase 7: MCP Gateway | Pending |
+| AGT-07 | Phase 7: MCP Gateway | Pending |
+| AGT-08 | Phase 7: MCP Gateway | Pending |
+| AGT-09 | Phase 7: MCP Gateway | Pending |
+| AGT-10 | Phase 8: A2A & Governance | Pending |
+| AGT-11 | Phase 8: A2A & Governance | Pending |
+| AGT-12 | Phase 8: A2A & Governance | Pending |
+| AGT-13 | Phase 8: A2A & Governance | Pending |
+| AGT-14 | Phase 8: A2A & Governance | Pending |
+| AGT-15 | Phase 8: A2A & Governance | Pending |
+| AGT-16 | Phase 8: A2A & Governance | Pending |
+| AO-01 | Phase 9: Self-Healing Core | Pending |
+| AO-02 | Phase 9: Self-Healing Core | Pending |
+| AO-03 | Phase 9: Self-Healing Core | Pending |
+| AO-10 | Phase 9: Self-Healing Core | Pending |
+| AO-04 | Phase 10: Autonomous Ops | Pending |
+| AO-05 | Phase 10: Autonomous Ops | Pending |
+| AO-06 | Phase 10: Autonomous Ops | Pending |
+| AO-07 | Phase 10: Autonomous Ops | Pending |
+| AO-08 | Phase 10: Autonomous Ops | Pending |
+| AO-09 | Phase 10: Autonomous Ops | Pending |
+| SEC-01 | Phase 11: Security Foundation | Pending |
+| SEC-02 | Phase 11: Security Foundation | Pending |
+| SEC-03 | Phase 11: Security Foundation | Pending |
+| SEC-04 | Phase 11: Security Foundation | Pending |
+| SEC-05 | Phase 11: Security Foundation | Pending |
+| SEC-06 | Phase 11: Security Foundation | Pending |
+| SEC-07 | Phase 11: Security Foundation | Pending |
+| SEC-08 | Phase 11: Security Foundation | Pending |
+| SEC-09 | Phase 12: Zero Trust Infra | Pending |
+| SEC-10 | Phase 12: Zero Trust Infra | Pending |
+| SEC-11 | Phase 12: Zero Trust Infra | Pending |
+| SEC-12 | Phase 12: Zero Trust Infra | Pending |
+
+**Coverage:**
+- v0.7.0 requirements: 65 total
+- Mapped to phases: 65
+- Unmapped: 0
+
+---
+*Requirements defined: 2026-03-22*
+*Last updated: 2026-03-22 after milestone v0.7.0 definition*

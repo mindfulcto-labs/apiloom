@@ -90,3 +90,105 @@ Plans:
 Plans:
 - [ ] v06-10-01-PLAN.md — Sidebar navigation + CRUD flow E2E tests
 - [ ] v06-10-02-PLAN.md — Security + accessibility E2E tests
+
+---
+
+## v0.7.0 — The Intelligent API Operating System (120 days)
+
+**Theme:** "The platform that understands your API ecosystem and takes action."
+**PRD:** PRD-v0.7.0.md
+
+### Phase 1: Ontology Core
+**Goal:** Apache AGE knowledge graph with typed objects, links, auto-population from config.
+**Requirements:** [ONT-01 through ONT-06]
+
+### Phase 2: Traffic-Based Population
+**Goal:** Auto-populate ontology from request traces, schema fingerprints, consumer profiles.
+**Requirements:** [ONT-07 through ONT-12]
+
+### Phase 3: Ontology API & Visualization
+**Goal:** REST API for graph queries, interactive dependency visualization, object explorer.
+**Requirements:** [ONT-13 through ONT-18]
+
+### Phase 4: Graph RAG Core
+**Goal:** NL query parser, deterministic Cypher generation, semantic metric catalog.
+**Requirements:** [INT-01 through INT-06]
+
+### Phase 5: Intelligence Features
+**Goal:** Impact analysis, root cause analysis, cost attribution, anomaly detection, proactive insights.
+**Requirements:** [INT-07 through INT-14]
+
+### Phase 6: NL Interface
+**Goal:** Cmd+K command palette, chat panel, MCP server (15 tools), suggested actions.
+**Requirements:** [NL-01 through NL-08]
+
+### Phase 7: Agent Identity & MCP Gateway
+**Goal:** Agent as ontology citizen, MCP protocol handler, tool-call governance, DLP pre-flight.
+**Requirements:** [AGT-01 through AGT-08]
+
+### Phase 8: A2A & Behavioral Governance
+**Goal:** A2A mediation, recursive loop detection, progressive autonomy, Denial of Wallet prevention.
+**Requirements:** [AGT-09 through AGT-16]
+
+### Phase 9: Self-Healing Core
+**Goal:** Anomaly detection, config-metric correlation, remediation actions, progressive autonomy.
+**Requirements:** [AO-01 through AO-06]
+
+### Phase 10: Autonomous Operations
+**Goal:** Self-healing pipeline, golden paths, guardrail enforcement, continuous compliance.
+**Requirements:** [AO-07 through AO-12]
+
+### Phase 11: Security Foundation
+**Goal:** WASM sandbox, DLP/PII scanning, credential vaulting, data masking, immutable audit log.
+**Requirements:** [SEC-01 through SEC-08]
+
+### Phase 12: Zero Trust Infrastructure
+**Goal:** SPIFFE identity, mTLS internal, per-request authz, ephemeral execution, exfiltration detection.
+**Requirements:** [SEC-09 through SEC-14]
+
+---
+
+## v0.8.0 — The Complete API Lifecycle Ecosystem (150 days)
+
+**Theme:** "Every stage of the API lifecycle, intelligent by default, across three ecosystems."
+**PRD:** PRD-v0.8.0.md
+
+### Phase 1: Full API Lifecycle Core
+**Goal:** AI-assisted design, spec-synced mocks, auto-generated tests, breaking change detection, living docs.
+**Requirements:** [LC-01 through LC-10]
+
+### Phase 2: Deploy & Version Intelligence
+**Goal:** Ontology-aware deployment, intelligent canary, GitOps (plan/apply/diff), graduated sunset.
+**Requirements:** [LC-11 through LC-18]
+
+### Phase 3: Monitoring & Deprecation
+**Goal:** Semantic monitoring, SLO management, consumer health dashboards, sunset pipeline.
+**Requirements:** [LC-19 through LC-26]
+
+### Phase 4: Client Portal
+**Goal:** API catalog, self-service onboarding (< 5 min), consumer dashboard, team RBAC, webhooks.
+**Requirements:** [CP-01 through CP-10]
+
+### Phase 5: Monetization Engine
+**Goal:** OpenMeter + Stripe billing, flexible pricing, self-service checkout, revenue intelligence.
+**Requirements:** [MON-01 through MON-08]
+
+### Phase 6: Partner Hub & Marketplace
+**Goal:** Partner registration, API marketplace, plugin marketplace (WASM), revenue sharing.
+**Requirements:** [MKT-01 through MKT-10]
+
+### Phase 7: SDK & Developer Experience
+**Goal:** Continuous SDK generation (10+ languages), AI-assisted idiomatic code, registry publishing.
+**Requirements:** [SDK-01 through SDK-06]
+
+### Phase 8: Infrastructure & Federation
+**Goal:** Multi-cluster federation, edge WASM, Terraform provider, air-gapped deployment, auto-scaling.
+**Requirements:** [INF-01 through INF-08]
+
+### Phase 9: Compliance & Governance
+**Goal:** SOC 2/GDPR/HIPAA/PCI/EU AI Act, automatic API discovery, runtime governance, GDPR erasure.
+**Requirements:** [GOV-01 through GOV-10]
+
+### Phase 10: Agentic Commerce & Polish
+**Goal:** Agent self-service, A2A commerce, cross-API governance intelligence, E2E tests.
+**Requirements:** [AC-01 through AC-06]
