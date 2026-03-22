@@ -5,6 +5,7 @@ import { useRouter, usePathname } from "next/navigation"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { ClientSidebar } from "./client-sidebar"
 import { ClientHeader } from "./client-header"
+import { BrandingProvider } from "./branding-provider"
 import { useAuthStore } from "@/lib/stores/auth-store"
 import { useThemeStore } from "@/lib/stores/theme-store"
 
@@ -52,13 +53,15 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <div className="flex h-screen overflow-hidden bg-background">
-        <ClientSidebar />
-        <div className="flex flex-1 flex-col overflow-hidden">
-          <ClientHeader />
-          <main className="flex-1 overflow-y-auto p-6">{children}</main>
+      <BrandingProvider>
+        <div className="flex h-screen overflow-hidden bg-background">
+          <ClientSidebar />
+          <div className="flex flex-1 flex-col overflow-hidden">
+            <ClientHeader />
+            <main className="flex-1 overflow-y-auto p-6">{children}</main>
+          </div>
         </div>
-      </div>
+      </BrandingProvider>
     </QueryClientProvider>
   )
 }

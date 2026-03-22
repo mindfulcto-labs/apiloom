@@ -5,11 +5,16 @@ import { LogOut } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useAuthStore } from "@/lib/stores/auth-store"
 import { ClientMobileSidebar } from "./client-sidebar"
+import { useBranding } from "./branding-provider"
 
 const BREADCRUMB_MAP: Record<string, string> = {
   "/catalog": "API Catalog",
   "/keys": "My Keys",
   "/usage": "Usage",
+  "/org": "Organization",
+  "/org/settings": "Organization / Settings",
+  "/org/teams": "Organization / Teams",
+  "/org/members": "Organization / Members",
   "/getting-started": "Getting Started",
 }
 
@@ -28,6 +33,7 @@ function getBreadcrumb(pathname: string): string {
 export function ClientHeader() {
   const user = useAuthStore((s) => s.user)
   const logout = useAuthStore((s) => s.logout)
+  const { logoUrl } = useBranding()
   const router = useRouter()
   const pathname = usePathname()
 
@@ -40,6 +46,13 @@ export function ClientHeader() {
     <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b border-border bg-background/95 px-4 supports-backdrop-filter:backdrop-blur-sm">
       <div className="flex items-center gap-3">
         <ClientMobileSidebar />
+        {logoUrl && (
+          <img
+            src={logoUrl}
+            alt="Org logo"
+            className="h-8 w-8 rounded object-cover"
+          />
+        )}
         <span className="text-sm font-medium text-foreground">
           {getBreadcrumb(pathname)}
         </span>
