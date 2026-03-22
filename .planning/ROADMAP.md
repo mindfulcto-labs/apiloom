@@ -57,7 +57,12 @@ Plans:
 ### Phase 5: Minimal Client Experience
 **Goal:** Scalar API docs embed, minimal client portal (sign up, catalog, subscribe, key, usage).
 **Requirements:** CLI-5.1, CLI-5.2
+**Plans:** 2 plans
 **Weeks:** 8-11
+
+Plans:
+- [ ] v02-05-01-PLAN.md — Client portal layout, API catalog with search/categories, Scalar docs embed with Try It sandbox
+- [ ] v02-05-02-PLAN.md — Subscription flow, API key self-service, usage dashboard, getting-started guide
 
 ### Phase 6: Documentation & Polish
 **Goal:** Fumadocs site, onboarding flows, error design, E2E testing.

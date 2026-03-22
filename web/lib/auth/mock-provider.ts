@@ -47,6 +47,14 @@ export const MOCK_USERS: User[] = [
     orgs: [MOCK_ORG],
     currentOrg: MOCK_ORG,
   },
+  {
+    id: "usr_client",
+    email: "client@external.dev",
+    name: "Charlie Client",
+    role: "client",
+    orgs: [{ id: "org_client_01", name: "External Dev Co", slug: "external-dev" }],
+    currentOrg: { id: "org_client_01", name: "External Dev Co", slug: "external-dev" },
+  },
 ]
 
 const SESSION_COOKIE = "fg-session"

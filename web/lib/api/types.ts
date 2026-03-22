@@ -216,3 +216,40 @@ export interface UpdateTokenBudgetRequest {
 }
 
 export type TokenBudgetListResponse = PagedResponse<TokenBudget>
+
+// --- Published API (Client Catalog) ---
+
+export interface PublishedAPI {
+  id: string
+  name: string
+  description: string
+  version: string
+  category: string
+  health_score: number // 0-100
+  openapi_spec_url: string // URL to the OpenAPI spec JSON/YAML
+  base_url: string
+  is_free_tier: boolean
+  rate_limit: string // e.g., "100 req/min"
+  created_at: string
+  updated_at: string
+}
+
+export type PublishedAPIListResponse = PagedResponse<PublishedAPI>
+
+export interface Subscription {
+  id: string
+  api_id: string
+  consumer_id: string
+  tier: "free" | "pro" | "enterprise"
+  status: "active" | "suspended" | "cancelled"
+  created_at: string
+}
+
+export interface UsageSummary {
+  api_id: string
+  api_name: string
+  total_requests: number
+  error_count: number
+  avg_latency_ms: number
+  period: string // ISO date range
+}

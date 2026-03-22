@@ -1,4 +1,4 @@
-export type Role = "owner" | "admin" | "developer" | "viewer"
+export type Role = "owner" | "admin" | "developer" | "viewer" | "client"
 
 export type Org = {
   id: string
@@ -37,6 +37,10 @@ export type Permission =
   | "settings:read"
   | "settings:write"
   | "org:manage"
+  | "catalog:read"
+  | "keys:read"
+  | "keys:write"
+  | "usage:read"
 
 export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   owner: [
@@ -81,6 +85,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "logs:read",
   ],
   viewer: ["routes:read", "consumers:read", "traffic:read", "logs:read"],
+  client: ["catalog:read", "keys:read", "keys:write", "usage:read"],
 }
 
 export function hasPermission(role: Role, permission: Permission): boolean {
