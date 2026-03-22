@@ -49,7 +49,7 @@ func TestNodeType_String(t *testing.T) {
 	}{
 		{NodeTypeAPI, "api"},
 		{NodeTypeService, "service"},
-		{NodeTypeSubscribesTo, NodeType("subscribes_to").String()}, // EdgeType used as NodeType - just verifying String() returns underlying
+		{NodeTypeEnvironment, "environment"},
 	}
 
 	for _, tt := range tests {
