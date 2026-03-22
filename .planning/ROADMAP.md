@@ -44,7 +44,12 @@ Plans:
 ### Phase 4: GitOps & Declarative
 **Goal:** fgctl plan, GitOps workflow, K8s CRDs, drift detection, Terraform provider.
 **Requirements:** GIT-4.1, GIT-4.2, GIT-4.3, GIT-4.4, GIT-4.5
-**Weeks:** 5-8
+**Plans:** 3 plans
+
+Plans:
+- [ ] v03-04-01-PLAN.md — fgctl plan (Terraform-style) + drift detection command (GIT-4.1, GIT-4.4)
+- [ ] v03-04-02-PLAN.md — K8s CRDs for FlexRoute/FlexConsumer/FlexPlugin + Terraform provider scaffold (GIT-4.3, GIT-4.5)
+- [ ] v03-04-03-PLAN.md — GitOps workflow guide, CRD reference, Terraform docs, CI/CD examples (GIT-4.2)
 
 ### Phase 5: Polish & Ship
 **Goal:** Wire mock data to real APIs, integration testing, performance optimization.
