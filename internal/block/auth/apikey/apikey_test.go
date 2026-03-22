@@ -82,6 +82,10 @@ func (m *mockConsumerStore) RotateAPIKey(ctx context.Context, oldKeyID uuid.UUID
 }
 
 func (m *mockConsumerStore) addKey(rawKey string, consumerID uuid.UUID, active bool, deprecated *time.Time, expires *time.Time) domain.APIKey {
+	return m.addKeyWithPermissions(rawKey, consumerID, active, deprecated, expires, nil)
+}
+
+func (m *mockConsumerStore) addKeyWithPermissions(rawKey string, consumerID uuid.UUID, active bool, deprecated *time.Time, expires *time.Time, permissions json.RawMessage) domain.APIKey {
 	hash, _ := bcrypt.GenerateFromPassword([]byte(rawKey), bcrypt.MinCost) // MinCost for test speed
 	prefix := rawKey[:8]
 	ak := domain.APIKey{
@@ -92,6 +96,7 @@ func (m *mockConsumerStore) addKey(rawKey string, consumerID uuid.UUID, active b
 		IsActive:     active,
 		DeprecatedAt: deprecated,
 		ExpiresAt:    expires,
+		Permissions:  permissions,
 		CreatedAt:    time.Now(),
 	}
 	m.mu.Lock()
@@ -131,16 +136,22 @@ func invokeMiddleware(t *testing.T, block *APIKeyBlock, req *proxy.Request) (*pr
 // invokeMiddlewareWithCtx returns context after middleware runs.
 func invokeMiddlewareWithCtx(t *testing.T, block *APIKeyBlock, req *proxy.Request) (context.Context, *proxy.Response, error) {
 	t.Helper()
+	return invokeMiddlewareWithInputCtx(t, block, context.Background(), req)
+}
+
+// invokeMiddlewareWithInputCtx runs middleware with a caller-provided context.
+func invokeMiddlewareWithInputCtx(t *testing.T, block *APIKeyBlock, ctx context.Context, req *proxy.Request) (context.Context, *proxy.Response, error) {
+	t.Helper()
 	mw := block.Middleware()
 	require.NotNil(t, mw)
 
 	var capturedCtx context.Context
-	next := func(ctx context.Context, _ *proxy.Request) (*proxy.Response, error) {
-		capturedCtx = ctx
+	next := func(c context.Context, _ *proxy.Request) (*proxy.Response, error) {
+		capturedCtx = c
 		return &proxy.Response{IsComplete: true}, nil
 	}
 	p := mw(next)
-	resp, err := p(context.Background(), req)
+	resp, err := p(ctx, req)
 	return capturedCtx, resp, err
 }
 
@@ -701,6 +712,163 @@ func TestStoreErrors(t *testing.T) {
 		require.True(t, errors.As(err, &pe))
 		assert.Equal(t, 401, pe.Status)
 	})
+}
+
+// --- Scope Enforcement Tests ---
+
+func TestScopeEnforcement(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name        string
+		permissions json.RawMessage
+		routeAPIID  string
+		method      string
+		wantAllow   bool
+		wantStatus  int
+	}{
+		{
+			name:        "unrestricted key with route API ID allowed",
+			permissions: nil,
+			routeAPIID:  "payments",
+			method:      "GET",
+			wantAllow:   true,
+		},
+		{
+			name:        "restricted key with matching read scope allowed",
+			permissions: json.RawMessage(`["api:payments:read"]`),
+			routeAPIID:  "payments",
+			method:      "GET",
+			wantAllow:   true,
+		},
+		{
+			name:        "restricted key with matching write scope allowed for POST",
+			permissions: json.RawMessage(`["api:payments:write"]`),
+			routeAPIID:  "payments",
+			method:      "POST",
+			wantAllow:   true,
+		},
+		{
+			name:        "restricted key without matching scope returns 403",
+			permissions: json.RawMessage(`["api:catalog:read"]`),
+			routeAPIID:  "payments",
+			method:      "GET",
+			wantAllow:   false,
+			wantStatus:  403,
+		},
+		{
+			name:        "restricted key with wildcard API scope allowed",
+			permissions: json.RawMessage(`["api:*:read"]`),
+			routeAPIID:  "payments",
+			method:      "GET",
+			wantAllow:   true,
+		},
+		{
+			name:        "restricted key with wildcard action scope allowed",
+			permissions: json.RawMessage(`["api:payments:*"]`),
+			routeAPIID:  "payments",
+			method:      "DELETE",
+			wantAllow:   true,
+		},
+		{
+			name:        "no route API ID in context skips scope check",
+			permissions: json.RawMessage(`["api:catalog:read"]`),
+			routeAPIID:  "",
+			method:      "GET",
+			wantAllow:   true,
+		},
+		{
+			name:        "restricted key read scope blocks write method",
+			permissions: json.RawMessage(`["api:payments:read"]`),
+			routeAPIID:  "payments",
+			method:      "POST",
+			wantAllow:   false,
+			wantStatus:  403,
+		},
+		{
+			name:        "HEAD method maps to read",
+			permissions: json.RawMessage(`["api:payments:read"]`),
+			routeAPIID:  "payments",
+			method:      "HEAD",
+			wantAllow:   true,
+		},
+		{
+			name:        "OPTIONS method maps to read",
+			permissions: json.RawMessage(`["api:payments:read"]`),
+			routeAPIID:  "payments",
+			method:      "OPTIONS",
+			wantAllow:   true,
+		},
+		{
+			name:        "PUT method maps to write",
+			permissions: json.RawMessage(`["api:payments:write"]`),
+			routeAPIID:  "payments",
+			method:      "PUT",
+			wantAllow:   true,
+		},
+		{
+			name:        "PATCH method maps to write",
+			permissions: json.RawMessage(`["api:payments:write"]`),
+			routeAPIID:  "payments",
+			method:      "PATCH",
+			wantAllow:   true,
+		},
+		{
+			name:        "DELETE method maps to write",
+			permissions: json.RawMessage(`["api:payments:write"]`),
+			routeAPIID:  "payments",
+			method:      "DELETE",
+			wantAllow:   true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			store := newMockStore()
+			consumerID := uuid.New()
+			// Use a unique raw key per test to avoid cache collisions.
+			rawKey := fmt.Sprintf("scope%s%s%02d0123456789abcdef0123456789abcdef0123456789abcdef01",
+				tt.routeAPIID, tt.method, len(tt.permissions))
+			// Pad or truncate to exactly 64 chars.
+			for len(rawKey) < 64 {
+				rawKey += "0"
+			}
+			rawKey = rawKey[:64]
+
+			store.addKeyWithPermissions(rawKey, consumerID, true, nil, nil, tt.permissions)
+			store.addConsumer(consumerID, "scope-test-consumer")
+
+			block, err := NewAPIKeyBlock(store, APIKeyConfig{CacheTTL: 50 * time.Millisecond})
+			require.NoError(t, err)
+			t.Cleanup(func() { _ = block.Stop() })
+
+			req := &proxy.Request{
+				Method:  tt.method,
+				URL:     &url.URL{Path: "/test"},
+				Query:   url.Values{},
+				Path:    "/test",
+				Headers: map[string][]string{"X-API-Key": {rawKey}},
+			}
+
+			ctx := context.Background()
+			if tt.routeAPIID != "" {
+				ctx = auth.SetRouteAPIID(ctx, tt.routeAPIID)
+			}
+
+			_, resp, err := invokeMiddlewareWithInputCtx(t, block, ctx, req)
+			if tt.wantAllow {
+				require.NoError(t, err)
+				assert.True(t, resp.IsComplete)
+			} else {
+				require.Error(t, err)
+				var pe *domain.ProblemError
+				require.True(t, errors.As(err, &pe))
+				assert.Equal(t, tt.wantStatus, pe.Status)
+			}
+		})
+	}
 }
 
 func TestRedactKey(t *testing.T) {

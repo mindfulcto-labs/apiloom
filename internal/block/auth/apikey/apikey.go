@@ -23,11 +23,18 @@ const defaultGracePeriod = 1 * time.Hour
 // lastUsedChSize is the buffered channel capacity for async last-used updates.
 const lastUsedChSize = 256
 
+// authResult bundles the resolved consumer and API key for cache storage.
+type authResult struct {
+	consumer *domain.Consumer
+	key      *domain.APIKey
+}
+
 // APIKeyBlock implements the Block interface for API key authentication.
 type APIKeyBlock struct {
 	config     APIKeyConfig
 	store      ConsumerStore
 	cache      *ttlcache.Cache[string, *domain.Consumer]
+	keyCache   *ttlcache.Cache[string, *domain.APIKey]
 	logger     *slog.Logger
 	lastUsedCh chan uuid.UUID
 	eg         *errgroup.Group
@@ -43,6 +50,11 @@ func NewAPIKeyBlock(store ConsumerStore, cfg APIKeyConfig) (*APIKeyBlock, error)
 	)
 	go cache.Start()
 
+	keyCache := ttlcache.New[string, *domain.APIKey](
+		ttlcache.WithTTL[string, *domain.APIKey](cfg.CacheTTL),
+	)
+	go keyCache.Start()
+
 	lastUsedCh := make(chan uuid.UUID, lastUsedChSize)
 	ctx, cancel := context.WithCancel(context.Background())
 	eg, egCtx := errgroup.WithContext(ctx)
@@ -51,6 +63,7 @@ func NewAPIKeyBlock(store ConsumerStore, cfg APIKeyConfig) (*APIKeyBlock, error)
 		config:     cfg,
 		store:      store,
 		cache:      cache,
+		keyCache:   keyCache,
 		logger:     cfg.Logger,
 		lastUsedCh: lastUsedCh,
 		eg:         eg,
@@ -135,22 +148,36 @@ func (b *APIKeyBlock) Middleware() proxy.Middleware {
 
 			prefix := rawKey[:8]
 
+			var consumer *domain.Consumer
+			var apiKey *domain.APIKey
+
 			// Check cache first.
 			if item := b.cache.Get(prefix); item != nil {
-				consumer := item.Value()
-				ctx = auth.SetConsumer(ctx, consumer)
-				b.stripAPIKeyParam(req)
-				return nextProxy(ctx, req)
+				consumer = item.Value()
+				if keyItem := b.keyCache.Get(prefix); keyItem != nil {
+					apiKey = keyItem.Value()
+				}
+			} else {
+				// Cache miss: look up keys by prefix from store.
+				var err error
+				consumer, apiKey, err = b.validateKey(ctx, rawKey, prefix)
+				if err != nil {
+					return nil, err
+				}
+
+				// Cache the resolved consumer and key.
+				b.cache.Set(prefix, consumer, ttlcache.DefaultTTL)
+				if apiKey != nil {
+					b.keyCache.Set(prefix, apiKey, ttlcache.DefaultTTL)
+				}
 			}
 
-			// Cache miss: look up keys by prefix from store.
-			consumer, err := b.validateKey(ctx, rawKey, prefix)
-			if err != nil {
-				return nil, err
+			// Scope enforcement: check if the key has permission for the target API.
+			if apiKey != nil {
+				if err := b.checkScope(ctx, req, apiKey); err != nil {
+					return nil, err
+				}
 			}
-
-			// Cache the resolved consumer.
-			b.cache.Set(prefix, consumer, ttlcache.DefaultTTL)
 
 			ctx = auth.SetConsumer(ctx, consumer)
 			b.stripAPIKeyParam(req)
@@ -174,7 +201,8 @@ func (b *APIKeyBlock) extractKey(req *proxy.Request) string {
 }
 
 // validateKey looks up API keys by prefix and validates using bcrypt.
-func (b *APIKeyBlock) validateKey(ctx context.Context, rawKey, prefix string) (*domain.Consumer, error) {
+// Returns the consumer and matched API key on success.
+func (b *APIKeyBlock) validateKey(ctx context.Context, rawKey, prefix string) (*domain.Consumer, *domain.APIKey, error) {
 	keys, err := b.store.GetAPIKeysByPrefix(ctx, prefix)
 	if err != nil {
 		b.logger.Error("looking up API keys",
@@ -182,7 +210,7 @@ func (b *APIKeyBlock) validateKey(ctx context.Context, rawKey, prefix string) (*
 			slog.String("error", err.Error()),
 		)
 		// Fail closed per security rules.
-		return nil, domain.NewProblemError(
+		return nil, nil, domain.NewProblemError(
 			http.StatusUnauthorized, "invalid_api_key", "Invalid API key",
 		)
 	}
@@ -198,7 +226,7 @@ func (b *APIKeyBlock) validateKey(ctx context.Context, rawKey, prefix string) (*
 			b.logger.Warn("revoked API key used",
 				slog.String("key_suffix", redactKey(rawKey)),
 			)
-			return nil, domain.NewProblemError(
+			return nil, nil, domain.NewProblemError(
 				http.StatusForbidden, "key_revoked", "API key has been revoked",
 			)
 		}
@@ -207,7 +235,7 @@ func (b *APIKeyBlock) validateKey(ctx context.Context, rawKey, prefix string) (*
 			b.logger.Warn("expired API key used",
 				slog.String("key_suffix", redactKey(rawKey)),
 			)
-			return nil, domain.NewProblemError(
+			return nil, nil, domain.NewProblemError(
 				http.StatusUnauthorized, "key_expired", "API key has expired",
 			)
 		}
@@ -219,7 +247,7 @@ func (b *APIKeyBlock) validateKey(ctx context.Context, rawKey, prefix string) (*
 				b.logger.Warn("deprecated API key past grace period",
 					slog.String("key_suffix", redactKey(rawKey)),
 				)
-				return nil, domain.NewProblemError(
+				return nil, nil, domain.NewProblemError(
 					http.StatusUnauthorized, "key_expired", "API key has been deprecated and grace period has expired",
 				)
 			}
@@ -232,7 +260,7 @@ func (b *APIKeyBlock) validateKey(ctx context.Context, rawKey, prefix string) (*
 				slog.String("key_suffix", redactKey(rawKey)),
 				slog.String("error", err.Error()),
 			)
-			return nil, domain.NewProblemError(
+			return nil, nil, domain.NewProblemError(
 				http.StatusUnauthorized, "invalid_api_key", "Invalid API key",
 			)
 		}
@@ -246,10 +274,10 @@ func (b *APIKeyBlock) validateKey(ctx context.Context, rawKey, prefix string) (*
 			)
 		}
 
-		return consumer, nil
+		return consumer, ak, nil
 	}
 
-	return nil, domain.NewProblemError(
+	return nil, nil, domain.NewProblemError(
 		http.StatusUnauthorized, "invalid_api_key", "Invalid API key",
 	)
 }
@@ -264,12 +292,53 @@ func (b *APIKeyBlock) stripAPIKeyParam(req *proxy.Request) {
 	}
 }
 
+// checkScope validates that the API key has permission for the target route API.
+// If no route API ID is in the context, scope check is skipped (backward compatible).
+// Unrestricted keys (nil permissions) always pass.
+func (b *APIKeyBlock) checkScope(ctx context.Context, req *proxy.Request, key *domain.APIKey) error {
+	if !key.IsRestricted() {
+		return nil
+	}
+
+	apiID := auth.GetRouteAPIID(ctx)
+	if apiID == "" {
+		return nil
+	}
+
+	action := methodToAction(req.Method)
+	scope := "api:" + apiID + ":" + action
+
+	if !key.HasScope(scope) {
+		b.logger.Warn("API key lacks required scope",
+			slog.String("required_scope", scope),
+			slog.String("key_prefix", key.KeyPrefix),
+		)
+		return domain.NewProblemError(
+			http.StatusForbidden, "insufficient_scope",
+			fmt.Sprintf("API key lacks required scope: %s", scope),
+		)
+	}
+
+	return nil
+}
+
+// methodToAction maps HTTP methods to permission actions (read or write).
+func methodToAction(method string) string {
+	switch method {
+	case "GET", "HEAD", "OPTIONS":
+		return "read"
+	default:
+		return "write"
+	}
+}
+
 // Stop gracefully shuts down the block, draining pending last-used updates.
 func (b *APIKeyBlock) Stop() error {
 	close(b.lastUsedCh)
 	b.cancel()
 	err := b.eg.Wait()
 	b.cache.Stop()
+	b.keyCache.Stop()
 	return err
 }
 
