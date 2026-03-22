@@ -57,6 +57,6 @@ Plans:
 **Plans:** 3 plans
 
 Plans:
-- [ ] v03-05-01-PLAN.md — Wire billing and webhook pages to real control plane API (POL-5.1)
+- [x] v03-05-01-PLAN.md — Wire billing and webhook pages to real control plane API (POL-5.1)
 - [ ] v03-05-02-PLAN.md — Playwright integration tests for portal-to-gateway flow (POL-5.2)
 - [ ] v03-05-03-PLAN.md — Bundle analysis, dynamic imports, performance optimization (POL-5.3)

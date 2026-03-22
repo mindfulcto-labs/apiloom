@@ -18,7 +18,7 @@ progress:
 v0.3.0 — Client Portal & Billing
 
 ## Current Phase
-Phase 4: GitOps & IaC (Plan 3/3 complete)
+Phase 5: Polish & Ship (Plan 2/3 complete)
 
 ## Completed Milestones
 - v0.1.0 — Gateway Core (8 phases, 32 plans)
@@ -69,10 +69,13 @@ Phase 4: GitOps & IaC (Plan 3/3 complete)
 - DriftReport wraps DiffResult with timestamp rather than duplicating diff logic
 - Injectable planConfirmFn variable for testing interactive prompts without stdin
 - Drift categories mapped from DiffActions: create=missing, delete=extra, update=modified
+- Moved WEBHOOK_EVENT_TYPES constant from mock-webhooks.ts to types.ts for clean separation
+- Disabled Send Test Event button (backend endpoint not yet available)
+- Used mutation onSuccess/onError callbacks with toast for billing/webhook CRUD
 
 ## Last Session
-- **Stopped at:** Completed v03-05-02-PLAN.md
-- **Timestamp:** 2026-03-22T09:25:39Z
+- **Stopped at:** Completed v03-05-01-PLAN.md
+- **Timestamp:** 2026-03-22T09:41:23Z
 
 ## Blockers
 None

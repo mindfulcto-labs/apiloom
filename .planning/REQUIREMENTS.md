@@ -34,6 +34,6 @@ Source: PRD-PLATFORM.md
 - GIT-4.5: Terraform provider [P1]
 
 ## Phase 5: Polish & Ship (Weeks 7-10)
-- POL-5.1: Wire portal mock data to real API calls [P0]
+- [x] POL-5.1: Wire portal mock data to real API calls [P0]
 - POL-5.2: Integration testing [P0]
 - POL-5.3: Performance optimization [P1]
