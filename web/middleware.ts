@@ -2,9 +2,22 @@ import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 import { withAuth } from "@/lib/auth/middleware"
 import { getLandingPage } from "@/lib/auth/routing"
+import { generateNonce, CSP_NONCE_HEADER } from "@/lib/security/csp"
+import { securityHeaders } from "@/lib/security/headers"
+import {
+  generateCSRFToken,
+  validateCSRFToken,
+  CSRF_COOKIE_NAME,
+} from "@/lib/security/csrf"
 
 /**
- * Next.js middleware for route protection.
+ * Next.js middleware for route protection and security hardening.
+ *
+ * Layers (in order):
+ *   1. CSRF validation on mutation requests
+ *   2. Auth checks (redirect to login if unauthenticated)
+ *   3. Security headers on every response
+ *   4. CSRF cookie set on every response
  *
  * Protected route groups: /(internal), /(partner)
  * Public routes: /(client), /login, static assets
@@ -13,6 +26,8 @@ import { getLandingPage } from "@/lib/auth/routing"
  */
 
 const PUBLIC_PATHS = ["/login", "/api/auth", "/api/proxy", "/docs"]
+
+const MUTATION_METHODS = new Set(["POST", "PUT", "DELETE", "PATCH"])
 
 function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.some((path) => pathname.startsWith(path))
@@ -27,36 +42,66 @@ function isProtectedGroup(pathname: string): boolean {
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
+  const nonce = generateNonce()
 
-  // Allow public paths
-  if (isPublicPath(pathname)) {
-    return NextResponse.next()
+  // --- CSRF validation on mutation requests to non-public paths ---
+  if (MUTATION_METHODS.has(request.method) && !isPublicPath(pathname)) {
+    const cookieToken = request.cookies.get(CSRF_COOKIE_NAME)?.value ?? ""
+    if (!validateCSRFToken(request, cookieToken)) {
+      return NextResponse.json(
+        { error: "Invalid CSRF token" },
+        { status: 403 }
+      )
+    }
   }
 
-  // Authenticated users on "/" get role-based redirect
-  if (pathname === "/") {
+  // --- Auth layer ---
+
+  // Allow public paths through (still apply security headers below)
+  let response: NextResponse
+
+  if (isPublicPath(pathname)) {
+    response = NextResponse.next()
+  } else if (pathname === "/") {
+    // Authenticated users on "/" get role-based redirect
     const { authenticated, session } = withAuth(request)
     if (authenticated && session?.user?.role) {
       const landing = getLandingPage(session.user.role)
-      return NextResponse.redirect(new URL(landing, request.url))
+      response = NextResponse.redirect(new URL(landing, request.url))
+    } else {
+      // Unauthenticated on "/" -> login
+      response = NextResponse.redirect(new URL("/login", request.url))
     }
-    // Unauthenticated on "/" -> login
-    const loginUrl = new URL("/login", request.url)
-    return NextResponse.redirect(loginUrl)
-  }
-
-  // Check auth for protected routes
-  if (isProtectedGroup(pathname)) {
+  } else if (isProtectedGroup(pathname)) {
+    // Check auth for protected routes
     const { authenticated } = withAuth(request)
-
     if (!authenticated) {
       const loginUrl = new URL("/login", request.url)
       loginUrl.searchParams.set("from", pathname)
-      return NextResponse.redirect(loginUrl)
+      response = NextResponse.redirect(loginUrl)
+    } else {
+      response = NextResponse.next()
     }
+  } else {
+    response = NextResponse.next()
   }
 
-  return NextResponse.next()
+  // --- Security headers on every response ---
+  securityHeaders(response, nonce)
+
+  // Pass nonce to layout.tsx via request header (for script tags)
+  response.headers.set(CSP_NONCE_HEADER, nonce)
+
+  // --- CSRF cookie on every response ---
+  // httpOnly: false so client JS can read and send in header
+  response.cookies.set(CSRF_COOKIE_NAME, generateCSRFToken(), {
+    httpOnly: false,
+    sameSite: "strict",
+    path: "/",
+    secure: process.env.NODE_ENV === "production",
+  })
+
+  return response
 }
 
 export const config = {

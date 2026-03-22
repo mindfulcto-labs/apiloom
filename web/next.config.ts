@@ -12,6 +12,19 @@ const nextConfig: NextConfig = {
   experimental: {
     optimizePackageImports: ["lucide-react", "recharts", "date-fns"],
   },
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          // Block indexing in non-production environments
+          ...(process.env.NODE_ENV !== "production"
+            ? [{ key: "X-Robots-Tag", value: "noindex" }]
+            : []),
+        ],
+      },
+    ];
+  },
 };
 
 const withMDX = createMDX();
