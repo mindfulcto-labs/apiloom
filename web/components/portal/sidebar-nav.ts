@@ -12,6 +12,8 @@ import {
   Layers,
   Network,
   Settings,
+  Store,
+  DollarSign,
 } from "lucide-react"
 import type { Role } from "@/lib/auth/types"
 
@@ -84,6 +86,18 @@ export const SIDEBAR_NAV: NavItem[] = [
     label: "Compliance",
     href: "/compliance",
     icon: ShieldCheck,
+    roles: ["owner", "admin"],
+  },
+  {
+    label: "Marketplace",
+    href: "/marketplace",
+    icon: Store,
+    roles: ["owner", "admin", "developer"],
+  },
+  {
+    label: "Revenue",
+    href: "/revenue",
+    icon: DollarSign,
     roles: ["owner", "admin"],
   },
   {
