@@ -9,6 +9,7 @@ import {
   Shield,
   Puzzle,
   Layers,
+  Network,
   Settings,
 } from "lucide-react"
 import type { Role } from "@/lib/auth/types"
@@ -51,6 +52,13 @@ export const SIDEBAR_NAV: NavItem[] = [
     href: "/traffic",
     icon: Activity,
     roles: ["owner", "admin", "developer", "viewer"],
+  },
+  {
+    label: "Intelligence",
+    href: "/intelligence",
+    icon: Network,
+    roles: ["owner", "admin", "developer"],
+    badge: "Beta",
   },
   {
     label: "AI Gateway",
