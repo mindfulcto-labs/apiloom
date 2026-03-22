@@ -3,6 +3,7 @@ package ontology
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"testing"
 	"time"
 
@@ -391,5 +392,248 @@ func testNode(nt domain.NodeType, name string) *domain.GraphNode {
 		Name:      name,
 		CreatedAt: time.Now().UTC(),
 		UpdatedAt: time.Now().UTC(),
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Impact analysis query building tests
+// ---------------------------------------------------------------------------
+
+func TestBuildImpactAnalysisCypher(t *testing.T) {
+	t.Parallel()
+
+	nodeID := uuid.MustParse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")
+	orgID := uuid.MustParse("11111111-2222-3333-4444-555555555555")
+
+	tests := []struct {
+		name          string
+		maxDepth      int
+		minConfidence float64
+		wantDepth     string
+		wantConf      string
+	}{
+		{
+			name:          "default depth 3 confidence 0.5",
+			maxDepth:      3,
+			minConfidence: 0.5,
+			wantDepth:     "[*1..3]",
+			wantConf:      "e.confidence >= 0.5",
+		},
+		{
+			name:          "depth 1 confidence 0.9",
+			maxDepth:      1,
+			minConfidence: 0.9,
+			wantDepth:     "[*1..1]",
+			wantConf:      "e.confidence >= 0.9",
+		},
+		{
+			name:          "depth 10 confidence 0",
+			maxDepth:      10,
+			minConfidence: 0.0,
+			wantDepth:     "[*1..10]",
+			wantConf:      "e.confidence >= 0",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			cypher := buildImpactAnalysisCypher(nodeID, orgID, tc.maxDepth, tc.minConfidence)
+
+			// Direction: outgoing edges
+			assert.Contains(t, cypher, "->")
+			assert.Contains(t, cypher, "(affected)")
+
+			// Depth range
+			assert.Contains(t, cypher, tc.wantDepth)
+
+			// Confidence filter
+			assert.Contains(t, cypher, tc.wantConf)
+
+			// Org scoping
+			assert.Contains(t, cypher, "start.org_id = '11111111-2222-3333-4444-555555555555'")
+			assert.Contains(t, cypher, "affected.org_id = '11111111-2222-3333-4444-555555555555'")
+
+			// Ordering
+			assert.Contains(t, cypher, "ORDER BY length(p)")
+
+			// Returns
+			assert.Contains(t, cypher, "RETURN DISTINCT affected")
+			assert.Contains(t, cypher, "relationships(p) as edges")
+			assert.Contains(t, cypher, "length(p) as depth")
+		})
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Dependency graph query building tests
+// ---------------------------------------------------------------------------
+
+func TestBuildDependencyGraphCypher(t *testing.T) {
+	t.Parallel()
+
+	nodeID := uuid.MustParse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")
+	orgID := uuid.MustParse("11111111-2222-3333-4444-555555555555")
+
+	tests := []struct {
+		name      string
+		maxDepth  int
+		wantDepth string
+	}{
+		{"depth 3", 3, "[*1..3]"},
+		{"depth 1", 1, "[*1..1]"},
+		{"depth 5", 5, "[*1..5]"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			cypher := buildDependencyGraphCypher(nodeID, orgID, tc.maxDepth)
+
+			// Direction: incoming edges (reverse arrow)
+			assert.Contains(t, cypher, "<-")
+			assert.Contains(t, cypher, "(dependency)")
+
+			// Depth range
+			assert.Contains(t, cypher, tc.wantDepth)
+
+			// Org scoping
+			assert.Contains(t, cypher, "start.org_id = '11111111-2222-3333-4444-555555555555'")
+			assert.Contains(t, cypher, "dependency.org_id = '11111111-2222-3333-4444-555555555555'")
+
+			// Ordering
+			assert.Contains(t, cypher, "ORDER BY length(p)")
+
+			// No confidence filter (dependency graph doesn't filter by confidence)
+			assert.NotContains(t, cypher, "confidence")
+		})
+	}
+}
+
+// ---------------------------------------------------------------------------
+// clampDepth tests
+// ---------------------------------------------------------------------------
+
+func TestClampDepth(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		input int
+		want  int
+	}{
+		{0, 1},
+		{-1, 1},
+		{-100, 1},
+		{1, 1},
+		{3, 3},
+		{5, 5},
+		{10, 10},
+		{11, 10},
+		{100, 10},
+	}
+
+	for _, tc := range tests {
+		t.Run(fmt.Sprintf("input_%d", tc.input), func(t *testing.T) {
+			t.Parallel()
+			got := clampDepth(tc.input)
+			assert.Equal(t, tc.want, got)
+		})
+	}
+}
+
+// ---------------------------------------------------------------------------
+// parseAgtypeInt tests
+// ---------------------------------------------------------------------------
+
+func TestParseAgtypeInt(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		raw     string
+		want    int
+		wantErr bool
+	}{
+		{"simple int", "3", 3, false},
+		{"zero", "0", 0, false},
+		{"with whitespace", "  5  ", 5, false},
+		{"negative", "-1", -1, false},
+		{"not a number", "abc", 0, true},
+		{"empty", "", 0, true},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			got, err := parseAgtypeInt(tc.raw)
+			if tc.wantErr {
+				require.Error(t, err)
+				return
+			}
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, got)
+		})
+	}
+}
+
+// ---------------------------------------------------------------------------
+// parseAgtypeEdgeList tests
+// ---------------------------------------------------------------------------
+
+func TestParseAgtypeEdgeList(t *testing.T) {
+	t.Parallel()
+
+	t.Run("empty string", func(t *testing.T) {
+		t.Parallel()
+		edges, err := parseAgtypeEdgeList("")
+		require.NoError(t, err)
+		assert.Empty(t, edges)
+	})
+
+	t.Run("single edge", func(t *testing.T) {
+		t.Parallel()
+		raw := `[{"id": 1, "label": "routes_to", "start_id": 10, "end_id": 20, "properties": {"edge_id": "eeeeeeee-ffff-0000-1111-222222222222", "confidence": 0.8, "org_id": "11111111-2222-3333-4444-555555555555", "source_id": "aaaaaaaa-0000-0000-0000-000000000000", "target_id": "bbbbbbbb-0000-0000-0000-000000000000"}}]`
+		edges, err := parseAgtypeEdgeList(raw)
+		require.NoError(t, err)
+		require.Len(t, edges, 1)
+		assert.Equal(t, domain.EdgeTypeRoutesTo, edges[0].Type)
+		assert.InDelta(t, 0.8, edges[0].Confidence, 0.001)
+	})
+
+	t.Run("multiple edges", func(t *testing.T) {
+		t.Parallel()
+		raw := `[{"id": 1, "label": "routes_to", "start_id": 10, "end_id": 20, "properties": {"edge_id": "eeeeeeee-0000-0000-0000-000000000001", "confidence": 0.9, "org_id": "11111111-2222-3333-4444-555555555555", "source_id": "aaaa0000-0000-0000-0000-000000000000", "target_id": "bbbb0000-0000-0000-0000-000000000000"}}, {"id": 2, "label": "depends_on", "start_id": 20, "end_id": 30, "properties": {"edge_id": "eeeeeeee-0000-0000-0000-000000000002", "confidence": 0.7, "org_id": "11111111-2222-3333-4444-555555555555", "source_id": "bbbb0000-0000-0000-0000-000000000000", "target_id": "cccc0000-0000-0000-0000-000000000000"}}]`
+		edges, err := parseAgtypeEdgeList(raw)
+		require.NoError(t, err)
+		require.Len(t, edges, 2)
+		assert.Equal(t, domain.EdgeTypeRoutesTo, edges[0].Type)
+		assert.Equal(t, domain.EdgeTypeDependsOn, edges[1].Type)
+	})
+}
+
+// ---------------------------------------------------------------------------
+// labelToNodeType tests
+// ---------------------------------------------------------------------------
+
+func TestLabelToNodeType(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		label string
+		want  domain.NodeType
+	}{
+		{"API", domain.NodeTypeAPI},
+		{"Service", domain.NodeTypeService},
+		{"Route", domain.NodeTypeRoute},
+		{"Consumer", domain.NodeTypeConsumer},
+		{"Unknown", domain.NodeType("unknown")},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.label, func(t *testing.T) {
+			t.Parallel()
+			got := labelToNodeType(tc.label)
+			assert.Equal(t, tc.want, got)
+		})
 	}
 }
