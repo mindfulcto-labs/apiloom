@@ -1,7 +1,8 @@
-import { redirect } from "next/navigation";
+import { redirect } from "next/navigation"
 
-// Default entry redirects to the internal portal dashboard.
-// The (internal) route group will contain all internal portal pages.
+// Server-side fallback: redirect to /dashboard.
+// Middleware handles role-aware routing for authenticated users,
+// so this only fires if middleware is bypassed or user is unauthenticated.
 export default function HomePage() {
-  redirect("/dashboard");
+  redirect("/dashboard")
 }

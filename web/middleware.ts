@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 import { withAuth } from "@/lib/auth/middleware"
+import { getLandingPage } from "@/lib/auth/routing"
 
 /**
  * Next.js middleware for route protection.
@@ -30,6 +31,18 @@ export function middleware(request: NextRequest) {
   // Allow public paths
   if (isPublicPath(pathname)) {
     return NextResponse.next()
+  }
+
+  // Authenticated users on "/" get role-based redirect
+  if (pathname === "/") {
+    const { authenticated, session } = withAuth(request)
+    if (authenticated && session?.user?.role) {
+      const landing = getLandingPage(session.user.role)
+      return NextResponse.redirect(new URL(landing, request.url))
+    }
+    // Unauthenticated on "/" -> login
+    const loginUrl = new URL("/login", request.url)
+    return NextResponse.redirect(loginUrl)
   }
 
   // Check auth for protected routes
