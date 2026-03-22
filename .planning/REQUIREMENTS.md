@@ -1,39 +1,38 @@
-# Requirements — FlexGateway v0.3.0 Client Portal & Billing
+# Requirements — FlexGateway v0.4.0 Intelligence & Agents
 
 Source: PRD-PLATFORM.md
 
-## Phase 1: Full Client Portal (Weeks 1-4)
-- CP-1.1: Organization creation and team management in client portal [P0]
-- CP-1.2: Per-org branding (logo, accent color) [P1]
-- CP-1.3: API key permissions (restricted keys with granular scopes) [P0]
-- CP-1.4: Webhook subscription management (register, view delivery logs, test) [P0]
-- CP-1.5: SDK generation from OpenAPI specs [P1]
-- CP-1.6: Getting started guides per API (auto-generated + custom) [P0]
+## Phase 1: Ontology Knowledge Graph (Weeks 1-4)
+- ONT-1.1: Apache AGE extension + graph schema [P0]
+- ONT-1.2: Auto-population from relationship observations [P0]
+- ONT-1.3: Auto-population from config changes [P0]
+- ONT-1.4: GraphStore interface [P0]
+- ONT-1.5: Impact analysis query [P0]
+- ONT-1.6: Dependency graph query [P0]
 
-## Phase 2: OpenMeter Billing (Weeks 3-6)
-- BIL-2.1: OpenMeter deployment configuration [P0]
-- BIL-2.2: Usage event emission from gateway (every API call → OpenMeter) [P0]
-- BIL-2.3: Durable event outbox (Postgres WAL-backed, never lose events) [P0]
-- BIL-2.4: Subscription plans (free/Pro/Business/Enterprise) [P0]
-- BIL-2.5: Stripe integration for payment processing [P0]
-- BIL-2.6: Billing dashboard in client portal [P0]
-- BIL-2.7: Budget alerts (80%, 90%, 100%) [P1]
+## Phase 2: Intelligence Features (Weeks 3-6)
+- INT-2.1: Dependency graph visualization [P0]
+- INT-2.2: Impact analysis panel [P0]
+- INT-2.3: Latency attribution [P0]
+- INT-2.4: Cost attribution [P0]
+- INT-2.5: Drift detection [P1]
+- INT-2.6: Shadow API discovery [P1]
+- INT-2.7: Natural language queries [P1]
 
-## Phase 3: Advanced Self-Service (Weeks 4-7)
-- [x] SS-3.1: API onboarding wizard (OpenAPI → auto-configure) [P0]
-- SS-3.2: Bulk import from Postman/Kong [P1]
-- SS-3.3: Environment management (dev/staging/prod) [P0]
-- SS-3.4: API versioning with migration guides [P1]
-- SS-3.5: Canary deployments [P2]
+## Phase 3: AI Agent Governance (Weeks 4-7)
+- AGT-3.1: Agent identity model [P0]
+- AGT-3.2: MCP gateway for agent access [P0]
+- AGT-3.3: Behavioral budgets per agent [P0]
+- AGT-3.4: Tool access scoping (OpenFGA) [P0]
+- AGT-3.5: Recursive call detection [P1]
+- AGT-3.6: Agent audit trail [P0]
 
-## Phase 4: GitOps & Declarative (Weeks 5-8)
-- GIT-4.1: fgctl plan (Terraform-style) [P0]
-- GIT-4.2: GitOps workflow guide [P0]
-- GIT-4.3: K8s CRDs for platform resources [P1]
-- GIT-4.4: Drift detection [P1]
-- GIT-4.5: Terraform provider [P1]
+## Phase 4: Anomaly Detection & Alerting (Weeks 5-8)
+- ANO-4.1: Traffic anomaly detection [P0]
+- ANO-4.2: Root cause via ontology [P0]
+- ANO-4.3: Alert channels [P0]
+- ANO-4.4: SLO definition [P1]
 
-## Phase 5: Polish & Ship (Weeks 7-10)
-- [x] POL-5.1: Wire portal mock data to real API calls [P0]
-- POL-5.2: Integration testing [P0]
-- POL-5.3: Performance optimization [P1]
+## Phase 5: Proactive Insights (Weeks 6-9)
+- PRO-5.1: Surface issues proactively [P1]
+- PRO-5.2: Notification preferences [P1]
