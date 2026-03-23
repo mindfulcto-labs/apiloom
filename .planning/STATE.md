@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 status: completed
-stopped_at: Completed v07-08-04-PLAN.md (phase v07-08-a2a-governance complete)
-last_updated: "2026-03-23T13:00:00.000Z"
-last_activity: "2026-03-23 — v07-08-a2a-governance complete (A2A mediator, progressive autonomy engine, behavioral profiling, portal UI)"
+stopped_at: Completed v07-09-04-PLAN.md (phase v07-09-self-healing complete)
+last_updated: "2026-03-23T01:21:48.310Z"
+last_activity: "2026-03-23 — v07-08-a2a-governance complete (A2A protocol mediator, progressive autonomy engine, behavioral profiling pipeline, portal UI: approval queue, A2A policies, behavioral profiles)"
 progress:
   total_phases: 24
-  completed_phases: 8
-  total_plans: 36
-  completed_plans: 35
+  completed_phases: 7
+  total_plans: 32
+  completed_plans: 31
   percent: 0
 ---
 
@@ -117,6 +117,9 @@ Progress: [░░░░░░░░░░] 0% (0/13 v0.7.0 phases complete)
 - [Phase v07-08-04]: Button asChild not supported in Base UI (project uses Base UI not Radix/shadcn) — replaced with direct styled Link elements
 - [Phase v07-08-04]: Textarea component not available in Base UI variant — replaced with native HTML textarea with matching Tailwind classes
 - [Phase v07-08-04]: Behavioral profiles page fetches from ontology node properties as fallback — dedicated /api/v1/agents/{id}/behavioral-profile endpoint not yet implemented
+- [Phase v07-09]: RouteProvider interface added to anomaly.Detector for per-route/consumer anomaly detection without breaking existing gateway-level detection
+- [Phase v07-09]: Migration numbered 036 (not 026) for notifications table — sequential after all prior migrations
+- [Phase v07-09]: Correlator confidence: 0.9 for lag<1min, 0.8 for 1-3min, 0.7 for 3-5min; nil returned for lag>=5min or no recent config versions
 
 ### Pending Todos
 
@@ -130,6 +133,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-23T12:00:00.000Z
-Stopped at: Completed v07-07-05-PLAN.md (phase v07-07-mcp-gateway complete)
+Last session: 2026-03-23T01:21:48.307Z
+Stopped at: Completed v07-09-04-PLAN.md (phase v07-09-self-healing complete)
 Resume file: None
