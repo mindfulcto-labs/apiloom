@@ -46,6 +46,17 @@ gateway:
   readTimeout: 30s
   writeTimeout: 60s
   idleTimeout: 120s
+  pdb:
+    enabled: true
+    minAvailable: 1
+
+# KEDA auto-scaling (requires KEDA operator installed in cluster)
+keda:
+  enabled: false
+  prometheusAddress: "http://prometheus-operated:9090"
+  minReplicas: 2
+  maxReplicas: 50
+  requestsPerSecondThreshold: "1000"
 
 # Pod Disruption Budget
 podDisruptionBudget:

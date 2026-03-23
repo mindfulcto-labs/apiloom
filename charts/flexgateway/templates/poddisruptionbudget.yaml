@@ -1,0 +1,15 @@
+{{- if .Values.gateway.pdb.enabled | default true }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "flexgateway.fullname" . }}-gateway
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "flexgateway.labels" . | nindent 4 }}
+spec:
+  minAvailable: {{ .Values.gateway.pdb.minAvailable | default 1 }}
+  selector:
+    matchLabels:
+      {{- include "flexgateway.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: gateway
+{{- end }}

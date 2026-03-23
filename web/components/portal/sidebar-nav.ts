@@ -23,6 +23,7 @@ import {
   Cpu,
   Bell,
   PanelTop,
+  Server,
 } from "lucide-react"
 import type { Role } from "@/lib/auth/types"
 
@@ -182,6 +183,12 @@ export const SIDEBAR_NAV: NavItem[] = [
     roles: ["owner", "admin"],
   },
   {
+    label: "Federation",
+    href: "/federation",
+    icon: Server,
+    roles: ["owner", "admin"],
+  },
+  {
     label: "Settings",
     href: "/settings",
     icon: Settings,
@@ -233,6 +240,7 @@ export const SIDEBAR_SECTIONS: NavSection[] = [
       SIDEBAR_NAV.find((i) => i.label === "Revenue")!,
       SIDEBAR_NAV.find((i) => i.label === "Plugins")!,
       SIDEBAR_NAV.find((i) => i.label === "Compliance")!,
+      SIDEBAR_NAV.find((i) => i.label === "Federation")!,
     ],
   },
   {
