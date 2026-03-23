@@ -13,6 +13,9 @@ import {
   AlertCircle,
   Webhook,
   Loader2,
+  Play,
+  CheckCircle,
+  XCircle,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -32,6 +35,26 @@ import {
   useCreateWebhookEndpoint,
   useDeleteWebhookEndpoint,
 } from "@/lib/api/hooks"
+
+// ---------------------------------------------------------------------------
+// Webhook test result type
+// ---------------------------------------------------------------------------
+
+interface WebhookTestResult {
+  delivered: boolean
+  status_code: number
+  response_ms: number
+  error_msg?: string
+}
+
+async function testWebhook(id: string): Promise<WebhookTestResult> {
+  const res = await fetch(`/api/v1/portal/webhooks/${id}/test`, {
+    method: "POST",
+    credentials: "include",
+  })
+  if (!res.ok) throw new Error(`Test failed: ${res.statusText}`)
+  return res.json()
+}
 import { WEBHOOK_EVENT_TYPES } from "@/lib/api/types"
 import type { ClientWebhookEndpoint } from "@/lib/api/types"
 
@@ -291,6 +314,28 @@ function EndpointCard({
   onDelete: (id: string) => void
   onClick: (id: string) => void
 }) {
+  const [testing, setTesting] = useState(false)
+  const [testResult, setTestResult] = useState<WebhookTestResult | null>(null)
+
+  async function handleTest(e: React.MouseEvent) {
+    e.stopPropagation()
+    setTesting(true)
+    setTestResult(null)
+    try {
+      const result = await testWebhook(endpoint.id)
+      setTestResult(result)
+    } catch (err) {
+      setTestResult({
+        delivered: false,
+        status_code: 0,
+        response_ms: 0,
+        error_msg: err instanceof Error ? err.message : "Unknown error",
+      })
+    } finally {
+      setTesting(false)
+    }
+  }
+
   return (
     <Card
       className="cursor-pointer transition-colors hover:bg-muted/30"
@@ -320,20 +365,56 @@ function EndpointCard({
                   addSuffix: true,
                 })}
               </span>
+              {testResult && (
+                <span className="flex items-center gap-1">
+                  {testResult.delivered ? (
+                    <CheckCircle className="size-3 text-emerald-500" />
+                  ) : (
+                    <XCircle className="size-3 text-destructive" />
+                  )}
+                  <span
+                    className={
+                      testResult.delivered
+                        ? "text-emerald-600"
+                        : "text-destructive"
+                    }
+                  >
+                    {testResult.delivered
+                      ? `Delivered (${testResult.status_code}) in ${testResult.response_ms}ms`
+                      : `Failed: ${testResult.error_msg ?? "unknown error"}`}
+                  </span>
+                </span>
+              )}
             </div>
           </div>
         </div>
-        <Button
-          size="sm"
-          variant="ghost"
-          className="text-muted-foreground hover:text-destructive shrink-0"
-          onClick={(e) => {
-            e.stopPropagation()
-            onDelete(endpoint.id)
-          }}
-        >
-          <Trash2 className="size-4" />
-        </Button>
+        <div className="flex items-center gap-1 shrink-0">
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-7 gap-1 text-xs"
+            disabled={testing}
+            onClick={handleTest}
+          >
+            {testing ? (
+              <Loader2 className="size-3 animate-spin" />
+            ) : (
+              <Play className="size-3" />
+            )}
+            Test
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="text-muted-foreground hover:text-destructive"
+            onClick={(e) => {
+              e.stopPropagation()
+              onDelete(endpoint.id)
+            }}
+          >
+            <Trash2 className="size-4" />
+          </Button>
+        </div>
       </CardContent>
     </Card>
   )
