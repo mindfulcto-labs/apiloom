@@ -1,12 +1,13 @@
 "use client"
 
-import { useEffect, useRef } from "react"
-import { Sparkles, X } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
+import { Clock, Sparkles, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useChatContext } from "./chat-provider"
 import { ChatMessageBubble, ChatMessageLoading } from "./chat-message"
 import { ChatInput } from "./chat-input"
+import { QueryHistoryPanel } from "./query-history-panel"
 
 // ---------------------------------------------------------------------------
 // Example prompts shown when chat is empty
@@ -35,6 +36,7 @@ export function ChatPanel() {
   } = useChatContext()
 
   const scrollRef = useRef<HTMLDivElement>(null)
+  const [showHistory, setShowHistory] = useState(false)
 
   // Auto-scroll to bottom on new messages
   useEffect(() => {
@@ -43,6 +45,11 @@ export function ChatPanel() {
       el.scrollTop = el.scrollHeight
     }
   }, [messages, isLoading])
+
+  function handleSelectQuery(question: string) {
+    setShowHistory(false)
+    sendMessage(question)
+  }
 
   return (
     <>
@@ -77,14 +84,25 @@ export function ChatPanel() {
               Apiloom Brain
             </h2>
           </div>
-          <Button variant="ghost" size="icon-sm" onClick={closeChat}>
-            <X className="size-4" />
-            <span className="sr-only">Close chat</span>
-          </Button>
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => setShowHistory((prev) => !prev)}
+              title="Query history"
+            >
+              <Clock className="size-4" />
+              <span className="sr-only">Query history</span>
+            </Button>
+            <Button variant="ghost" size="icon-sm" onClick={closeChat}>
+              <X className="size-4" />
+              <span className="sr-only">Close chat</span>
+            </Button>
+          </div>
         </div>
 
-        {/* Messages */}
-        <div ref={scrollRef} className="flex-1 overflow-y-auto py-3">
+        {/* Messages (relative for history overlay positioning) */}
+        <div ref={scrollRef} className="relative flex-1 overflow-y-auto py-3">
           {messages.length === 0 && !isLoading ? (
             <EmptyState onPromptClick={sendMessage} />
           ) : (
@@ -94,6 +112,14 @@ export function ChatPanel() {
               ))}
               {isLoading && <ChatMessageLoading />}
             </>
+          )}
+
+          {/* History overlay */}
+          {showHistory && (
+            <QueryHistoryPanel
+              onClose={() => setShowHistory(false)}
+              onSelectQuery={handleSelectQuery}
+            />
           )}
         </div>
 
