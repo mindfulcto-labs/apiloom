@@ -21,6 +21,7 @@ import {
   GitBranch,
   Grid3x3,
   Cpu,
+  Bell,
 } from "lucide-react"
 import type { Role } from "@/lib/auth/types"
 
@@ -104,6 +105,12 @@ export const SIDEBAR_NAV: NavItem[] = [
     label: "AI Observability",
     href: "/observability/ai",
     icon: Cpu,
+    roles: ["owner", "admin", "developer"],
+  },
+  {
+    label: "Alerts",
+    href: "/observability/alerts",
+    icon: Bell,
     roles: ["owner", "admin", "developer"],
   },
   {
@@ -200,6 +207,7 @@ export const SIDEBAR_SECTIONS: NavSection[] = [
       SIDEBAR_NAV.find((i) => i.label === "Traces")!,
       SIDEBAR_NAV.find((i) => i.label === "Heatmap")!,
       SIDEBAR_NAV.find((i) => i.label === "AI Observability")!,
+      SIDEBAR_NAV.find((i) => i.label === "Alerts")!,
       SIDEBAR_NAV.find((i) => i.label === "Audit Log")!,
     ],
   },
