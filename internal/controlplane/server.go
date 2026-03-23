@@ -18,6 +18,8 @@ import (
 	"github.com/flexgateway/flexgateway/internal/billing"
 	"github.com/flexgateway/flexgateway/internal/compliance"
 	"github.com/flexgateway/flexgateway/internal/config"
+	"github.com/flexgateway/flexgateway/internal/gateway/a2a"
+	"github.com/flexgateway/flexgateway/internal/governance"
 	"github.com/flexgateway/flexgateway/internal/identity"
 	"github.com/flexgateway/flexgateway/internal/marketplace"
 	"github.com/flexgateway/flexgateway/internal/ontology"
@@ -199,6 +201,14 @@ func (s *Server) Handler() http.Handler {
 			// Compliance dashboard endpoints.
 			complianceHandler := s.newComplianceHandler()
 			r.Route("/compliance", complianceHandler.Routes)
+
+			// Approval workflow for high-risk agent actions.
+			approvalHandler := NewApprovalHandler(governance.NewMemoryApprovalStore(), slog.Default())
+			approvalHandler.Register(r)
+
+			// A2A trust policy management.
+			a2aPolicyHandler := NewA2APolicyHandler(a2a.NewInMemoryTrustStore(), slog.Default())
+			a2aPolicyHandler.Register(r)
 
 			// Stub endpoints for features without full backend yet.
 			// Returns empty data so the portal doesn't spam 404 errors.
