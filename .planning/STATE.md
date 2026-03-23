@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 status: completed
-stopped_at: Completed v07-13-09-PLAN.md (phase v07-13-observability complete - all 9 plans executed)
-last_updated: "2026-03-23T02:30:00.000Z"
-last_activity: "2026-03-23 — v07-13-observability complete (MetricsStore+SSE, TraceStore+correlation, AlertEngine, traffic-dashboard UI, trace viewer, heatmap+AI obs, alerts UI, service map, custom dashboard builder)"
+stopped_at: Completed v07-14-08-PLAN.md (phase v07-14-platform-ops complete - all 8 plans executed)
+last_updated: "2026-03-23T10:00:00.000Z"
+last_activity: "2026-03-23 — v07-14-platform-ops complete (CI/CD, auto-migrate/health/backup, docs site, Helm HPA+Ingress, OTel export block, webhook block, Slack/PagerDuty blocks, OTel config UI, GitHub integration, signup page)"
 progress:
   total_phases: 24
-  completed_phases: 8
-  total_plans: 41
-  completed_plans: 40
-  percent: 97
+  completed_phases: 9
+  total_plans: 49
+  completed_plans: 48
+  percent: 98
 ---
 
 # Project State — Apiloom
@@ -20,23 +20,23 @@ progress:
 v0.7.0 — The Intelligent API Operating System
 
 ## Current Phase
-Phase: v07-13-observability (completed)
-Status: Completed — all 9 plans executed
-Last activity: 2026-03-23 — v07-13-observability complete (MetricsStore+SSE, TraceStore+correlation, AlertEngine, traffic-dashboard UI, trace viewer, heatmap+AI obs, alerts UI, service map, custom dashboard builder)
+Phase: v07-14-platform-ops (completed)
+Status: Completed — all 8 plans executed
+Last activity: 2026-03-23 — v07-14-platform-ops complete (CI/CD hardening, auto-migrate/health/backup, docs site, Helm HPA+Ingress+seed, OTel export block, webhook block, Slack+PagerDuty blocks, OTel config UI + self-monitoring, GitHub webhook + signup page)
 
 ## Project Reference
 
 See: .planning/PROJECT.md (updated 2026-03-22)
 
 **Core value:** The ONE platform that understands your API ecosystem — ontology-powered intelligence
-**Current focus:** Phase v07-13 complete. Next: v07-14-platform-ops.
+**Current focus:** Phase v07-14 complete. v0.7.0 milestone complete.
 
 ## Current Position
 
-Phase: v07-13-observability (completed, 9/9 plans)
+Phase: v07-14-platform-ops (completed, 8/8 plans)
 Status: Phase complete
 
-Progress: [█████████░] 97% (40/41 plans complete)
+Progress: [█████████░] 98% (48/49 plans complete)
 
 ## Performance Metrics
 
@@ -62,6 +62,14 @@ Progress: [█████████░] 97% (40/41 plans complete)
 | v07-13 | 07 | 20 min | 2 | 3 |
 | v07-13 | 08 | 20 min | 2 | 5 |
 | v07-13 | 09 | 30 min | 2 | 14 |
+| v07-14 | 01 | 15 min | 2 | 4 |
+| v07-14 | 02 | 15 min | 2 | 6 |
+| v07-14 | 03 | 20 min | 2 | 5 |
+| v07-14 | 04 | 20 min | 3 | 7 |
+| v07-14 | 05 | 25 min | 2 | 8 |
+| v07-14 | 06 | 20 min | 2 | 7 |
+| v07-14 | 07 | 20 min | 2 | 7 |
+| v07-14 | 08 | 25 min | 2 | 7 |
 
 *Updated after each plan completion*
 
@@ -151,6 +159,12 @@ Progress: [█████████░] 97% (40/41 plans complete)
 - [Phase v07-13]: Manual useState form validation in alerts UI (not react-hook-form+zod — Zod v4 API incompatibility)
 - [Phase v07-13]: WIDGET_REGISTRY pattern maps WidgetType to {label, description, defaultConfig, Component} with dynamic imports
 - [Phase v07-13]: useDeleteDashboard hook added separately from useSaveDashboard — clean DELETE semantics
+- [Phase v07-14-07]: Settings page uses existing tab pattern (not new /settings/observability subdirectory) to match existing UX
+- [Phase v07-14-07]: OTel config uses in-memory cache when pool is nil (test mode) so all tests pass without Postgres
+- [Phase v07-14-07]: HTTPS-only enforcement: plain HTTP endpoints rejected with 400 (API keys in headers)
+- [Phase v07-14-08]: GitHub webhook registered outside org-context group (like Stripe) — GitHub calls it directly with no user context
+- [Phase v07-14-08]: oasdiff module path is github.com/oasdiff/oasdiff (not tufin/oasdiff — module renamed)
+- [Phase v07-14-08]: configOverride + commentFn injection pattern for test isolation in github package without Postgres
 
 ### Pending Todos
 
@@ -164,6 +178,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-23T02:30:00.000Z — Completed v07-13-observability (all 9 plans: Go backend + 6 frontend pages + custom dashboard builder)
-Stopped at: Completed v07-10-06-PLAN.md (phase v07-10-autonomous-ops complete)
+Last session: 2026-03-23T10:00:00.000Z — Completed v07-14-platform-ops (all 8 plans: CI/CD, health/backup, docs, Helm, OTel export block, webhook block, Slack/PagerDuty, OTel config UI, GitHub integration, signup page)
+Stopped at: Completed v07-14-08-PLAN.md (phase v07-14-platform-ops complete)
 Resume file: None
