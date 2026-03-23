@@ -266,6 +266,25 @@ func (l *nopAuditLogger) ListAuditTrail(_ context.Context, _ audit.AuditListPara
 	return &audit.AuditPage{Data: []audit.AgentAuditEntry{}}, nil
 }
 
+// nopPartnerProductStore is a no-op PartnerProductStore for testing without a database.
+type nopPartnerProductStore struct{}
+
+func (n *nopPartnerProductStore) CreatePartnerAccount(_ context.Context, _ marketplace.PartnerAccount) error {
+	return nil
+}
+func (n *nopPartnerProductStore) GetPartnerAccount(_ context.Context, _ uuid.UUID) (marketplace.PartnerAccount, error) {
+	return marketplace.PartnerAccount{}, marketplace.ErrNotFound
+}
+func (n *nopPartnerProductStore) SubmitProduct(_ context.Context, p marketplace.APIProduct) (marketplace.APIProduct, error) {
+	return p, nil
+}
+func (n *nopPartnerProductStore) ApproveProduct(_ context.Context, _, _ uuid.UUID) error {
+	return nil
+}
+func (n *nopPartnerProductStore) GetPartnerAnalytics(_ context.Context, partnerID uuid.UUID) (marketplace.PartnerAnalytics, error) {
+	return marketplace.PartnerAnalytics{PartnerID: partnerID}, nil
+}
+
 // nopMarketplaceStore is a no-op marketplace store for testing.
 type nopMarketplaceStore struct{}
 

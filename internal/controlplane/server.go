@@ -288,6 +288,19 @@ func (s *Server) Handler() http.Handler {
 			})
 			r.Route("/marketplace", partnerHandler.MarketplaceRoutes)
 
+			// API product marketplace: partner registration, product submission, and approval.
+			// POST /partner/register is open (no auth); product and analytics routes use partner JWT.
+			ppHandler := s.newPartnerProductHandler()
+			r.Post("/partner/register", ppHandler.handlePartnerRegister)
+			r.Group(func(r chi.Router) {
+				r.Get("/partner/me", ppHandler.handlePartnerMe)
+				r.Post("/partner/products", ppHandler.handlePartnerProductSubmit)
+				r.Get("/partner/products", ppHandler.handlePartnerProductList)
+				r.Get("/partner/analytics", ppHandler.handlePartnerAnalytics)
+			})
+			// Operator-only: approve partner API product (uses existing operator auth from OrgContextMiddleware).
+			r.Post("/partner/products/{id}/approve", ppHandler.handlePartnerProductApprove)
+
 			// Audit log export and chain verification.
 			auditHandler := s.newAuditHandler()
 			auditHandler.Routes(r)
@@ -644,6 +657,14 @@ type nopGDPRProber struct{}
 func (n *nopGDPRProber) ResidencyRoutingConfigured(_ context.Context) bool { return false }
 func (n *nopGDPRProber) ErasureEndpointRegistered(_ context.Context) bool  { return false }
 func (n *nopGDPRProber) AuditLoggingActive(_ context.Context) bool         { return false }
+
+// newPartnerProductHandler creates a PartnerProductHandler wired to the PartnerStore.
+func (s *Server) newPartnerProductHandler() *PartnerProductHandler {
+	if s.pool != nil {
+		return NewPartnerProductHandler(marketplace.NewPartnerStore(s.pool))
+	}
+	return NewPartnerProductHandler(&nopPartnerProductStore{})
+}
 
 // newPartnerHandler creates a PartnerHandler wired to the marketplace store.
 func (s *Server) newPartnerHandler() *PartnerHandler {
