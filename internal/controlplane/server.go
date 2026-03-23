@@ -291,6 +291,11 @@ func (s *Server) Handler() http.Handler {
 			}
 			RegisterRealNotificationRoutes(r, notifStore)
 
+			// Platform OTel export config and self-monitoring.
+			r.Get("/platform/otel-config", s.handleGetOtelConfig)
+			r.Put("/platform/otel-config", s.handlePutOtelConfig)
+			r.Get("/platform/self-monitoring", s.handleGetSelfMonitoring)
+
 			// Stub endpoints for features without full backend yet.
 			// Returns empty data so the portal doesn't spam 404 errors.
 			// Note: /notifications route is now real (above); stubs cover announcements,

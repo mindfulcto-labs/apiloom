@@ -10,6 +10,7 @@ import {
   FormInput,
   Save,
   RotateCcw,
+  Activity,
 } from "lucide-react"
 import { toast } from "sonner"
 
@@ -35,6 +36,7 @@ import { SecurityTab } from "./security-tab"
 import { NotificationsTab } from "./notifications-tab"
 import { ApiTab } from "./api-tab"
 import { JsonEditor } from "./json-editor"
+import { OtelExportConfig } from "@/components/settings/OtelExportConfig"
 
 // ---------------------------------------------------------------------------
 // View mode toggle
@@ -178,6 +180,10 @@ export default function SettingsPage() {
             <Code2 className="h-3.5 w-3.5" />
             API
           </TabsTrigger>
+          <TabsTrigger value="observability" className="gap-1.5">
+            <Activity className="h-3.5 w-3.5" />
+            Observability
+          </TabsTrigger>
         </TabsList>
 
         {/* General */}
@@ -288,6 +294,10 @@ export default function SettingsPage() {
               )}
             </CardContent>
           </Card>
+        </TabsContent>
+        {/* Observability */}
+        <TabsContent value="observability">
+          <OtelExportConfig />
         </TabsContent>
       </Tabs>
     </div>
