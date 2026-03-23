@@ -24,6 +24,7 @@ import (
 	"github.com/flexgateway/flexgateway/internal/marketplace"
 	"github.com/flexgateway/flexgateway/internal/ontology"
 	"github.com/flexgateway/flexgateway/internal/plugin"
+	"github.com/flexgateway/flexgateway/internal/remediation"
 	"github.com/flexgateway/flexgateway/internal/webhook"
 )
 
@@ -209,6 +210,9 @@ func (s *Server) Handler() http.Handler {
 			// A2A trust policy management.
 			a2aPolicyHandler := NewA2APolicyHandler(a2a.NewInMemoryTrustStore(), slog.Default())
 			a2aPolicyHandler.Register(r)
+
+			// Remediation action catalog (read-only registry; Phase 10 adds execution).
+			RegisterRemediationRoutes(r, remediation.NewRegistry())
 
 			// Stub endpoints for features without full backend yet.
 			// Returns empty data so the portal doesn't spam 404 errors.
