@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 status: completed
-stopped_at: Completed v07-10-06-PLAN.md (phase v07-10-autonomous-ops complete)
-last_updated: "2026-03-23T01:46:00.606Z"
-last_activity: "2026-03-23 — v07-08-a2a-governance complete (A2A protocol mediator, progressive autonomy engine, behavioral profiling pipeline, portal UI: approval queue, A2A policies, behavioral profiles)"
+stopped_at: Completed v07-13-09-PLAN.md (phase v07-13-observability complete - all 9 plans executed)
+last_updated: "2026-03-23T02:30:00.000Z"
+last_activity: "2026-03-23 — v07-13-observability complete (MetricsStore+SSE, TraceStore+correlation, AlertEngine, traffic-dashboard UI, trace viewer, heatmap+AI obs, alerts UI, service map, custom dashboard builder)"
 progress:
   total_phases: 24
-  completed_phases: 7
-  total_plans: 32
-  completed_plans: 31
-  percent: 0
+  completed_phases: 8
+  total_plans: 41
+  completed_plans: 40
+  percent: 97
 ---
 
 # Project State — Apiloom
@@ -20,23 +20,23 @@ progress:
 v0.7.0 — The Intelligent API Operating System
 
 ## Current Phase
-Phase: v07-10-autonomous-ops (completed)
-Status: Completed — all 6 plans executed
-Last activity: 2026-03-23 — v07-10-autonomous-ops complete (self-healing pipeline, golden path templates, guardrail engine, continuous compliance checker, REST API wiring)
+Phase: v07-13-observability (completed)
+Status: Completed — all 9 plans executed
+Last activity: 2026-03-23 — v07-13-observability complete (MetricsStore+SSE, TraceStore+correlation, AlertEngine, traffic-dashboard UI, trace viewer, heatmap+AI obs, alerts UI, service map, custom dashboard builder)
 
 ## Project Reference
 
 See: .planning/PROJECT.md (updated 2026-03-22)
 
 **Core value:** The ONE platform that understands your API ecosystem — ontology-powered intelligence
-**Current focus:** Phase 10 complete. Next phase to be planned.
+**Current focus:** Phase v07-13 complete. Next: v07-14-platform-ops.
 
 ## Current Position
 
-Phase: v07-10-autonomous-ops (completed, 6/6 plans)
+Phase: v07-13-observability (completed, 9/9 plans)
 Status: Phase complete
 
-Progress: [█████████░] 90% (168/187 plans complete)
+Progress: [█████████░] 97% (40/41 plans complete)
 
 ## Performance Metrics
 
@@ -53,6 +53,15 @@ Progress: [█████████░] 90% (168/187 plans complete)
 | v07-10 | 04 | 12 min | 3 | 6 |
 | v07-10 | 05 | 10 min | 2 | 2 |
 | v07-10 | 06 | 20 min | 2 | 9 |
+| v07-13 | 01 | 15 min | 2 | 8 |
+| v07-13 | 02 | 15 min | 2 | 6 |
+| v07-13 | 03 | 12 min | 2 | 5 |
+| v07-13 | 04 | 20 min | 2 | 4 |
+| v07-13 | 05 | 20 min | 2 | 5 |
+| v07-13 | 06 | 25 min | 2 | 8 |
+| v07-13 | 07 | 20 min | 2 | 3 |
+| v07-13 | 08 | 20 min | 2 | 5 |
+| v07-13 | 09 | 30 min | 2 | 14 |
 
 *Updated after each plan completion*
 
@@ -133,6 +142,15 @@ Progress: [█████████░] 90% (168/187 plans complete)
 - [Phase v07-10]: evaluateRule is a pure function in guardrail engine — testable without Engine struct instantiation
 - [Phase v07-10]: ScanOnce uses map[[2]uuid.UUID] for O(1) delta computation in compliance checker
 - [Phase v07-10]: nop stores initialized in NewServer when pool is nil — prevents nil pointer panics from Handler() routes
+- [Phase v07-13]: validObsGroupBy/validObsWindows renamed (not validGroupBy) to avoid redeclaration with handler_attribution.go
+- [Phase v07-13]: obs tables combined into single migration 041 (not 026-028 as planned) — sequential after all prior migrations
+- [Phase v07-13]: obs-hooks.ts uses direct fetch() (not apiClient) — request() not exported from client.ts
+- [Phase v07-13]: computeHealthScore exported at package level for unit-testable handler tests without pgxpool
+- [Phase v07-13]: Dashboard /default route registered before /{id} in Go ServeMux — prevents routing ambiguity
+- [Phase v07-13]: react-force-graph-2d used for service map (not @xyflow/react — not installed)
+- [Phase v07-13]: Manual useState form validation in alerts UI (not react-hook-form+zod — Zod v4 API incompatibility)
+- [Phase v07-13]: WIDGET_REGISTRY pattern maps WidgetType to {label, description, defaultConfig, Component} with dynamic imports
+- [Phase v07-13]: useDeleteDashboard hook added separately from useSaveDashboard — clean DELETE semantics
 
 ### Pending Todos
 
@@ -146,6 +164,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-23T01:45:50.411Z
+Last session: 2026-03-23T02:30:00.000Z — Completed v07-13-observability (all 9 plans: Go backend + 6 frontend pages + custom dashboard builder)
 Stopped at: Completed v07-10-06-PLAN.md (phase v07-10-autonomous-ops complete)
 Resume file: None
