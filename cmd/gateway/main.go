@@ -20,11 +20,13 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"golang.org/x/sync/errgroup"
 
+	"github.com/flexgateway/flexgateway/internal/audit"
 	"github.com/flexgateway/flexgateway/internal/block/schemafp"
 	"github.com/flexgateway/flexgateway/internal/block/tracecollector"
 	"github.com/flexgateway/flexgateway/internal/config"
 	"github.com/flexgateway/flexgateway/internal/domain"
 	"github.com/flexgateway/flexgateway/internal/gateway"
+	"github.com/flexgateway/flexgateway/internal/mcp"
 	"github.com/flexgateway/flexgateway/internal/observability"
 	"github.com/flexgateway/flexgateway/internal/ontology"
 )
@@ -191,7 +193,43 @@ func run() error {
 	})(wrappedHandler)
 
 	// Combine health endpoints, metrics, and gateway handler on a single mux.
-	combined := buildCombinedHandler(healthHandler, wrappedHandler, cfg.metricsPath, observability.MetricsHandler(promReg))
+	var mcpHTTPHandler *mcp.MCPHTTPHandler
+	if cfg.mcpEnabled {
+		// Build DLP scanner (Presidio sidecar).
+		presidioClient := &http.Client{Timeout: 100 * time.Millisecond}
+		dlpScanner, dlpErr := mcp.NewDLPScanner(cfg.mcpPresidioURL, presidioClient)
+		if dlpErr != nil {
+			slog.Warn("MCP DLP scanner init failed, DLP gate disabled", "error", dlpErr)
+		}
+
+		// Build audit logger using the Postgres pool.
+		auditLogger := audit.NewAgentAuditLogger(pool)
+
+		// Build rate limiter (Postgres-backed). TODO: wire real RateLimitStore.
+		// For now, MCP_RATE_LIMIT_RPM is read but store is nil → no rate limiting.
+		_ = cfg.mcpRateLimitRPM
+
+		// Build recursion detector.
+		recursionDetector := mcp.NewRecursionDetector(cfg.mcpMaxDepth)
+
+		// Build the server factory. Each SSE connection gets an isolated Server instance.
+		factory := func() *mcp.Server {
+			return mcp.NewServer(mcp.ServerOptions{
+				APIBaseURL:        cfg.listenAddr,
+				DLPScanner:        dlpScanner,
+				AuditLogger:       auditLogger,
+				RecursionDetector: recursionDetector,
+			})
+		}
+		mcpHTTPHandler = mcp.NewMCPHTTPHandler(factory)
+		slog.Info("MCP gateway enabled",
+			"presidio_url", cfg.mcpPresidioURL,
+			"max_depth", cfg.mcpMaxDepth,
+			"rate_limit_rpm", cfg.mcpRateLimitRPM,
+		)
+	}
+
+	combined := buildCombinedHandler(healthHandler, wrappedHandler, cfg.metricsPath, observability.MetricsHandler(promReg), mcpHTTPHandler)
 
 	_ = aiMetrics // AI metrics passed to handler via WithAIMetrics option when AI handler is wired.
 
@@ -323,9 +361,10 @@ func run() error {
 	return nil
 }
 
-// buildCombinedHandler returns an http.Handler that routes health endpoints
-// and the metrics endpoint, with everything else going to the gateway handler.
-func buildCombinedHandler(health *gateway.HealthHandler, gw http.Handler, metricsPath string, metricsHandler http.Handler) http.Handler {
+// buildCombinedHandler returns an http.Handler that routes health endpoints,
+// the metrics endpoint, optional MCP endpoints, and gateway traffic.
+// mcpHandler may be nil (when MCP_ENABLED=false).
+func buildCombinedHandler(health *gateway.HealthHandler, gw http.Handler, metricsPath string, metricsHandler http.Handler, mcpHandler *mcp.MCPHTTPHandler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.URL.Path == "/healthz":
@@ -336,6 +375,10 @@ func buildCombinedHandler(health *gateway.HealthHandler, gw http.Handler, metric
 			health.HandleDeep(w, r)
 		case r.URL.Path == metricsPath:
 			metricsHandler.ServeHTTP(w, r)
+		case mcpHandler != nil && r.URL.Path == "/mcp/sse":
+			mcpHandler.HandleSSE(w, r)
+		case mcpHandler != nil && r.URL.Path == "/mcp/messages":
+			mcpHandler.HandleMessages(w, r)
 		default:
 			gw.ServeHTTP(w, r)
 		}
@@ -354,6 +397,11 @@ type envConfig struct {
 	otlpEndpoint    string
 	otelSampleRate  float64
 	metricsPath     string
+	// MCP gateway feature flag (AGT-*).
+	mcpEnabled     bool
+	mcpPresidioURL string
+	mcpRateLimitRPM int
+	mcpMaxDepth    int
 }
 
 // parseEnvConfig reads configuration from environment variables with defaults.
@@ -375,6 +423,12 @@ func parseEnvConfig() envConfig {
 		slog.Error("FLEXGW_DATABASE_URL is required")
 		os.Exit(1)
 	}
+
+	// MCP gateway config (feature-flagged, default off).
+	cfg.mcpEnabled = os.Getenv("MCP_ENABLED") == "true"
+	cfg.mcpPresidioURL = envOrDefault("MCP_PRESIDIO_URL", "http://localhost:5002")
+	cfg.mcpRateLimitRPM = parseIntOrDefault("MCP_RATE_LIMIT_RPM", 60)
+	cfg.mcpMaxDepth = parseIntOrDefault("MCP_MAX_DEPTH", 10)
 
 	return cfg
 }
