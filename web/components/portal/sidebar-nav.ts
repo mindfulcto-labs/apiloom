@@ -114,6 +114,12 @@ export const SIDEBAR_NAV: NavItem[] = [
     roles: ["owner", "admin", "developer"],
   },
   {
+    label: "Service Map",
+    href: "/observability/service-map",
+    icon: Network,
+    roles: ["owner", "admin", "developer"],
+  },
+  {
     label: "Audit Log",
     href: "/audit",
     icon: Shield,
@@ -208,6 +214,7 @@ export const SIDEBAR_SECTIONS: NavSection[] = [
       SIDEBAR_NAV.find((i) => i.label === "Heatmap")!,
       SIDEBAR_NAV.find((i) => i.label === "AI Observability")!,
       SIDEBAR_NAV.find((i) => i.label === "Alerts")!,
+      SIDEBAR_NAV.find((i) => i.label === "Service Map")!,
       SIDEBAR_NAV.find((i) => i.label === "Audit Log")!,
     ],
   },
