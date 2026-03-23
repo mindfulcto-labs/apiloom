@@ -40,7 +40,8 @@ func DefaultDetectorConfig() DetectorConfig {
 type Detector struct {
 	prom      PromQuerier
 	cfg       DetectorConfig
-	baselines BaselineStore // optional; uses stored stats when present and fresh
+	baselines BaselineStore        // optional; uses stored stats when present and fresh
+	routes    RouteProvider        // optional; enables per-route and per-consumer checks
 	recent    map[string]time.Time // key: type+nodeID, prevents re-fire within cooldown
 	mu        sync.Mutex
 	nowFunc   func() time.Time // for testing
@@ -63,6 +64,22 @@ func NewDetector(prom PromQuerier, cfg DetectorConfig, opts ...Option) *Detector
 	d := &Detector{
 		prom:    prom,
 		cfg:     cfg,
+		recent:  make(map[string]time.Time),
+		nowFunc: time.Now,
+	}
+	for _, opt := range opts {
+		opt(d)
+	}
+	return d
+}
+
+// NewDetectorWithRoutes creates a Detector that also checks per-route and per-consumer metrics.
+// The routes parameter may be nil — falls back to gateway-only detection.
+func NewDetectorWithRoutes(prom PromQuerier, cfg DetectorConfig, routes RouteProvider, opts ...Option) *Detector {
+	d := &Detector{
+		prom:    prom,
+		cfg:     cfg,
+		routes:  routes,
 		recent:  make(map[string]time.Time),
 		nowFunc: time.Now,
 	}
@@ -126,6 +143,8 @@ func defaultChecks() []metricCheck {
 }
 
 // DetectAnomalies runs one detection cycle and returns any currently active anomalies.
+// If a RouteProvider is configured (via NewDetectorWithRoutes), it also runs per-route
+// and per-consumer checks in addition to gateway-level checks.
 func (d *Detector) DetectAnomalies(ctx context.Context) ([]Anomaly, error) {
 	checks := defaultChecks()
 	var anomalies []Anomaly
@@ -138,6 +157,68 @@ func (d *Detector) DetectAnomalies(ctx context.Context) ([]Anomaly, error) {
 		}
 		if a != nil {
 			anomalies = append(anomalies, *a)
+		}
+	}
+
+	if d.routes != nil {
+		routeAnomalies, err := d.detectRouteAnomalies(ctx)
+		if err != nil {
+			fmt.Printf("WARN: anomaly/detector: route check failed: %v\n", err)
+		} else {
+			anomalies = append(anomalies, routeAnomalies...)
+		}
+	}
+
+	return anomalies, nil
+}
+
+// detectRouteAnomalies runs per-route and per-consumer checks using the configured RouteProvider.
+// Returns an error only if ListRoutes fails; consumer errors are logged and skipped.
+func (d *Detector) detectRouteAnomalies(ctx context.Context) ([]Anomaly, error) {
+	routes, err := d.routes.ListRoutes(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("listing routes: %w", err)
+	}
+
+	consumers, err := d.routes.ListConsumers(ctx)
+	if err != nil {
+		// Consumer errors are non-fatal — skip consumer checks but continue with routes.
+		fmt.Printf("WARN: anomaly/detector: listing consumers failed: %v\n", err)
+		consumers = nil
+	}
+
+	var anomalies []Anomaly
+
+	for _, route := range routes {
+		checks := BuildRouteChecks(route.ID, route.Label)
+		for i := range checks {
+			if ctx.Err() != nil {
+				return anomalies, nil
+			}
+			a, checkErr := d.checkMetric(ctx, &checks[i])
+			if checkErr != nil {
+				// Individual route check failure: skip, continue with others.
+				continue
+			}
+			if a != nil {
+				anomalies = append(anomalies, *a)
+			}
+		}
+	}
+
+	for _, consumer := range consumers {
+		checks := BuildConsumerChecks(consumer.ID, consumer.Label)
+		for i := range checks {
+			if ctx.Err() != nil {
+				return anomalies, nil
+			}
+			a, checkErr := d.checkMetric(ctx, &checks[i])
+			if checkErr != nil {
+				continue
+			}
+			if a != nil {
+				anomalies = append(anomalies, *a)
+			}
 		}
 	}
 

@@ -302,6 +302,124 @@ func TestDetectAnomalies_NormalMetrics_NoAnomalies(t *testing.T) {
 	assert.Empty(t, anomalies, "normal metrics should produce no anomalies")
 }
 
+// mockRouteProvider implements RouteProvider for testing.
+type mockRouteProvider struct {
+	routes    []RouteInfo
+	consumers []ConsumerInfo
+	routeErr  error
+}
+
+func (m *mockRouteProvider) ListRoutes(_ context.Context) ([]RouteInfo, error) {
+	return m.routes, m.routeErr
+}
+
+func (m *mockRouteProvider) ListConsumers(_ context.Context) ([]ConsumerInfo, error) {
+	return m.consumers, nil
+}
+
+func TestDetectAnomalies_WithRouteProvider_ProducesRouteAnomalies(t *testing.T) {
+	prom := newMockProm()
+	cfg := DefaultDetectorConfig()
+
+	provider := &mockRouteProvider{
+		routes: []RouteInfo{
+			{ID: "route-1", Label: "payments-api"},
+			{ID: "route-2", Label: "auth-api"},
+		},
+	}
+
+	d := NewDetectorWithRoutes(prom, cfg, provider)
+
+	// Set gateway-level metrics to normal.
+	checks := defaultChecks()
+	for _, chk := range checks {
+		prom.setMetric(chk.instantQL, 0.1, 0.1, 0.01)
+	}
+
+	// Set route-1 latency to an anomalous level (4.5 sigma).
+	// Mean=0.1, StdDev=0.02, Current=0.1 + 4.5*0.02 = 0.19
+	route1Checks := BuildRouteChecks("route-1", "payments-api")
+	latencyQL := route1Checks[0].instantQL
+	prom.setMetric(latencyQL, 0.19, 0.1, 0.02)
+
+	// Set route-1 other checks to normal.
+	for _, chk := range route1Checks[1:] {
+		prom.setMetric(chk.instantQL, 0.01, 0.01, 0.01)
+	}
+
+	// Set route-2 checks to normal.
+	for _, chk := range BuildRouteChecks("route-2", "auth-api") {
+		prom.setMetric(chk.instantQL, 0.01, 0.01, 0.01)
+	}
+
+	anomalies, err := d.DetectAnomalies(context.Background())
+	require.NoError(t, err)
+
+	// Should find at least the route-1 latency anomaly.
+	var routeAnomalies []Anomaly
+	for _, a := range anomalies {
+		if a.NodeType == "Route" {
+			routeAnomalies = append(routeAnomalies, a)
+		}
+	}
+	require.NotEmpty(t, routeAnomalies, "expected at least one route-level anomaly")
+
+	found := false
+	for _, a := range routeAnomalies {
+		if a.NodeID == "route-1" && a.Type == KindLatencySpike {
+			found = true
+			assert.Equal(t, "Route", a.NodeType)
+			assert.Equal(t, SeverityHigh, a.Severity)
+		}
+	}
+	assert.True(t, found, "expected anomaly for route-1 latency spike")
+}
+
+func TestDetectAnomalies_NilRouteProvider_GatewayOnlyChecks(t *testing.T) {
+	prom := newMockProm()
+	cfg := DefaultDetectorConfig()
+	// NewDetector sets routes=nil — should behave exactly as before.
+	d := NewDetector(prom, cfg)
+
+	checks := defaultChecks()
+	latencyQL := checks[0].instantQL
+	// Anomalous latency at gateway level.
+	prom.setMetric(latencyQL, 0.19, 0.1, 0.02)
+	for _, chk := range checks[1:] {
+		prom.setMetric(chk.instantQL, 0.01, 0.01, 0.01)
+	}
+
+	anomalies, err := d.DetectAnomalies(context.Background())
+	require.NoError(t, err)
+	require.Len(t, anomalies, 1)
+	assert.Equal(t, "Gateway", anomalies[0].NodeType)
+}
+
+func TestDetectAnomalies_RouteProviderListRoutesError_FallsBackToGateway(t *testing.T) {
+	prom := newMockProm()
+	cfg := DefaultDetectorConfig()
+
+	provider := &mockRouteProvider{
+		routeErr: fmt.Errorf("database unavailable"),
+	}
+
+	d := NewDetectorWithRoutes(prom, cfg, provider)
+
+	// Gateway metrics: latency anomalous.
+	checks := defaultChecks()
+	latencyQL := checks[0].instantQL
+	prom.setMetric(latencyQL, 0.19, 0.1, 0.02)
+	for _, chk := range checks[1:] {
+		prom.setMetric(chk.instantQL, 0.01, 0.01, 0.01)
+	}
+
+	// Should still return gateway anomaly — no error propagated.
+	anomalies, err := d.DetectAnomalies(context.Background())
+	require.NoError(t, err)
+	require.Len(t, anomalies, 1, "gateway anomaly should still fire when route provider fails")
+	assert.Equal(t, "Gateway", anomalies[0].NodeType)
+}
+
 func TestDetectorRun_ContextCancellation(t *testing.T) {
 	prom := newMockProm()
 	cfg := DefaultDetectorConfig()
