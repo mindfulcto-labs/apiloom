@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 status: completed
-stopped_at: Completed v07-06-05-PLAN.md (phase v07-06 complete)
-last_updated: "2026-03-23T00:10:28.072Z"
-last_activity: "2026-03-22 — v07-04-graph-rag-core complete (Graph RAG Core: intent classifier, Cypher generator, RAG pipeline)"
+stopped_at: Completed v07-07-05-PLAN.md (phase v07-07-mcp-gateway complete)
+last_updated: "2026-03-23T12:00:00.000Z"
+last_activity: "2026-03-23 — v07-07-mcp-gateway complete (MCP Gateway: agent domain, DLP scanner, audit trail, enforcement pipeline, HTTP/SSE transport)"
 progress:
   total_phases: 24
   completed_phases: 7
@@ -20,9 +20,9 @@ progress:
 v0.7.0 — The Intelligent API Operating System
 
 ## Current Phase
-Phase: v07-04-graph-rag-core (completed)
-Status: Completed — all 3 plans executed
-Last activity: 2026-03-22 — v07-04-graph-rag-core complete (Graph RAG Core: intent classifier, Cypher generator, RAG pipeline)
+Phase: v07-07-mcp-gateway (completed)
+Status: Completed — all 5 plans executed
+Last activity: 2026-03-23 — v07-07-mcp-gateway complete (MCP Gateway: agent domain, DLP/PII scanner, decision-chain audit trail, full 10-step enforcement pipeline, HTTP/SSE transport)
 
 ## Project Reference
 
@@ -103,6 +103,12 @@ Progress: [░░░░░░░░░░] 0% (0/13 v0.7.0 phases complete)
 - [Phase v07-06]: Exported HandleMessage on MCP Server to allow HTTP handler to dispatch without code duplication
 - [Phase v07-06]: NewMCPHTTPHandler creates new Server per request (stateless HTTP semantics)
 - [Phase v07-06]: NLQueryBar updated to use shared NLQueryResponse type; sources[] used as node IDs for graph highlight
+- [Phase v07-07]: execPool interface added to AgentAuditLogger for unit-testable RecordToolCall without pgxmock
+- [Phase v07-07]: MCPRateLimiter interface defined in server.go (consumer package); concrete struct named RateLimiter in ratelimit.go
+- [Phase v07-07]: Rate limit and recursion gates require agentSession != nil — non-agent sessions bypass per-agent enforcement
+- [Phase v07-07]: DLP gate fires unconditionally (no agentSession required) — PII protection is unconditional
+- [Phase v07-07]: MCPHTTPHandler uses factory closure per SSE connection — full session isolation
+- [Phase v07-07]: MCP_ENABLED=false (default) — gateway starts without Presidio sidecar dependency
 
 ### Pending Todos
 
@@ -116,6 +122,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-23T00:10:28.069Z
-Stopped at: Completed v07-06-05-PLAN.md (phase v07-06 complete)
+Last session: 2026-03-23T12:00:00.000Z
+Stopped at: Completed v07-07-05-PLAN.md (phase v07-07-mcp-gateway complete)
 Resume file: None
