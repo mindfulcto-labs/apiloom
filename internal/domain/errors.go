@@ -14,4 +14,5 @@ var (
 	ErrInvalidConfig  = errors.New("invalid configuration")
 	ErrProviderError  = errors.New("upstream provider error")
 	ErrCircuitOpen    = errors.New("circuit breaker open")
+	ErrInvalidMetric  = errors.New("unknown metric name")
 )
