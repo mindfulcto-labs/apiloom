@@ -15,6 +15,9 @@ import {
   Store,
   DollarSign,
   Workflow,
+  CheckSquare,
+  Link2,
+  BarChart3,
 } from "lucide-react"
 import type { Role } from "@/lib/auth/types"
 
@@ -120,6 +123,24 @@ export const SIDEBAR_NAV: NavItem[] = [
     roles: ["owner", "admin"],
   },
   {
+    label: "Approval Queue",
+    href: "/agents/approvals",
+    icon: CheckSquare,
+    roles: ["owner", "admin"],
+  },
+  {
+    label: "A2A Policies",
+    href: "/agents/a2a-policies",
+    icon: Link2,
+    roles: ["owner", "admin"],
+  },
+  {
+    label: "Behavioral Profiles",
+    href: "/agents/behavioral-profiles",
+    icon: BarChart3,
+    roles: ["owner", "admin"],
+  },
+  {
     label: "Settings",
     href: "/settings",
     icon: Settings,
@@ -165,6 +186,14 @@ export const SIDEBAR_SECTIONS: NavSection[] = [
       SIDEBAR_NAV.find((i) => i.label === "Revenue")!,
       SIDEBAR_NAV.find((i) => i.label === "Plugins")!,
       SIDEBAR_NAV.find((i) => i.label === "Compliance")!,
+    ],
+  },
+  {
+    label: "Agents",
+    items: [
+      SIDEBAR_NAV.find((i) => i.label === "Approval Queue")!,
+      SIDEBAR_NAV.find((i) => i.label === "A2A Policies")!,
+      SIDEBAR_NAV.find((i) => i.label === "Behavioral Profiles")!,
     ],
   },
   {
