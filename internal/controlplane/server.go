@@ -22,6 +22,7 @@ import (
 	"github.com/flexgateway/flexgateway/internal/governance"
 	"github.com/flexgateway/flexgateway/internal/identity"
 	"github.com/flexgateway/flexgateway/internal/marketplace"
+	"github.com/flexgateway/flexgateway/internal/notification"
 	"github.com/flexgateway/flexgateway/internal/ontology"
 	"github.com/flexgateway/flexgateway/internal/plugin"
 	"github.com/flexgateway/flexgateway/internal/remediation"
@@ -214,8 +215,17 @@ func (s *Server) Handler() http.Handler {
 			// Remediation action catalog (read-only registry; Phase 10 adds execution).
 			RegisterRemediationRoutes(r, remediation.NewRegistry())
 
+			// Real Postgres-backed notification endpoints (replaces stub /notifications route).
+			var notifStore *notification.Store
+			if s.pool != nil {
+				notifStore = notification.NewStore(s.pool)
+			}
+			RegisterRealNotificationRoutes(r, notifStore)
+
 			// Stub endpoints for features without full backend yet.
 			// Returns empty data so the portal doesn't spam 404 errors.
+			// Note: /notifications route is now real (above); stubs cover announcements,
+			// insights, traffic, billing, SLOs, and audit.
 			RegisterNotificationStubRoutes(r)
 		})
 	})

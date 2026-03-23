@@ -326,6 +326,82 @@ func (e *EmailAlertChannel) formatHTML(alert AlertPayload) string {
 }
 
 // ---------------------------------------------------------------------------
+// In-App alert channel
+// ---------------------------------------------------------------------------
+
+// NotificationCreate holds the fields needed to create an in-app notification.
+// Defined in the anomaly package so that notification.Store can implement
+// NotifWriter without a circular import.
+type NotificationCreate struct {
+	OrgID    uuid.UUID
+	Type     string
+	Title    string
+	Body     string
+	Severity string
+	Metadata json.RawMessage
+}
+
+// NotifWriter creates in-app notifications. Implemented by notification.Store.
+// Defined in consumer package (anomaly) per interfaces-in-consumer rule.
+type NotifWriter interface {
+	Create(ctx context.Context, n NotificationCreate) error
+}
+
+// InAppAlertChannel delivers alerts by persisting them as in-app notifications.
+type InAppAlertChannel struct {
+	writer NotifWriter
+	orgID  uuid.UUID
+}
+
+// NewInAppAlertChannel creates an in-app alert channel for the given org.
+func NewInAppAlertChannel(writer NotifWriter, orgID uuid.UUID) *InAppAlertChannel {
+	return &InAppAlertChannel{writer: writer, orgID: orgID}
+}
+
+// Type returns "in_app".
+func (c *InAppAlertChannel) Type() string { return "in_app" }
+
+// Send converts the alert payload to an in-app notification and persists it.
+func (c *InAppAlertChannel) Send(ctx context.Context, alert AlertPayload) error {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+
+	title := fmt.Sprintf("[%s] %s on %s",
+		strings.ToUpper(string(alert.Severity)),
+		alert.Type,
+		alert.Service,
+	)
+
+	body := alert.Description
+	if body == "" {
+		body = "Anomaly detected"
+	}
+
+	type metadataPayload struct {
+		AnomalyID    uuid.UUID `json:"anomaly_id"`
+		DashboardURL string    `json:"dashboard_url,omitempty"`
+		RootCause    string    `json:"root_cause,omitempty"`
+	}
+	meta, err := json.Marshal(metadataPayload{
+		AnomalyID:    alert.AnomalyID,
+		DashboardURL: alert.DashboardURL,
+		RootCause:    alert.RootCause,
+	})
+	if err != nil {
+		return fmt.Errorf("marshaling in-app notification metadata: %w", err)
+	}
+
+	return c.writer.Create(ctx, NotificationCreate{
+		OrgID:    c.orgID,
+		Type:     "anomaly_detected",
+		Title:    title,
+		Body:     body,
+		Severity: string(alert.Severity),
+		Metadata: meta,
+	})
+}
+
+// ---------------------------------------------------------------------------
 // Anomaly event type constants
 // ---------------------------------------------------------------------------
 

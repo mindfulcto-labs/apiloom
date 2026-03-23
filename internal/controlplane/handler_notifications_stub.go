@@ -16,25 +16,8 @@ import (
 func RegisterNotificationStubRoutes(r chi.Router) {
 	now := time.Now().UTC()
 
-	// ── Notifications ──────────────────────────────────────────────────
-	r.Route("/notifications", func(r chi.Router) {
-		r.Get("/", func(w http.ResponseWriter, r *http.Request) {
-			WriteJSON(w, http.StatusOK, map[string]any{
-				"data":     demoNotifications(now),
-				"has_more": false,
-			})
-		})
-		r.Get("/unread-count", func(w http.ResponseWriter, r *http.Request) {
-			// Count unread from demoNotifications
-			unread := 0
-			for _, n := range demoNotifications(now) {
-				if read, ok := n["is_read"].(bool); ok && !read {
-					unread++
-				}
-			}
-			WriteJSON(w, http.StatusOK, map[string]int{"count": unread})
-		})
-	})
+	// NOTE: /notifications routes are now handled by real notification.Store handlers
+	// registered in server.go via RegisterRealNotificationRoutes.
 
 	// ── Announcements ──────────────────────────────────────────────────
 	r.Route("/announcements", func(r chi.Router) {
