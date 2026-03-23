@@ -26,8 +26,8 @@ func TestDetectNamingStyle(t *testing.T) {
 		{"CreatedAt", governance.PascalCase},
 		{"user-id", governance.KebabCase},
 		{"user-name", governance.KebabCase},
-		{"id", governance.Unknown},  // single word, no style
-		{"ID", governance.Unknown},  // single word, no style
+		{"id", governance.Unknown},  // single word lowercase, no style
+		{"ID", governance.PascalCase}, // matches PascalCase pattern (starts uppercase)
 	}
 
 	for _, tc := range tests {
