@@ -446,3 +446,111 @@ Plans:
 - [x] v07-14-08-PLAN.md — GitHub webhook receiver (oasdiff breaking changes, PR comments) + integrations settings UI + signup page
 
 | 24. Platform Operations & Integrations | v0.7.0 | 8/8 | Complete | 2026-03-23 |
+
+---
+
+## 📋 v0.8.0 — The Complete API Lifecycle Ecosystem
+
+**Milestone Goal:** Every stage of the API lifecycle — design, mock, test, deploy, document,
+monitor, deprecate, monetize — intelligent by default across three ecosystems: Internal (build),
+Client (consume), Partner (sell).
+
+**PRD:** PRD-v0.8.0.md
+**Timeline:** 150 days
+
+## Phases
+
+- [ ] **Phase 25: Full API Lifecycle Core** — AI-assisted design, spec-synced mocks, auto-generated contract tests, breaking-change detection, living docs
+- [ ] **Phase 26: Deploy & Version Intelligence** — Ontology-aware deployment, intelligent canary, GitOps CLI, graduated sunset, environment promotion
+- [ ] **Phase 27: Monitoring & Deprecation** — Semantic monitoring, SLO burn rate, consumer health dashboards, sunset notification pipeline
+- [ ] **Phase 28: Client Portal** — API catalog with AI search, self-service onboarding, real consumer dashboard, team RBAC, webhooks
+- [ ] **Phase 29: Monetization Engine** — OpenMeter metering, Stripe billing, pricing engine, self-service checkout, revenue intelligence
+- [ ] **Phase 30: Partner Hub & Marketplace** — Partner registration, API product marketplace, plugin marketplace with WASM, Stripe Connect
+- [ ] **Phase 31: SDK & Developer Experience** — 4-language SDK generation, AI polish, registry publishing, SDK telemetry, playground improvements
+
+## Phase Details
+
+### Phase 25: Full API Lifecycle Core
+**Goal**: Design, mock, test, detect breaking changes, and generate living docs — all from one spec, auto-triggered, no manual tool-switching
+**Depends on**: Phase 24 (v0.7.0 complete)
+**Requirements**: LC-01, LC-02, LC-03, LC-04, LC-05
+**Plans**: 4 plans
+
+Plans:
+- [ ] v08-01-01-PLAN.md — AI spec generator: OrgPatternScanner, Generator LLM backend, POST /api/v1/design/generate
+- [ ] v08-01-02-PLAN.md — Spec-synchronized mock server with stateful sessions, LISTEN auto-reload
+- [ ] v08-01-03-PLAN.md — Auto-generated contract tests from traffic + breaking-change consumer impact API
+- [ ] v08-01-04-PLAN.md — Living docs pipeline (traffic coverage annotation) + Design Assistant + Mock Manager frontend
+
+### Phase 26: Deploy & Version Intelligence
+**Goal**: Every deployment is annotated with consumer impact, canary analysis is semantic, config is GitOps-native
+**Depends on**: Phase 25
+**Requirements**: DV-01, DV-02, DV-03, DV-04, DV-05
+**Plans**: 3 plans
+
+Plans:
+- [ ] v08-02-01-PLAN.md — Route versioning migration + ImpactAnalyzer + deprecation handler + Sunset header middleware
+- [ ] v08-02-02-PLAN.md — CanaryBlock with semantic comparison, auto-rollback, analysis API
+- [ ] v08-02-03-PLAN.md — GitOps CLI (apiloom plan/apply/diff) + Planner dry-run + DriftDetector + environments
+
+### Phase 27: Monitoring & Deprecation
+**Goal**: Semantic monitoring catches correctness regressions, SLO burn rates predict violations, sunset pipeline automates consumer migration
+**Depends on**: Phase 26
+**Requirements**: MD-01, MD-02, MD-03, MD-04, MD-05
+**Plans**: 2 plans
+
+Plans:
+- [ ] v08-03-01-PLAN.md — SemanticMonitorBlock (correctness rules) + SLOTracker (burn rate 1h/6h) + SLO management API
+- [ ] v08-03-02-PLAN.md — SunsetPipeline + Scheduler + migration tracking + consumer health dashboard + dependency health
+
+### Phase 28: Client Portal
+**Goal**: External developer can sign up, browse the API catalog, get a key, and make their first call in < 5 minutes
+**Depends on**: Phase 27
+**Requirements**: CP-01, CP-02, CP-03, CP-04, CP-05
+**Plans**: 2 plans
+
+Plans:
+- [ ] v08-04-01-PLAN.md — Portal signup/login JWT + API catalog with AI search + Scalar embed
+- [ ] v08-04-02-PLAN.md — Real consumer dashboard + team management (OpenFGA) + webhook test + SDK placeholder pages
+
+### Phase 29: Monetization Engine
+**Goal**: Every gateway request emits a durable billing event. Self-service plan upgrade via Stripe Checkout completes in < 60 seconds.
+**Depends on**: Phase 28
+**Requirements**: MON-01, MON-02, MON-03, MON-04, MON-05
+**Plans**: 2 plans
+
+Plans:
+- [ ] v08-05-01-PLAN.md — MeteringBlock outbox + OpenMeter client + model pricing engine
+- [ ] v08-05-02-PLAN.md — Stripe subscriptions + pricing engine + self-service checkout + real revenue dashboard
+
+### Phase 30: Partner Hub & Marketplace
+**Goal**: Partners earn revenue from API products and plugins. WASM sandbox prevents host access. Stripe Connect transfers 85% revenue monthly.
+**Depends on**: Phase 29
+**Requirements**: PM-01, PM-02, PM-03, PM-04, PM-05
+**Plans**: 2 plans
+
+Plans:
+- [ ] v08-06-01-PLAN.md — Partner registration + API product submission + approval + proxy route auto-creation
+- [ ] v08-06-02-PLAN.md — Plugin marketplace (WASM scan + install) + Stripe Connect payouts + partner analytics
+
+### Phase 31: SDK & Developer Experience
+**Goal**: POST /api/v1/sdks/generate produces idiomatic 4-language SDK. Spec changes auto-trigger regeneration. SDK telemetry flows back to platform.
+**Depends on**: Phase 25 (spec generation), Phase 28 (consumer portal)
+**Requirements**: SDK-01, SDK-02, SDK-03, SDK-04, SDK-05
+**Plans**: 2 plans
+
+Plans:
+- [ ] v08-07-01-PLAN.md — Language generators (Python/TypeScript/Go/Java) + AI polish + LISTEN auto-trigger
+- [ ] v08-07-02-PLAN.md — Registry publishing (npm/PyPI/GitHub) + SDK telemetry ingest + real SDK download page + personalized playground
+
+## Progress
+
+| Phase | Milestone | Plans Complete | Status | Completed |
+|-------|-----------|----------------|--------|-----------|
+| 25. Full API Lifecycle Core | v0.8.0 | 0/4 | Planned | - |
+| 26. Deploy & Version Intelligence | v0.8.0 | 0/3 | Planned | - |
+| 27. Monitoring & Deprecation | v0.8.0 | 0/2 | Planned | - |
+| 28. Client Portal | v0.8.0 | 0/2 | Planned | - |
+| 29. Monetization Engine | v0.8.0 | 0/2 | Planned | - |
+| 30. Partner Hub & Marketplace | v0.8.0 | 0/2 | Planned | - |
+| 31. SDK & Developer Experience | v0.8.0 | 0/2 | Planned | - |
