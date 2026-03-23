@@ -18,6 +18,7 @@ import {
   CheckSquare,
   Link2,
   BarChart3,
+  GitBranch,
 } from "lucide-react"
 import type { Role } from "@/lib/auth/types"
 
@@ -83,6 +84,12 @@ export const SIDEBAR_NAV: NavItem[] = [
     label: "Request Logs",
     href: "/logs",
     icon: FileText,
+    roles: ["owner", "admin", "developer"],
+  },
+  {
+    label: "Traces",
+    href: "/observability/traces",
+    icon: GitBranch,
     roles: ["owner", "admin", "developer"],
   },
   {
@@ -176,6 +183,7 @@ export const SIDEBAR_SECTIONS: NavSection[] = [
     label: "Observability",
     items: [
       SIDEBAR_NAV.find((i) => i.label === "Request Logs")!,
+      SIDEBAR_NAV.find((i) => i.label === "Traces")!,
       SIDEBAR_NAV.find((i) => i.label === "Audit Log")!,
     ],
   },

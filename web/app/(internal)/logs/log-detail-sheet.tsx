@@ -1,7 +1,8 @@
 "use client"
 
 import * as React from "react"
-import { Copy, Check } from "lucide-react"
+import Link from "next/link"
+import { Copy, Check, ExternalLink } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -219,6 +220,19 @@ export function LogDetailSheet({ log, open, onOpenChange }: LogDetailSheetProps)
             </h3>
             <JsonBlock data={log.response_body} />
           </div>
+
+          {/* Deep-link to trace & metrics context */}
+          {log.request_id && (
+            <div className="pt-2 border-t border-border">
+              <Link
+                href={`/observability/requests/${log.request_id}`}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-input bg-background px-3 py-2 text-sm font-medium shadow-sm hover:bg-accent hover:text-accent-foreground transition-colors"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                View Trace &amp; Metrics
+              </Link>
+            </div>
+          )}
         </div>
       </SheetContent>
     </Sheet>
