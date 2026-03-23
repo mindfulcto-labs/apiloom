@@ -23,7 +23,7 @@ const (
 
 	// Server metadata.
 	serverName    = "flexgateway-mcp"
-	serverVersion = "0.2.0"
+	serverVersion = "0.3.0"
 )
 
 // ServerOptions configures an MCP server instance.
