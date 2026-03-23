@@ -51,6 +51,13 @@ func (r *Registry) List() []*Tool {
 	return out
 }
 
+// Count returns the number of registered tools.
+func (r *Registry) Count() int {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return len(r.tools)
+}
+
 // Call dispatches to the named tool's handler.
 func (r *Registry) Call(ctx context.Context, name string, args json.RawMessage) (json.RawMessage, error) {
 	r.mu.RLock()

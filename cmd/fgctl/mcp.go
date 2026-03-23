@@ -2,12 +2,16 @@ package main
 
 import (
 	"context"
-	"log"
+	"fmt"
+	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
+
+	"golang.org/x/sync/errgroup"
 
 	"github.com/spf13/cobra"
 
@@ -17,6 +21,7 @@ import (
 var (
 	mcpAPIKey    string
 	mcpMaxBudget int
+	mcpHTTPAddr  string
 )
 
 var mcpCmd = &cobra.Command{
@@ -27,56 +32,79 @@ var mcpCmd = &cobra.Command{
 
 var mcpServeCmd = &cobra.Command{
 	Use:   "serve",
-	Short: "Start the MCP server on stdio",
+	Short: "Start the MCP server on stdio (or HTTP with --http)",
 	Long: `Start the FlexGateway MCP server using JSON-RPC over stdio (stdin/stdout).
 
-The server exposes 15 tools for AI coding agents to manage routes, consumers,
-configurations, and monitor gateway health. Logging goes to stderr only.
+Use --http :8082 to start in HTTP mode instead of stdio.
+
+The server exposes tools for AI coding agents to manage routes, consumers,
+configurations, monitor gateway health, and run intelligence queries.
+Logging goes to stderr only (stdio mode).
 
 Configure via flags or environment variables:
   --api-key or FLEXGATEWAY_MCP_KEY for authentication
-  --max-budget to limit operations per session (default: 100)`,
+  --max-budget to limit operations per session (default: 100)
+  --http :8082 to start HTTP transport instead of stdio`,
 	RunE: runMCPServe,
 }
 
 func init() {
 	mcpServeCmd.Flags().StringVar(&mcpAPIKey, "api-key", "", "API key for MCP session authentication (env: FLEXGATEWAY_MCP_KEY)")
 	mcpServeCmd.Flags().IntVar(&mcpMaxBudget, "max-budget", 100, "Maximum operations per session")
+	mcpServeCmd.Flags().StringVar(&mcpHTTPAddr, "http", "", "Listen address for HTTP transport (e.g. :8082). If empty, stdio is used.")
 
 	mcpCmd.AddCommand(mcpServeCmd)
 	rootCmd.AddCommand(mcpCmd)
 }
 
 func runMCPServe(_ *cobra.Command, _ []string) error {
-	// Logging to stderr only -- stdout is MCP protocol.
-	log.SetOutput(os.Stderr)
-
 	// Resolve API key from flag or env var.
 	key := mcpAPIKey
 	if key == "" {
 		key = os.Getenv("FLEXGATEWAY_MCP_KEY")
 	}
 
-	// Create stdio transport.
-	transport := mcp.NewStdioTransport(os.Stdin, os.Stdout)
-
 	// Create HTTP client for control plane API calls.
 	client := &http.Client{Timeout: 30 * time.Second}
 
-	// Create MCP server.
-	srv := mcp.NewServer(mcp.ServerOptions{
-		Transport:  transport,
+	opts := mcp.ServerOptions{
 		APIBaseURL: apiURL,
 		OrgID:      orgID,
 		APIKey:     key,
 		MaxBudget:  mcpMaxBudget,
 		HTTPClient: client,
-	})
+	}
 
-	// Register all 15 tools.
+	if mcpHTTPAddr != "" {
+		return runMCPHTTP(opts, client, mcpHTTPAddr)
+	}
+	return runMCPStdio(opts, client)
+}
+
+// runMCPStdio runs the MCP server on stdin/stdout.
+func runMCPStdio(opts mcp.ServerOptions, client *http.Client) error {
+	// Logging to stderr only -- stdout is MCP protocol.
+	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, nil)))
+
+	// Create stdio transport.
+	transport := mcp.NewStdioTransport(os.Stdin, os.Stdout)
+	opts.Transport = transport
+
+	// Create MCP server.
+	srv := mcp.NewServer(opts)
+
+	// Register all tools: CRUD, search, ops, intelligence.
 	mcp.RegisterCRUDTools(srv.Registry(), client, apiURL, orgID)
 	mcp.RegisterSearchTools(srv.Registry(), client, apiURL, orgID)
 	mcp.RegisterOpsTools(srv.Registry(), client, apiURL, orgID)
+	mcp.RegisterIntelligenceTools(srv.Registry(), client, apiURL, orgID)
+
+	slog.Info("FlexGateway MCP server starting",
+		"transport", "stdio",
+		"api-url", apiURL,
+		"org", orgID,
+		"budget", mcpMaxBudget,
+		"tools", srv.Registry().Count())
 
 	// Set up signal handling for clean shutdown.
 	ctx, cancel := context.WithCancel(context.Background())
@@ -86,10 +114,92 @@ func runMCPServe(_ *cobra.Command, _ []string) error {
 	signal.Notify(sigCh, syscall.SIGTERM, syscall.SIGINT)
 	go func() {
 		<-sigCh
-		log.Println("Received shutdown signal, stopping MCP server...")
+		slog.Info("Received shutdown signal, stopping MCP server...")
 		cancel()
 	}()
 
-	log.Printf("FlexGateway MCP server starting (api-url=%s, org=%s, budget=%d)", apiURL, orgID, mcpMaxBudget)
 	return srv.Serve(ctx)
+}
+
+// runMCPHTTP runs the MCP server with HTTP transport and graceful shutdown.
+func runMCPHTTP(opts mcp.ServerOptions, client *http.Client, addr string) error {
+	// Build the HTTP handler (creates a new Server per request internally).
+	mcpHandler := mcp.NewMCPHTTPHandler(opts)
+
+	// Build the full mux with MCP and health endpoints.
+	mux := http.NewServeMux()
+	mux.Handle("/mcp", mcpHandler)
+	mux.Handle("/mcp/stream", mcpHandler)
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprintln(w, `{"status":"ok"}`)
+	})
+
+	// Count registered tools for startup log.
+	countReg := mcp.NewRegistry()
+	mcp.RegisterCRUDTools(countReg, client, apiURL, orgID)
+	mcp.RegisterSearchTools(countReg, client, apiURL, orgID)
+	mcp.RegisterOpsTools(countReg, client, apiURL, orgID)
+	mcp.RegisterIntelligenceTools(countReg, client, apiURL, orgID)
+
+	slog.Info("MCP server listening",
+		"addr", addr,
+		"transport", "http",
+		"tools", countReg.Count())
+
+	// Set up listener.
+	ln, err := net.Listen("tcp", addr)
+	if err != nil {
+		return fmt.Errorf("listening on %s: %w", addr, err)
+	}
+
+	httpSrv := &http.Server{
+		Handler:           mux,
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      60 * time.Second,
+		IdleTimeout:       120 * time.Second,
+	}
+
+	// Graceful shutdown using errgroup (no bare goroutines per concurrency rules).
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	g, ctx := errgroup.WithContext(ctx)
+
+	// Signal handler goroutine.
+	g.Go(func() error {
+		sigCh := make(chan os.Signal, 1)
+		signal.Notify(sigCh, syscall.SIGTERM, syscall.SIGINT)
+		select {
+		case sig := <-sigCh:
+			slog.Info("Received shutdown signal", "signal", sig.String())
+			cancel()
+		case <-ctx.Done():
+		}
+		return nil
+	})
+
+	// HTTP server goroutine.
+	g.Go(func() error {
+		slog.Info("HTTP server accepting connections", "addr", ln.Addr().String())
+		if serveErr := httpSrv.Serve(ln); serveErr != nil && serveErr != http.ErrServerClosed {
+			return fmt.Errorf("http server: %w", serveErr)
+		}
+		return nil
+	})
+
+	// Shutdown watcher goroutine.
+	g.Go(func() error {
+		<-ctx.Done()
+		shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer shutdownCancel()
+		slog.Info("Shutting down HTTP MCP server...")
+		if shutdownErr := httpSrv.Shutdown(shutdownCtx); shutdownErr != nil {
+			return fmt.Errorf("shutdown: %w", shutdownErr)
+		}
+		return nil
+	})
+
+	return g.Wait()
 }
