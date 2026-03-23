@@ -4,13 +4,16 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/flexgateway/flexgateway/internal/audit"
+	"github.com/flexgateway/flexgateway/internal/block/featureflags"
 	"github.com/flexgateway/flexgateway/internal/domain"
+	"github.com/flexgateway/flexgateway/internal/governance"
 	"github.com/flexgateway/flexgateway/internal/marketplace"
 	"github.com/flexgateway/flexgateway/internal/plugin"
 	"github.com/flexgateway/flexgateway/internal/webhook"
@@ -399,4 +402,118 @@ func (n *nopPortalWebhookStore) GetPortalWebhook(_ context.Context, _ uuid.UUID,
 
 func (n *nopPortalWebhookStore) DeletePortalWebhook(_ context.Context, _ uuid.UUID, _ uuid.UUID) error {
 	return fmt.Errorf("no database connection")
+}
+
+// ---------------------------------------------------------------------------
+// nopScorecardStore — no-op governance.ScorecardStore (pool=nil mode)
+// ---------------------------------------------------------------------------
+
+type nopScorecardStore struct{}
+
+func (n *nopScorecardStore) ListBlocksForAPI(_ context.Context, _ string) ([]string, error) {
+	return nil, nil
+}
+func (n *nopScorecardStore) HasOpenAPISpec(_ context.Context, _ string) (bool, error) {
+	return false, nil
+}
+func (n *nopScorecardStore) HasExamples(_ context.Context, _ string) (bool, error) {
+	return false, nil
+}
+func (n *nopScorecardStore) HasDescription(_ context.Context, _ string) (bool, error) {
+	return false, nil
+}
+func (n *nopScorecardStore) TestCoverage(_ context.Context, _ string) (float64, bool, error) {
+	return 0, false, nil
+}
+func (n *nopScorecardStore) ListAPIIDsForTeam(_ context.Context, _ string) ([]string, error) {
+	return nil, nil
+}
+
+// ---------------------------------------------------------------------------
+// nopSpecReader — no-op governance.SpecReader (pool=nil mode)
+// ---------------------------------------------------------------------------
+
+type nopSpecReader struct{}
+
+func (n *nopSpecReader) ListAllSpecs(_ context.Context) ([]governance.APISpec, error) {
+	return nil, nil
+}
+
+// ---------------------------------------------------------------------------
+// inMemoryAgentCardStore — in-memory AgentCardStore (no Postgres required)
+// ---------------------------------------------------------------------------
+
+type inMemoryAgentCardStore struct {
+	cards sync.Map // map[string]*agentCard
+}
+
+func newInMemoryAgentCardStore() *inMemoryAgentCardStore {
+	return &inMemoryAgentCardStore{}
+}
+
+func (s *inMemoryAgentCardStore) GetAgentCard(_ context.Context, agentID string) (*agentCard, error) {
+	v, ok := s.cards.Load(agentID)
+	if !ok {
+		return nil, errAgentCardNotFound
+	}
+	return v.(*agentCard), nil
+}
+
+func (s *inMemoryAgentCardStore) UpsertAgentCard(_ context.Context, card *agentCard) error {
+	s.cards.Store(card.AgentID, card)
+	return nil
+}
+
+// ---------------------------------------------------------------------------
+// inMemoryFlagCRUDStore — in-memory FeatureFlagCRUDStore (no Postgres required)
+// ---------------------------------------------------------------------------
+
+type inMemoryFlagCRUDStore struct {
+	mu    sync.RWMutex
+	flags map[string]featureflags.FeatureFlag
+}
+
+func newInMemoryFlagCRUDStore() *inMemoryFlagCRUDStore {
+	return &inMemoryFlagCRUDStore{
+		flags: make(map[string]featureflags.FeatureFlag),
+	}
+}
+
+func (s *inMemoryFlagCRUDStore) ListFlags(_ context.Context, orgID string) ([]featureflags.FeatureFlag, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	result := make([]featureflags.FeatureFlag, 0, len(s.flags))
+	for _, f := range s.flags {
+		if f.OrgID == orgID || f.OrgID == "" {
+			result = append(result, f)
+		}
+	}
+	return result, nil
+}
+
+func (s *inMemoryFlagCRUDStore) CreateFlag(_ context.Context, flag featureflags.FeatureFlag) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.flags[flag.Key] = flag
+	return nil
+}
+
+func (s *inMemoryFlagCRUDStore) UpdateFlag(_ context.Context, flag featureflags.FeatureFlag) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, ok := s.flags[flag.Key]; !ok {
+		return errFlagNotFound
+	}
+	s.flags[flag.Key] = flag
+	return nil
+}
+
+func (s *inMemoryFlagCRUDStore) DeleteFlag(_ context.Context, key string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, ok := s.flags[key]; !ok {
+		return errFlagNotFound
+	}
+	delete(s.flags, key)
+	return nil
 }

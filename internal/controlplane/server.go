@@ -348,6 +348,16 @@ func (s *Server) Handler() http.Handler {
 			federationHdlr := newFederationHandler(federationMgr, federationSyncer)
 			federationHdlr.RegisterFederationRoutes(r)
 
+			// Governance scorecards, naming analysis, agent cards, feature flags.
+			{
+				scorecardSvc := governance.NewScorecardService(&nopScorecardStore{})
+				namingAnalyzer := governance.NewNamingAnalyzerService(&nopSpecReader{})
+				agentCardStore := newInMemoryAgentCardStore()
+				flagCRUDStore := newInMemoryFlagCRUDStore()
+				govHdlr := NewGovernanceHandler(scorecardSvc, namingAnalyzer, agentCardStore, flagCRUDStore)
+				govHdlr.RegisterGovernanceRoutes(r)
+			}
+
 			// Stub endpoints for features without full backend yet.
 			// Returns empty data so the portal doesn't spam 404 errors.
 			// Note: /notifications route is now real (above); stubs cover announcements,
