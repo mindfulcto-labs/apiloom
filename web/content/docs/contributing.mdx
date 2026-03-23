@@ -1,0 +1,95 @@
+---
+title: Contributing
+description: How to contribute to the open-source Apiloom gateway.
+---
+
+## What's Open Source
+
+The Apiloom Gateway (data plane), Control Plane, CLI (`fgctl`), and Block SDK are
+Apache 2.0 licensed. The commercial platform intelligence layer is proprietary.
+
+## Setup
+
+```bash
+git clone https://github.com/cto-venkat/apiloom.git
+cd apiloom
+cp .env.example .env
+make dev  # starts all services + seeds demo data
+```
+
+## Workflow
+
+1. **Fork** the repository
+2. **Branch**: `feature/<short-description>` or `fix/<short-description>`
+3. **Test**: write the failing test first (TDD is mandatory)
+4. **Build**: `go build ./...` must pass before opening a PR
+5. **Lint**: `make lint` — do not modify `.golangci.yml`, fix the code
+6. **PR**: conventional commits (`feat:`, `fix:`, `test:`, `docs:`, `refactor:`)
+
+## Mandatory Rules
+
+| Rule | Why |
+|------|-----|
+| TDD: failing test first | Prevents test-after gaps and untestable designs |
+| `CGO_ENABLED=0` | Data plane must be deployable without C toolchain |
+| No bare `go func()` | Use `errgroup.Group` — goroutine leaks kill the gateway |
+| No `math/rand` for security | Use `crypto/rand` — gateway handles auth tokens |
+| Parameterized SQL only | SQL injection is a complete compromise |
+| Functions under 50 lines | Extract helpers for readability |
+
+## Pull Request Checklist
+
+- [ ] Tests pass: `make test`
+- [ ] Lint passes: `make lint`
+- [ ] Build passes: `make build`
+- [ ] New blocks registered in `internal/block/registry.go`
+- [ ] New API endpoints documented in `api/openapi/v1.yaml`
+- [ ] Benchmark added for any hot-path function
+- [ ] No bare `go func()` — goroutines tracked by errgroup
+
+## Code Standards
+
+### Error Handling
+
+Always wrap errors with context:
+
+```go
+if err != nil {
+    return fmt.Errorf("creating consumer %s: %w", name, err)
+}
+```
+
+Never string-match on errors — use `errors.Is()` and `errors.As()`.
+
+### Concurrency
+
+Every goroutine must be tracked:
+
+```go
+// GOOD
+g, ctx := errgroup.WithContext(ctx)
+g.Go(func() error {
+    return s.listenNotify(ctx)
+})
+
+// BAD — bare go func, no tracking
+go s.listenNotify(ctx)
+```
+
+### SQL
+
+Parameterized queries only — zero exceptions:
+
+```go
+// GOOD
+pool.Exec(ctx, "SELECT * FROM routes WHERE id = $1", id)
+
+// BAD — SQL injection
+pool.Exec(ctx, fmt.Sprintf("SELECT * FROM routes WHERE id = '%s'", id))
+```
+
+## Community
+
+- GitHub Discussions: [github.com/cto-venkat/apiloom/discussions](https://github.com/cto-venkat/apiloom/discussions)
+- Discord: [discord.gg/apiloom](https://discord.gg/apiloom)
+- Security: security@apiloom.io (private disclosure only)

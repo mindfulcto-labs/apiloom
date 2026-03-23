@@ -110,6 +110,40 @@ export function HelpPanel({ open, onClose, onRestartTour }: HelpPanelProps) {
                 Restart Onboarding Tour
               </Button>
             )}
+            <div className="flex flex-col gap-1">
+              <a
+                href="/docs"
+                className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+              >
+                <ExternalLink className="size-3" />
+                Documentation
+              </a>
+              <a
+                href="/docs/faq"
+                className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+              >
+                <ExternalLink className="size-3" />
+                FAQ
+              </a>
+              <a
+                href="https://discord.gg/apiloom"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+              >
+                <ExternalLink className="size-3" />
+                Discord Community
+              </a>
+              <a
+                href="https://github.com/cto-venkat/apiloom/discussions"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+              >
+                <ExternalLink className="size-3" />
+                GitHub Discussions
+              </a>
+            </div>
             <p className="text-xs text-muted-foreground text-center">
               Press Esc to close
             </p>

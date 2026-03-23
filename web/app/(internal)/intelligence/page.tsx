@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useState, Suspense } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import {
   Activity,
@@ -51,7 +51,7 @@ type ViewMode = "live" | "graph"
 // Intelligence Page
 // ---------------------------------------------------------------------------
 
-export default function IntelligencePage() {
+function IntelligencePageInner() {
   const router = useRouter()
   const searchParams = useSearchParams()
 
@@ -354,6 +354,14 @@ export default function IntelligencePage() {
         </div>
       )}
     </div>
+  )
+}
+
+export default function IntelligencePage() {
+  return (
+    <Suspense>
+      <IntelligencePageInner />
+    </Suspense>
   )
 }
 

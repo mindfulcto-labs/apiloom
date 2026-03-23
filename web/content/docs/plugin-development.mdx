@@ -1,0 +1,153 @@
+---
+title: Plugin Development
+description: Build custom Blocks that plug into the Apiloom gateway pipeline.
+---
+
+## What is a Block?
+
+Every Apiloom capability beyond core routing is a **Block** — a Go struct implementing
+a 4-method interface that can intercept requests and responses.
+
+```go
+type Block interface {
+    OnRequest(ctx context.Context, req *proxy.Request) (*proxy.Request, error)
+    OnResponse(ctx context.Context, req *proxy.Request, resp *proxy.Response) (*proxy.Response, error)
+    Name() string
+    Version() string
+    ConfigSchema() json.RawMessage
+}
+```
+
+## Step-by-Step: Build a Block
+
+### 1. Create the directory
+
+```bash
+mkdir internal/block/my-plugin
+```
+
+### 2. Define configuration
+
+Create `internal/block/my-plugin/config.go`:
+
+```go
+package myplugin
+
+type Config struct {
+    Enabled bool   `json:"enabled"`
+    Header  string `json:"header"`
+    Value   string `json:"value"`
+}
+```
+
+### 3. Write failing tests first (TDD)
+
+```go
+func TestMyPlugin_OnRequest(t *testing.T) {
+    tests := []struct {
+        name       string
+        cfg        Config
+        wantHeader string
+    }{
+        {name: "adds header", cfg: Config{Enabled: true, Header: "X-Custom", Value: "hello"}, wantHeader: "hello"},
+        {name: "disabled skips", cfg: Config{Enabled: false, Header: "X-Custom", Value: "hello"}, wantHeader: ""},
+    }
+    for _, tt := range tests {
+        t.Run(tt.name, func(t *testing.T) {
+            t.Parallel()
+            // ...
+        })
+    }
+}
+```
+
+### 4. Implement the Block
+
+```go
+func (b *MyPlugin) OnRequest(ctx context.Context, req *proxy.Request) (*proxy.Request, error) {
+    if !b.cfg.Enabled {
+        return req, nil
+    }
+    req.Headers.Set(b.cfg.Header, b.cfg.Value)
+    return req, nil
+}
+
+func (b *MyPlugin) OnResponse(_ context.Context, req *proxy.Request, resp *proxy.Response) (*proxy.Response, error) {
+    return resp, nil
+}
+```
+
+### 5. Register
+
+Add to `internal/block/registry.go`:
+
+```go
+func init() {
+    registry.Register("my-plugin", myplugin.New)
+}
+```
+
+## Optional Capabilities
+
+Blocks can implement extra interfaces for metrics, health checks, and clean shutdown:
+
+```go
+type BlockWithMetrics interface {
+    Block
+    Metrics() []prometheus.Collector
+}
+
+type BlockWithHealthCheck interface {
+    Block
+    HealthCheck(ctx context.Context) error
+}
+
+type BlockWithShutdown interface {
+    Block
+    Shutdown(ctx context.Context) error
+}
+```
+
+The gateway discovers these at registration time via type assertions — no changes to the Block interface needed.
+
+## Security Rules for Blocks
+
+- `OnRequest` errors **reject the request** (return 401/403/429) — fail closed
+- `OnResponse` errors **log and pass through** — never break client responses
+- Never call `panic` — always return an error
+- Never use `math/rand` — use `crypto/rand` for anything security-related
+- Never store secrets in logs or metrics labels
+- Use parameterized SQL only — never `fmt.Sprintf` for queries
+
+## Testing with Real Postgres
+
+Integration tests use `testcontainers-go`:
+
+```go
+//go:build integration
+
+func TestMain(m *testing.M) {
+    pg := testutil.NewPostgres(context.Background())
+    defer pg.Close()
+    os.Exit(m.Run())
+}
+```
+
+Run integration tests: `make test-integration`
+
+## Benchmark Requirements
+
+Every block with hot-path logic needs a benchmark:
+
+```go
+func BenchmarkMyPlugin_OnRequest(b *testing.B) {
+    block := myplugin.New(Config{Enabled: true, Header: "X-Custom", Value: "hello"}, slog.Default())
+    req := &proxy.Request{} // minimal request
+    b.ResetTimer()
+    for i := 0; i < b.N; i++ {
+        block.OnRequest(context.Background(), req)
+    }
+}
+```
+
+Run: `go test -bench=BenchmarkMyPlugin -benchmem -count=5`

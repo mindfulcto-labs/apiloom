@@ -7,6 +7,9 @@
     "api-reference",
     "mcp-server",
     "configuration",
-    "deployment"
+    "deployment",
+    "plugin-development",
+    "contributing",
+    "faq"
   ]
 }

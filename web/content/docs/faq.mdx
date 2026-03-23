@@ -1,0 +1,138 @@
+---
+title: FAQ
+description: Answers to the most common questions about Apiloom.
+---
+
+## General
+
+### What is Apiloom?
+
+Apiloom is an API intelligence platform — an API gateway with an ontology engine underneath.
+It routes traffic, enforces policies, and builds a knowledge graph of your entire API ecosystem.
+After 6 months, it knows more about your infrastructure than your team does.
+
+### Is it open source?
+
+The gateway (data plane), control plane, CLI, and Block SDK are Apache 2.0.
+The platform intelligence layer (Graph RAG, NL interface, autonomous ops) is commercial.
+
+### How is this different from Kong or NGINX?
+
+Kong and NGINX route traffic. Apiloom understands traffic — it builds a live ontology from
+every request, detects schema drift, identifies shadow APIs, traces root causes, and can
+self-heal within defined risk boundaries.
+
+## Deployment
+
+### What does "one command" local dev mean?
+
+```bash
+make dev
+```
+
+That's it. Starts Postgres, Gateway, Control Plane, Portal, and OTel Collector. Seeds 4 personas. Everything wired.
+
+### Can I use my own Postgres?
+
+Yes. Set `FLEXGW_DATABASE_URL` to your DSN and skip the built-in Postgres in docker-compose:
+
+```bash
+docker compose up gateway controlplane portal otel-collector
+```
+
+### Do I need to run migrations manually?
+
+No. The control plane applies all pending migrations on startup. It is safe to restart.
+
+### What ports does Apiloom use?
+
+| Service | Port | Description |
+|---------|------|-------------|
+| Portal | 13000 | Next.js web portal |
+| Gateway | 18080 | API gateway (HTTP) |
+| Gateway | 18443 | API gateway (HTTPS) |
+| Control Plane | 18081 | REST API |
+| OTel Collector zPages | 55679 | Debug trace viewer |
+| Postgres | 15432 | Direct DB access (local only) |
+
+## Operations
+
+### How do I check if everything is healthy?
+
+```bash
+curl http://localhost:18081/healthz | jq .
+```
+
+Returns JSON with per-dependency status (postgres, age extension, plugins).
+
+### How do I change the log level without restarting?
+
+Send SIGHUP to the gateway or control plane process:
+
+```bash
+kill -HUP $(pgrep flexcontrolplane)
+kill -HUP $(pgrep flexgateway)
+```
+
+### How do I back up Postgres?
+
+```bash
+DATABASE_URL=postgres://... BACKUP_DIR=/my/backups ./deploy/backup.sh
+```
+
+In Kubernetes, enable the Helm backup CronJob: `backup.enabled=true`.
+
+### How do I view traces locally?
+
+Open http://localhost:55679 — the OTel Collector zPages debug UI shows received spans.
+
+## Blocks and Plugins
+
+### What is a Block?
+
+A Block is a Go struct implementing a 4-method interface that runs in the gateway request pipeline.
+Every Apiloom feature beyond routing is a Block — auth, rate limiting, AI proxy, DLP scanning, etc.
+
+### Can I write a Block in another language?
+
+Blocks in the data plane must be Go (CGO_ENABLED=0 requirement). For external services,
+use the gRPC plugin interface — that supports any language.
+
+### How do I add a new Block?
+
+See the [Plugin Development](/docs/plugin-development) guide. Takes about 30 minutes for a simple block.
+
+## Integrations
+
+### How do I send traces to Datadog or New Relic?
+
+Configure the OTel export block or update the OTel Collector config to forward to your backend:
+
+```yaml
+# In deploy/otel-collector-config.yaml exporters section:
+otlp/newrelic:
+  endpoint: "https://otlp.nr-data.net:443"
+  headers:
+    api-key: "${NEW_RELIC_LICENSE_KEY}"
+```
+
+Or use the Observability settings page at `/settings/observability` in the portal for a UI-driven setup.
+
+### How do I get Slack alerts for anomalies?
+
+Configure the Slack block on the relevant route:
+
+```yaml
+# In your route ExtraConfig
+"github.com/apiloom/block/slack-notify":
+  webhook_url: "https://hooks.slack.com/services/..."
+  thresholds:
+    error_rate_percent: 5.0
+    latency_p99_ms: 2000
+  cooldown_minutes: 5
+```
+
+### How do I detect breaking API changes on PRs?
+
+Set up the GitHub integration at `/settings/integrations`. Add the webhook URL to your GitHub repo.
+Apiloom uses `oasdiff` to compare specs and posts PR comments when breaking changes are detected.
