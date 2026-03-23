@@ -13,13 +13,19 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"golang.org/x/sync/errgroup"
+
 	"github.com/flexgateway/flexgateway/internal/audit"
 	"github.com/flexgateway/flexgateway/internal/authz"
 	"github.com/flexgateway/flexgateway/internal/billing"
 	"github.com/flexgateway/flexgateway/internal/compliance"
 	"github.com/flexgateway/flexgateway/internal/config"
+	"github.com/flexgateway/flexgateway/internal/domain"
 	"github.com/flexgateway/flexgateway/internal/gateway/a2a"
+	"github.com/flexgateway/flexgateway/internal/golden"
 	"github.com/flexgateway/flexgateway/internal/governance"
+	"github.com/flexgateway/flexgateway/internal/guardrail"
+	"github.com/flexgateway/flexgateway/internal/healing"
 	"github.com/flexgateway/flexgateway/internal/identity"
 	"github.com/flexgateway/flexgateway/internal/marketplace"
 	"github.com/flexgateway/flexgateway/internal/notification"
@@ -40,6 +46,15 @@ type Server struct {
 	billingHandler     *BillingHandler
 	mutationMiddleware func(http.Handler) http.Handler
 	authorizer         authz.Authorizer
+
+	// Autonomous ops subsystems (Phase 10)
+	healingStore    healing.Store
+	healingPipeline *healing.Pipeline
+	goldenStore     golden.Store
+	goldenApplier   *golden.Applier
+	guardrailStore  guardrail.Store
+	guardrailEngine *guardrail.Engine
+	compChecker     *compliance.Checker
 }
 
 // NewServer creates a control plane Server. The pool may be nil for testing
@@ -59,9 +74,52 @@ func NewServer(pool *pgxpool.Pool, version string, startTime time.Time) *Server 
 		immutableLogger := audit.NewImmutableLogger(pool)
 		diffComputer := audit.NewDiffComputer()
 		s.mutationMiddleware = audit.NewMutationInterceptor(immutableLogger, diffComputer)
+
+		// Phase 10: Autonomous ops subsystems.
+		s.healingStore = healing.NewPGStore(pool)
+		s.healingPipeline = healing.NewPipeline(s.healingStore, healing.NewDefaultExecutor(), nil)
+		s.goldenStore = golden.NewPGStore(pool)
+		s.goldenApplier = golden.NewApplier(s.goldenStore, &nopGoldenRouteCreator{})
+		s.guardrailStore = guardrail.NewPGStore(pool)
+		s.guardrailEngine = guardrail.NewEngine(s.guardrailStore)
+		s.compChecker = compliance.NewChecker(
+			s.guardrailEngine,
+			s.guardrailStore,
+			&nopRouteScanner{},
+			compliance.DefaultConfig(),
+		)
 	}
+	// Initialize nop stores for test mode (no pool).
+	if s.healingStore == nil {
+		s.healingStore = &nopHealingStore{}
+	}
+	if s.goldenStore == nil {
+		s.goldenStore = &nopGoldenStore{}
+		s.goldenApplier = golden.NewApplier(s.goldenStore, &nopGoldenRouteCreator{})
+	}
+	if s.guardrailStore == nil {
+		s.guardrailStore = &nopGuardrailStore{}
+	}
+	if s.healingPipeline == nil {
+		s.healingPipeline = healing.NewPipeline(s.healingStore, healing.NewDefaultExecutor(), nil)
+	}
+
 	s.billingHandler = s.newBillingHandler()
 	return s
+}
+
+// StartBackgroundWorkers launches background goroutines for healing pipeline polling
+// and continuous compliance checking. Returns when ctx is cancelled.
+func (s *Server) StartBackgroundWorkers(ctx context.Context) error {
+	if s.healingPipeline == nil || s.compChecker == nil {
+		// No pool — skip background workers (test mode).
+		<-ctx.Done()
+		return ctx.Err()
+	}
+	g, ctx := errgroup.WithContext(ctx)
+	g.Go(func() error { return s.healingPipeline.Run(ctx) })
+	g.Go(func() error { return s.compChecker.Run(ctx, uuid.Nil) })
+	return g.Wait()
 }
 
 // Handler returns an http.Handler with the chi router mounting all
@@ -214,6 +272,12 @@ func (s *Server) Handler() http.Handler {
 
 			// Remediation action catalog (read-only registry; Phase 10 adds execution).
 			RegisterRemediationRoutes(r, remediation.NewRegistry())
+
+			// Phase 10: Autonomous ops — healing pipeline, golden paths, guardrails, compliance.
+			RegisterHealingRoutes(r, s.healingStore, s.healingPipeline)
+			RegisterGoldenRoutes(r, s.goldenStore, s.goldenApplier)
+			RegisterGuardrailRoutes(r, s.guardrailStore)
+			RegisterComplianceRoutes(r, s.guardrailStore)
 
 			// Real Postgres-backed notification endpoints (replaces stub /notifications route).
 			var notifStore *notification.Store
@@ -476,4 +540,63 @@ func (s *Server) newPartnerHandler() *PartnerHandler {
 // Production wiring will supply a real service backed by marketplace stores and Stripe.
 func (s *Server) newRevenueHandler() *RevenueHandler {
 	return NewRevenueHandler(&nopRevenueService{})
+}
+
+// nopRouteScanner is a no-op RouteScanner used when pool is nil.
+type nopRouteScanner struct{}
+
+func (n *nopRouteScanner) ScanRoutes(_ context.Context, _ uuid.UUID) ([]guardrail.RouteConfig, error) {
+	return nil, nil
+}
+
+// nopHealingStore is a no-op healing.Store used when pool is nil.
+type nopHealingStore struct{}
+
+func (n *nopHealingStore) Save(_ context.Context, _ *healing.Event) error   { return nil }
+func (n *nopHealingStore) Get(_ context.Context, _ uuid.UUID) (*healing.Event, error) {
+	return nil, domain.ErrNotFound
+}
+func (n *nopHealingStore) UpdateState(_ context.Context, _ uuid.UUID, _ healing.PipelineState) error {
+	return nil
+}
+func (n *nopHealingStore) SetApproved(_ context.Context, _ uuid.UUID, _ uuid.UUID) error { return nil }
+func (n *nopHealingStore) SetCompleted(_ context.Context, _ uuid.UUID) error             { return nil }
+func (n *nopHealingStore) SetFailed(_ context.Context, _ uuid.UUID, _ string) error      { return nil }
+func (n *nopHealingStore) SetLearned(_ context.Context, _ uuid.UUID) error               { return nil }
+func (n *nopHealingStore) ListPending(_ context.Context, _ uuid.UUID) ([]healing.Event, error) {
+	return nil, nil
+}
+
+// nopGoldenStore is a no-op golden.Store used when pool is nil.
+type nopGoldenStore struct{}
+
+func (n *nopGoldenStore) Get(_ context.Context, _ uuid.UUID, _ string) (*golden.Template, error) {
+	return nil, domain.ErrNotFound
+}
+func (n *nopGoldenStore) List(_ context.Context, _ uuid.UUID) ([]golden.Template, error) {
+	return nil, nil
+}
+func (n *nopGoldenStore) Create(_ context.Context, _ *golden.Template) error { return nil }
+func (n *nopGoldenStore) Delete(_ context.Context, _ uuid.UUID, _ uuid.UUID) error {
+	return domain.ErrNotFound
+}
+
+// nopGuardrailStore is a no-op guardrail.Store used when pool is nil.
+type nopGuardrailStore struct{}
+
+func (n *nopGuardrailStore) ListEnabled(_ context.Context, _ uuid.UUID) ([]guardrail.Guardrail, error) {
+	return nil, nil
+}
+func (n *nopGuardrailStore) SaveViolation(_ context.Context, _ *guardrail.ViolationRecord) error {
+	return nil
+}
+func (n *nopGuardrailStore) ResolveViolation(_ context.Context, _ uuid.UUID, _ uuid.UUID) error {
+	return nil
+}
+func (n *nopGuardrailStore) ListViolations(_ context.Context, _ uuid.UUID, _ bool) ([]guardrail.ViolationRecord, error) {
+	return nil, nil
+}
+func (n *nopGuardrailStore) Create(_ context.Context, _ *guardrail.Guardrail) error { return nil }
+func (n *nopGuardrailStore) Delete(_ context.Context, _ uuid.UUID, _ uuid.UUID) error {
+	return domain.ErrNotFound
 }
