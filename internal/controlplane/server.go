@@ -342,6 +342,12 @@ func (s *Server) Handler() http.Handler {
 			r.Put("/platform/otel-config", s.handlePutOtelConfig)
 			r.Get("/platform/self-monitoring", s.handleGetSelfMonitoring)
 
+			// Federation cluster management and config sync.
+			federationMgr := newInMemoryFederationManager()
+			federationSyncer := &nopFederationSyncer{}
+			federationHdlr := newFederationHandler(federationMgr, federationSyncer)
+			federationHdlr.RegisterFederationRoutes(r)
+
 			// Stub endpoints for features without full backend yet.
 			// Returns empty data so the portal doesn't spam 404 errors.
 			// Note: /notifications route is now real (above); stubs cover announcements,
