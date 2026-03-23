@@ -24,6 +24,9 @@ import {
   Bell,
   PanelTop,
   Server,
+  ClipboardList,
+  Tag,
+  Flag,
 } from "lucide-react"
 import type { Role } from "@/lib/auth/types"
 
@@ -189,9 +192,27 @@ export const SIDEBAR_NAV: NavItem[] = [
     roles: ["owner", "admin"],
   },
   {
+    label: "Governance Scorecards",
+    href: "/governance/scorecards",
+    icon: ClipboardList,
+    roles: ["owner", "admin"],
+  },
+  {
+    label: "Naming Inconsistencies",
+    href: "/governance/naming",
+    icon: Tag,
+    roles: ["owner", "admin"],
+  },
+  {
     label: "Settings",
     href: "/settings",
     icon: Settings,
+    roles: ["owner", "admin"],
+  },
+  {
+    label: "Feature Flags",
+    href: "/settings/feature-flags",
+    icon: Flag,
     roles: ["owner", "admin"],
   },
 ]
@@ -244,6 +265,13 @@ export const SIDEBAR_SECTIONS: NavSection[] = [
     ],
   },
   {
+    label: "Governance",
+    items: [
+      SIDEBAR_NAV.find((i) => i.label === "Governance Scorecards")!,
+      SIDEBAR_NAV.find((i) => i.label === "Naming Inconsistencies")!,
+    ],
+  },
+  {
     label: "Agents",
     items: [
       SIDEBAR_NAV.find((i) => i.label === "Approval Queue")!,
@@ -253,7 +281,10 @@ export const SIDEBAR_SECTIONS: NavSection[] = [
   },
   {
     label: "System",
-    items: [SIDEBAR_NAV.find((i) => i.label === "Settings")!],
+    items: [
+      SIDEBAR_NAV.find((i) => i.label === "Settings")!,
+      SIDEBAR_NAV.find((i) => i.label === "Feature Flags")!,
+    ],
   },
 ]
 
