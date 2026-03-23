@@ -156,18 +156,18 @@ func TestComplianceEngine_GetReadiness_ReturnsCachedScores(t *testing.T) {
 
 func TestComplianceEngine_AllFrameworks_Registered(t *testing.T) {
 	t.Parallel()
-	q := &fakeQuerier{routesTotal: 5, tlsVersion: "TLS1.2"}
-	p := &fakeEvidencePersister{}
-
-	engine := compliance.NewComplianceEngine(q, p)
 	all := compliance.AllFrameworks()
 	assert.Len(t, all, 5)
 
-	// Every framework should evaluate without panic
+	// Every framework should evaluate without panic.
+	// Each subtest gets its own querier+persister to avoid data races.
 	for _, fw := range all {
 		fw := fw
 		t.Run(string(fw), func(t *testing.T) {
 			t.Parallel()
+			q := &fakeQuerier{routesTotal: 5, tlsVersion: "TLS1.2"}
+			p := &fakeEvidencePersister{}
+			engine := compliance.NewComplianceEngine(q, p)
 			report, err := engine.Evaluate(context.Background(), fw)
 			require.NoError(t, err)
 			assert.GreaterOrEqual(t, len(report.Controls), 8,
