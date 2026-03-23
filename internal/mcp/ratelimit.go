@@ -22,9 +22,9 @@ type RateLimitStore interface {
 	RecordRequest(ctx context.Context, agentID uuid.UUID, toolName, orgID string) error
 }
 
-// MCPRateLimiter enforces per-agent-per-tool sliding window rate limits.
+// RateLimiter enforces per-agent-per-tool sliding window rate limits.
 // Fail-closed: if the store is unreachable, requests are denied.
-type MCPRateLimiter struct {
+type RateLimiter struct {
 	store             RateLimitStore
 	requestsPerMinute int
 	windowSeconds     int
@@ -32,14 +32,14 @@ type MCPRateLimiter struct {
 
 // NewMCPRateLimiter creates a rate limiter with the given store and config.
 // requestsPerMinute is the max requests allowed per (agentID, toolName) in windowSeconds.
-func NewMCPRateLimiter(store RateLimitStore, requestsPerMinute, windowSeconds int) *MCPRateLimiter {
+func NewMCPRateLimiter(store RateLimitStore, requestsPerMinute, windowSeconds int) *RateLimiter {
 	if requestsPerMinute <= 0 {
 		requestsPerMinute = 60 // default
 	}
 	if windowSeconds <= 0 {
 		windowSeconds = 60 // default 1 minute
 	}
-	return &MCPRateLimiter{
+	return &RateLimiter{
 		store:             store,
 		requestsPerMinute: requestsPerMinute,
 		windowSeconds:     windowSeconds,
@@ -49,7 +49,7 @@ func NewMCPRateLimiter(store RateLimitStore, requestsPerMinute, windowSeconds in
 // Check verifies the agent+tool is within its rate limit.
 // Returns nil if allowed, ErrRateLimitExceeded if over limit.
 // Fails closed: store errors return ErrRateLimitExceeded (per security rules).
-func (r *MCPRateLimiter) Check(ctx context.Context, agentID uuid.UUID, toolName string) error {
+func (r *RateLimiter) Check(ctx context.Context, agentID uuid.UUID, toolName string) error {
 	checkCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 

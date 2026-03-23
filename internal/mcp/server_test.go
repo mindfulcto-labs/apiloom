@@ -7,8 +7,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/flexgateway/flexgateway/internal/audit"
+	"github.com/flexgateway/flexgateway/internal/domain"
 )
 
 // helper: send JSON-RPC messages via buffer, run server, collect responses.
@@ -211,4 +215,373 @@ func TestRegistry_CallUnknownTool(t *testing.T) {
 	_, err := reg.Call(context.Background(), "nonexistent", nil)
 	require.Error(t, err)
 	assert.ErrorIs(t, err, ErrToolNotFound)
+}
+
+// --- AGT-05/06/07/08/09: Full pipeline tests ---
+
+// mockDLPScanner implements DLPScanner for testing.
+type mockDLPScanner struct {
+	scanFindings []Finding
+	scanErr      error
+	maskResult   string
+	maskErr      error
+}
+
+func (m *mockDLPScanner) Scan(_ context.Context, _ string) ([]Finding, error) {
+	return m.scanFindings, m.scanErr
+}
+
+func (m *mockDLPScanner) Mask(_ context.Context, text string, _ []Finding) (string, error) {
+	if m.maskErr != nil {
+		return "", m.maskErr
+	}
+	if m.maskResult != "" {
+		return m.maskResult, nil
+	}
+	return text, nil
+}
+
+// mockRateLimiter implements MCPRateLimiter for testing.
+type mockRateLimiter struct {
+	checkErr error
+}
+
+func (m *mockRateLimiter) Check(_ context.Context, _ uuid.UUID, _ string) error {
+	return m.checkErr
+}
+
+// mockAuditDecisionLogger captures RecordToolCall calls for assertions.
+type mockAuditDecisionLogger struct {
+	calls []audit.DecisionChain
+}
+
+func (m *mockAuditDecisionLogger) RecordToolCall(_ context.Context, _, _ uuid.UUID, chain audit.DecisionChain) error {
+	m.calls = append(m.calls, chain)
+	return nil
+}
+
+// makeAuthedServer creates a server that has already been initialized (authenticated).
+func makeAuthedServerWithPipeline(sopts ServerOptions) *Server {
+	srv := NewServer(sopts)
+	srv.Registry().Register(&Tool{
+		Name:        "echo",
+		Description: "Echo test",
+		InputSchema: json.RawMessage(`{}`),
+		Handler: func(_ context.Context, args json.RawMessage) (json.RawMessage, error) {
+			return args, nil
+		},
+	})
+	srv.authed = true
+	return srv
+}
+
+func TestMCP_DLPGate_PII_Rejected(t *testing.T) {
+	t.Parallel()
+
+	dlp := &mockDLPScanner{
+		scanFindings: []Finding{{EntityType: "EMAIL_ADDRESS", Score: 0.9}},
+	}
+
+	msg := &Message{
+		JSONRPC: "2.0",
+		ID:      json.RawMessage(`1`),
+		Method:  "tools/call",
+		Params:  json.RawMessage(`{"name":"echo","arguments":{"msg":"test"}}`),
+	}
+
+	srv := makeAuthedServerWithPipeline(ServerOptions{
+		APIBaseURL: "http://localhost",
+		DLPScanner: dlp,
+	})
+
+	resp := srv.HandleMessage(context.Background(), msg)
+	require.NotNil(t, resp)
+	var result map[string]any
+	require.NoError(t, json.Unmarshal(resp.Result, &result))
+	assert.Equal(t, true, result["isError"])
+	content := result["content"].([]any)
+	assert.Contains(t, content[0].(map[string]any)["text"], "DLP")
+}
+
+func TestMCP_DLPGate_Clean_Passes(t *testing.T) {
+	t.Parallel()
+
+	dlp := &mockDLPScanner{
+		scanFindings: []Finding{}, // no PII
+	}
+
+	msg := &Message{
+		JSONRPC: "2.0",
+		ID:      json.RawMessage(`1`),
+		Method:  "tools/call",
+		Params:  json.RawMessage(`{"name":"echo","arguments":{"msg":"clean"}}`),
+	}
+
+	srv := makeAuthedServerWithPipeline(ServerOptions{
+		APIBaseURL: "http://localhost",
+		DLPScanner: dlp,
+	})
+
+	resp := srv.HandleMessage(context.Background(), msg)
+	require.NotNil(t, resp)
+	var result map[string]any
+	require.NoError(t, json.Unmarshal(resp.Result, &result))
+	assert.Nil(t, result["isError"])
+}
+
+func TestMCP_RateLimitGate_Exceeded_Rejected(t *testing.T) {
+	t.Parallel()
+
+	rl := &mockRateLimiter{checkErr: ErrRateLimitExceeded}
+
+	msg := &Message{
+		JSONRPC: "2.0",
+		ID:      json.RawMessage(`1`),
+		Method:  "tools/call",
+		Params:  json.RawMessage(`{"name":"echo","arguments":{}}`),
+	}
+
+	srv := makeAuthedServerWithPipeline(ServerOptions{
+		APIBaseURL:  "http://localhost",
+		RateLimiter: rl,
+	})
+	// Rate limiting requires an agent session to identify the agent.
+	srv.agentSession = &AgentSession{
+		SessionID: "test-session",
+		Agent:     testAgent(),
+	}
+
+	resp := srv.HandleMessage(context.Background(), msg)
+	require.NotNil(t, resp)
+	var result map[string]any
+	require.NoError(t, json.Unmarshal(resp.Result, &result))
+	assert.Equal(t, true, result["isError"])
+	content := result["content"].([]any)
+	assert.Contains(t, content[0].(map[string]any)["text"], "rate limit")
+}
+
+func TestMCP_RateLimitGate_OK_Passes(t *testing.T) {
+	t.Parallel()
+
+	rl := &mockRateLimiter{checkErr: nil}
+
+	msg := &Message{
+		JSONRPC: "2.0",
+		ID:      json.RawMessage(`1`),
+		Method:  "tools/call",
+		Params:  json.RawMessage(`{"name":"echo","arguments":{}}`),
+	}
+
+	srv := makeAuthedServerWithPipeline(ServerOptions{
+		APIBaseURL:  "http://localhost",
+		RateLimiter: rl,
+	})
+
+	resp := srv.HandleMessage(context.Background(), msg)
+	require.NotNil(t, resp)
+	var result map[string]any
+	require.NoError(t, json.Unmarshal(resp.Result, &result))
+	_, hasError := result["isError"]
+	assert.False(t, hasError, "should not have isError when rate limit passes")
+}
+
+func TestMCP_NilDLPScanner_Skips_Gate(t *testing.T) {
+	t.Parallel()
+
+	// No DLP scanner — gate should be skipped (backward compatible).
+	msg := &Message{
+		JSONRPC: "2.0",
+		ID:      json.RawMessage(`1`),
+		Method:  "tools/call",
+		Params:  json.RawMessage(`{"name":"echo","arguments":{}}`),
+	}
+
+	srv := makeAuthedServerWithPipeline(ServerOptions{
+		APIBaseURL: "http://localhost",
+		DLPScanner: nil, // nil = disabled
+	})
+
+	resp := srv.HandleMessage(context.Background(), msg)
+	require.NotNil(t, resp)
+	// Should succeed since DLP is disabled.
+	assert.Nil(t, resp.Error)
+}
+
+func TestMCP_NilRateLimiter_Skips_Gate(t *testing.T) {
+	t.Parallel()
+
+	// No rate limiter — gate should be skipped (backward compatible).
+	msg := &Message{
+		JSONRPC: "2.0",
+		ID:      json.RawMessage(`1`),
+		Method:  "tools/call",
+		Params:  json.RawMessage(`{"name":"echo","arguments":{}}`),
+	}
+
+	srv := makeAuthedServerWithPipeline(ServerOptions{
+		APIBaseURL:  "http://localhost",
+		RateLimiter: nil, // nil = disabled
+	})
+
+	resp := srv.HandleMessage(context.Background(), msg)
+	require.NotNil(t, resp)
+	assert.Nil(t, resp.Error)
+}
+
+func TestMCP_AuditLogger_Called_On_Allow(t *testing.T) {
+	t.Parallel()
+
+	auditLog := &mockAuditDecisionLogger{}
+
+	msg := &Message{
+		JSONRPC: "2.0",
+		ID:      json.RawMessage(`1`),
+		Method:  "tools/call",
+		Params:  json.RawMessage(`{"name":"echo","arguments":{}}`),
+	}
+
+	srv := makeAuthedServerWithPipeline(ServerOptions{
+		APIBaseURL:  "http://localhost",
+		AuditLogger: auditLog,
+	})
+	// Need an agentSession for audit to fire.
+	srv.agentSession = &AgentSession{
+		SessionID: "test-session",
+		Agent:     testAgent(),
+	}
+
+	srv.HandleMessage(context.Background(), msg)
+	assert.Len(t, auditLog.calls, 1, "audit should be called for allowed call")
+	assert.Equal(t, "allowed", auditLog.calls[0].Outcome)
+}
+
+func TestMCP_AuditLogger_Called_On_Deny(t *testing.T) {
+	t.Parallel()
+
+	auditLog := &mockAuditDecisionLogger{}
+	rl := &mockRateLimiter{checkErr: ErrRateLimitExceeded}
+
+	msg := &Message{
+		JSONRPC: "2.0",
+		ID:      json.RawMessage(`1`),
+		Method:  "tools/call",
+		Params:  json.RawMessage(`{"name":"echo","arguments":{}}`),
+	}
+
+	srv := makeAuthedServerWithPipeline(ServerOptions{
+		APIBaseURL:  "http://localhost",
+		RateLimiter: rl,
+		AuditLogger: auditLog,
+	})
+	srv.agentSession = &AgentSession{
+		SessionID: "test-session",
+		Agent:     testAgent(),
+	}
+
+	srv.HandleMessage(context.Background(), msg)
+	assert.Len(t, auditLog.calls, 1, "audit should be called for denied call")
+	assert.Equal(t, "denied", auditLog.calls[0].Outcome)
+	assert.False(t, auditLog.calls[0].RateLimitCheck.Passed)
+}
+
+func TestMCP_DecisionChain_DLP_Denied(t *testing.T) {
+	t.Parallel()
+
+	auditLog := &mockAuditDecisionLogger{}
+	dlp := &mockDLPScanner{
+		scanFindings: []Finding{{EntityType: "US_SSN", Score: 0.95}},
+	}
+
+	msg := &Message{
+		JSONRPC: "2.0",
+		ID:      json.RawMessage(`1`),
+		Method:  "tools/call",
+		Params:  json.RawMessage(`{"name":"echo","arguments":{}}`),
+	}
+
+	srv := makeAuthedServerWithPipeline(ServerOptions{
+		APIBaseURL:  "http://localhost",
+		DLPScanner:  dlp,
+		AuditLogger: auditLog,
+	})
+	srv.agentSession = &AgentSession{
+		SessionID: "test-session",
+		Agent:     testAgent(),
+	}
+
+	srv.HandleMessage(context.Background(), msg)
+	require.Len(t, auditLog.calls, 1)
+	assert.False(t, auditLog.calls[0].DLPCheck.Passed, "DLPCheck should be failed")
+}
+
+func TestMCP_LatencyMs_Recorded(t *testing.T) {
+	t.Parallel()
+
+	auditLog := &mockAuditDecisionLogger{}
+
+	msg := &Message{
+		JSONRPC: "2.0",
+		ID:      json.RawMessage(`1`),
+		Method:  "tools/call",
+		Params:  json.RawMessage(`{"name":"echo","arguments":{}}`),
+	}
+
+	srv := makeAuthedServerWithPipeline(ServerOptions{
+		APIBaseURL:  "http://localhost",
+		AuditLogger: auditLog,
+	})
+	srv.agentSession = &AgentSession{
+		SessionID: "test-session",
+		Agent:     testAgent(),
+	}
+
+	srv.HandleMessage(context.Background(), msg)
+	require.Len(t, auditLog.calls, 1)
+	assert.GreaterOrEqual(t, auditLog.calls[0].LatencyMs, int64(0))
+}
+
+func TestMCP_DepthCheck_Exceeded(t *testing.T) {
+	t.Parallel()
+
+	msg := &Message{
+		JSONRPC: "2.0",
+		ID:      json.RawMessage(`1`),
+		Method:  "tools/call",
+		// _requestDepth >= MaxCallDepth (10) should trigger rejection.
+		Params: json.RawMessage(`{"name":"echo","arguments":{},"_requestDepth":10}`),
+	}
+
+	agent := testAgent()
+	agent.MaxCallDepth = 10
+
+	srv := makeAuthedServerWithPipeline(ServerOptions{
+		APIBaseURL:        "http://localhost",
+		RecursionDetector: NewRecursionDetector(10),
+	})
+	srv.agentSession = &AgentSession{
+		SessionID: "test-session",
+		Agent:     agent, // *domain.Agent
+	}
+
+	resp := srv.HandleMessage(context.Background(), msg)
+	require.NotNil(t, resp)
+	var result map[string]any
+	require.NoError(t, json.Unmarshal(resp.Result, &result))
+	assert.Equal(t, true, result["isError"])
+	content := result["content"].([]any)
+	assert.Contains(t, content[0].(map[string]any)["text"], "depth")
+}
+
+// testAgent returns a domain.Agent for testing.
+func testAgent() *domain.Agent {
+	return &domain.Agent{
+		ID:            uuid.New(),
+		OrgID:         uuid.New(),
+		Name:          "test-agent",
+		Capabilities:  []string{},
+		TrustLevel:    domain.TrustBasic,
+		Status:        domain.AgentActive,
+		AutonomyLevel: domain.AutonomyLow,
+		MaxCallDepth:  10,
+	}
 }
