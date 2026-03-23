@@ -162,6 +162,31 @@ func (s *Server) Handler() http.Handler {
 			r.Post("/webhooks/github", ghHandler.HandleWebhook)
 		})
 
+		// Portal routes: external consumer endpoints — no org context header (consumers auth via JWT).
+		// Portal consumer identity is injected by PortalJWTMiddleware (stub: allows all for dev).
+		r.Group(func(r chi.Router) {
+			r.Use(PortalConsumerMiddleware)
+			r.Route("/portal", func(r chi.Router) {
+				// Consumer dashboard: usage, keys, key rotation.
+				dashHandler := NewPortalDashboardHandler(
+					&nopPortalTraceStore{},
+					&nopPortalKeyStore{},
+				)
+				dashHandler.Routes(r)
+
+				// Team management with OpenFGA RBAC.
+				teamsHandler := NewPortalTeamsHandler(
+					&nopPortalTeamStore{},
+					s.authorizer,
+				)
+				teamsHandler.Routes(r)
+
+				// Webhook management + test-fire.
+				webhooksHandler := NewPortalWebhooksHandler(&nopPortalWebhookStore{})
+				webhooksHandler.Routes(r)
+			})
+		})
+
 		// SCIM 2.0 provisioning: uses OrgContext + SCIM bearer token auth (not standard API auth).
 		r.Group(func(r chi.Router) {
 			r.Use(OrgContextMiddleware)
@@ -374,6 +399,19 @@ func (s *Server) handleHealthz(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	}
 	json.NewEncoder(w).Encode(resp) //nolint:errcheck
+}
+
+// PortalConsumerMiddleware injects a stub PortalConsumer into the request context.
+// In production this would validate the consumer JWT from the Authorization header.
+// For now it allows all requests (solo dev mode) with a nil consumer ID — handlers
+// that need a real consumer ID will return 401 if the context consumer is zero-value.
+// Replace this with JWT validation when the portal auth flow is fully wired.
+func PortalConsumerMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// In dev/test mode, forward without consumer identity — handlers check ok flag.
+		// Production: parse Bearer token, validate JWT, extract consumer claims.
+		next.ServeHTTP(w, r)
+	})
 }
 
 // OrgContextMiddleware extracts the organization ID from the X-Organization-ID header

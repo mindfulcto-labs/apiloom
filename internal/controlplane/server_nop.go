@@ -318,3 +318,66 @@ func (n *nopRevenueService) CreatePayout(_ context.Context, _ uuid.UUID, _ int64
 func (n *nopRevenueService) ListPayouts(_ context.Context, _ uuid.UUID, _, _ int) ([]marketplace.Payout, error) {
 	return nil, nil
 }
+
+// nopPortalTraceStore is a no-op PortalTraceStore for testing.
+type nopPortalTraceStore struct{}
+
+func (n *nopPortalTraceStore) GetConsumerUsageSummary(_ context.Context, _ uuid.UUID, _ time.Time) (*PortalUsageSummary, error) {
+	return &PortalUsageSummary{
+		Period:    "7d",
+		TopRoutes: []PortalTopRoute{},
+	}, nil
+}
+
+// nopPortalKeyStore is a no-op PortalKeyStore for testing.
+type nopPortalKeyStore struct{}
+
+func (n *nopPortalKeyStore) ListConsumerKeys(_ context.Context, _ uuid.UUID) ([]PortalAPIKey, error) {
+	return []PortalAPIKey{}, nil
+}
+
+func (n *nopPortalKeyStore) RotateConsumerKey(_ context.Context, _ uuid.UUID, _ uuid.UUID) (*PortalAPIKey, error) {
+	return nil, fmt.Errorf("no database connection")
+}
+
+// nopPortalTeamStore is a no-op PortalTeamStore for testing.
+type nopPortalTeamStore struct{}
+
+func (n *nopPortalTeamStore) CreateTeam(_ context.Context, _ uuid.UUID, _ string) (*PortalTeam, error) {
+	return nil, fmt.Errorf("no database connection")
+}
+
+func (n *nopPortalTeamStore) ListTeamsForConsumer(_ context.Context, _ uuid.UUID) ([]PortalTeam, error) {
+	return []PortalTeam{}, nil
+}
+
+func (n *nopPortalTeamStore) GetTeam(_ context.Context, _ uuid.UUID) (*PortalTeam, error) {
+	return nil, fmt.Errorf("no database connection")
+}
+
+func (n *nopPortalTeamStore) InviteMember(_ context.Context, _ uuid.UUID, _, _ string) (*PortalTeamMember, error) {
+	return nil, fmt.Errorf("no database connection")
+}
+
+func (n *nopPortalTeamStore) ListMembers(_ context.Context, _ uuid.UUID) ([]PortalTeamMember, error) {
+	return []PortalTeamMember{}, nil
+}
+
+// nopPortalWebhookStore is a no-op PortalWebhookStore for testing.
+type nopPortalWebhookStore struct{}
+
+func (n *nopPortalWebhookStore) CreatePortalWebhook(_ context.Context, _ uuid.UUID, _ string, _ []string, _ string) (*PortalWebhookEndpoint, error) {
+	return nil, fmt.Errorf("no database connection")
+}
+
+func (n *nopPortalWebhookStore) ListPortalWebhooks(_ context.Context, _ uuid.UUID) ([]PortalWebhookEndpoint, error) {
+	return []PortalWebhookEndpoint{}, nil
+}
+
+func (n *nopPortalWebhookStore) GetPortalWebhook(_ context.Context, _ uuid.UUID, _ uuid.UUID) (*PortalWebhookEndpoint, error) {
+	return nil, fmt.Errorf("no database connection")
+}
+
+func (n *nopPortalWebhookStore) DeletePortalWebhook(_ context.Context, _ uuid.UUID, _ uuid.UUID) error {
+	return fmt.Errorf("no database connection")
+}
