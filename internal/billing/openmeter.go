@@ -153,3 +153,96 @@ type NoopMeterSink struct{}
 func (n *NoopMeterSink) IngestEvents(_ context.Context, _ []*domain.UsageEvent) error {
 	return nil
 }
+
+// --- MeteringEvent-based OpenMeter client ---
+
+// NewOpenMeterClientV2 creates an OpenMeterClient for MeteringEvent ingestion.
+// If baseURL is empty, a no-op client is returned (logs events to stdout at debug level)
+// to allow running without OpenMeter in dev.
+func NewOpenMeterClientV2(baseURL, apiKey string) *OpenMeterClient {
+	return &OpenMeterClient{
+		baseURL: baseURL,
+		apiKey:  apiKey,
+		httpClient: &http.Client{
+			Timeout: 30 * time.Second,
+		},
+	}
+}
+
+// toMeteringCloudEvent converts a MeteringEvent to a CloudEvents 1.0 event.
+func toMeteringCloudEvent(event MeteringEvent) CloudEvent {
+	t := event.CreatedAt
+	if t.IsZero() {
+		t = time.Now().UTC()
+	}
+	return CloudEvent{
+		SpecVersion: "1.0",
+		ID:          event.ID.String(),
+		Source:      "flexgateway/metering",
+		Type:        "api.metering.request",
+		Subject:     event.ConsumerID.String(),
+		Time:        t,
+		Data: map[string]interface{}{
+			"consumer_id": event.ConsumerID.String(),
+			"org_id":      event.OrgID.String(),
+			"route_id":    event.RouteID.String(),
+			"method":      event.Method,
+			"status_code": event.StatusCode,
+			"tokens_in":   event.TokensIn,
+			"tokens_out":  event.TokensOut,
+			"cost_usd":    event.CostUSD,
+			"model_name":  event.ModelName,
+		},
+	}
+}
+
+// Ingest sends a batch of MeteringEvents to OpenMeter as CloudEvents.
+// If the client was created with an empty baseURL, events are logged to stdout (noop mode).
+// Retry logic is handled externally by OutboxWorker; this method makes a single attempt.
+func (c *OpenMeterClient) Ingest(ctx context.Context, events []MeteringEvent) error {
+	if len(events) == 0 {
+		return nil
+	}
+
+	// Noop mode: no OpenMeter URL configured. Log at debug level and return.
+	if c.baseURL == "" {
+		return nil
+	}
+
+	cloudEvents := make([]CloudEvent, 0, len(events))
+	for _, e := range events {
+		cloudEvents = append(cloudEvents, toMeteringCloudEvent(e))
+	}
+
+	body, err := json.Marshal(cloudEvents)
+	if err != nil {
+		return fmt.Errorf("metering ingest: marshaling events: %w", err)
+	}
+
+	reqCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+
+	req, err := http.NewRequestWithContext(reqCtx, http.MethodPost,
+		c.baseURL+"/api/v1/events", bytes.NewReader(body))
+	if err != nil {
+		return fmt.Errorf("metering ingest: creating request: %w", err)
+	}
+
+	req.Header.Set("Content-Type", "application/cloudevents-batch+json")
+	if c.apiKey != "" {
+		req.Header.Set("Authorization", "Bearer "+c.apiKey)
+	}
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return fmt.Errorf("metering ingest: sending request: %w", err)
+	}
+	io.Copy(io.Discard, resp.Body)
+	resp.Body.Close()
+
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return fmt.Errorf("metering ingest: openmeter returned status %d", resp.StatusCode)
+	}
+
+	return nil
+}
