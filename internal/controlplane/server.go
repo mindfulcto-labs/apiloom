@@ -58,6 +58,10 @@ type Server struct {
 	guardrailStore  guardrail.Store
 	guardrailEngine *guardrail.Engine
 	compChecker     *compliance.Checker
+
+	// Compliance engine subsystems (Phase v08-09)
+	complianceEngine  compliance.ComplianceEngine
+	cascadeErasureSvc ErasureRunner
 }
 
 // NewServer creates a control plane Server. The pool may be nil for testing
@@ -91,6 +95,13 @@ func NewServer(pool *pgxpool.Pool, version string, startTime time.Time) *Server 
 			&nopRouteScanner{},
 			compliance.DefaultConfig(),
 		)
+
+		// Phase v08-09: Compliance engine with live scores and cascade erasure.
+		pgQ := compliance.NewPGQuerier(pool)
+		pgP := compliance.NewPGEvidencePersister(pool)
+		s.complianceEngine = compliance.NewComplianceEngine(pgQ, pgP)
+		pgCQ := compliance.NewPGCascadeQuerier(pool)
+		s.cascadeErasureSvc = compliance.NewCascadeErasureService(pgCQ)
 	}
 	// Initialize nop stores for test mode (no pool).
 	if s.healingStore == nil {
@@ -105,6 +116,12 @@ func NewServer(pool *pgxpool.Pool, version string, startTime time.Time) *Server 
 	}
 	if s.healingPipeline == nil {
 		s.healingPipeline = healing.NewPipeline(s.healingStore, healing.NewDefaultExecutor(), nil)
+	}
+	if s.complianceEngine == nil {
+		s.complianceEngine = &nopComplianceEngine{}
+	}
+	if s.cascadeErasureSvc == nil {
+		s.cascadeErasureSvc = &nopCascadeErasureService{}
 	}
 
 	s.billingHandler = s.newBillingHandler()
@@ -329,6 +346,15 @@ func (s *Server) Handler() http.Handler {
 			RegisterGoldenRoutes(r, s.goldenStore, s.goldenApplier)
 			RegisterGuardrailRoutes(r, s.guardrailStore)
 			RegisterComplianceRoutes(r, s.guardrailStore)
+
+			// Phase v08-09: Compliance engine — live framework scores, evidence, erasure.
+			{
+				var evidenceStore EvidenceReader = &nopEvidenceStore{}
+				if s.pool != nil {
+					evidenceStore = compliance.NewPGEvidenceStore(s.pool)
+				}
+				RegisterComplianceEngineRoutes(r, s.complianceEngine, s.cascadeErasureSvc, evidenceStore)
+			}
 
 			// Real Postgres-backed notification endpoints (replaces stub /notifications route).
 			var notifStore *notification.Store
@@ -753,4 +779,31 @@ func (n *nopGuardrailStore) ListViolations(_ context.Context, _ uuid.UUID, _ boo
 func (n *nopGuardrailStore) Create(_ context.Context, _ *guardrail.Guardrail) error { return nil }
 func (n *nopGuardrailStore) Delete(_ context.Context, _ uuid.UUID, _ uuid.UUID) error {
 	return domain.ErrNotFound
+}
+
+// nopComplianceEngine is a no-op ComplianceEngine used when pool is nil.
+type nopComplianceEngine struct{}
+
+func (n *nopComplianceEngine) Evaluate(_ context.Context, fw compliance.Framework) (compliance.ComplianceReport, error) {
+	return compliance.ComplianceReport{Framework: fw}, nil
+}
+
+func (n *nopComplianceEngine) GetReadiness(_ context.Context) (map[compliance.Framework]float64, error) {
+	return map[compliance.Framework]float64{}, nil
+}
+
+func (n *nopComplianceEngine) StartScheduler(_ context.Context) error { return nil }
+
+// nopCascadeErasureService is a no-op ErasureRunner used when pool is nil.
+type nopCascadeErasureService struct{}
+
+func (n *nopCascadeErasureService) Erase(_ context.Context, consumerID string) (compliance.CascadeErasureReport, error) {
+	return compliance.CascadeErasureReport{ConsumerID: consumerID}, nil
+}
+
+// nopEvidenceStore is a no-op EvidenceReader used when pool is nil or for route registration.
+type nopEvidenceStore struct{}
+
+func (n *nopEvidenceStore) GetEvidence(_ context.Context, _ compliance.Framework, _ int) ([]compliance.EngineControlResult, error) {
+	return nil, nil
 }
