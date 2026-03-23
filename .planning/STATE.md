@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 status: completed
-stopped_at: Completed v07-05-06-PLAN.md (all 6 plans of v07-05-intelligence-features)
-last_updated: "2026-03-22T23:44:22.568Z"
+stopped_at: Completed v07-06-04-PLAN.md
+last_updated: "2026-03-23T00:07:21.185Z"
 last_activity: "2026-03-22 — v07-04-graph-rag-core complete (Graph RAG Core: intent classifier, Cypher generator, RAG pipeline)"
 progress:
   total_phases: 24
@@ -100,6 +100,8 @@ Progress: [░░░░░░░░░░] 0% (0/13 v0.7.0 phases complete)
 - [Phase v07-05]: Migration 033/034 used instead of plan's 026/027 due to numbering conflicts with materialized views and traffic tables
 - [Phase v07-05]: correlation.go created in Plan 02 (not 03) because handler_intelligence.go depended on intelligence.CorrelationResult
 - [Phase v07-05]: Intelligence tab state stored in URL searchParams for shareable deep links
+- [Phase v07-06]: Exported HandleMessage on MCP Server to allow HTTP handler to dispatch without code duplication
+- [Phase v07-06]: NewMCPHTTPHandler creates new Server per request (stateless HTTP semantics)
 
 ### Pending Todos
 
@@ -113,6 +115,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-22T23:44:11.972Z
-Stopped at: Completed v07-05-06-PLAN.md (all 6 plans of v07-05-intelligence-features)
+Last session: 2026-03-23T00:07:21.182Z
+Stopped at: Completed v07-06-04-PLAN.md
 Resume file: None

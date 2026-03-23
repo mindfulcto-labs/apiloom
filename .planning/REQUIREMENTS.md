@@ -50,7 +50,7 @@
 - [ ] **NL-03**: Intelligence results include suggested actions (with preview and undo)
 - [ ] **NL-04**: User can execute actions from NL interface ("set rate limit 500/min for free tier on /products")
 - [ ] **NL-05**: Query history and saved queries persist per user
-- [ ] **NL-06**: MCP server exposes 15 tools for Claude Code/Cursor/Codex integration
+- [x] **NL-06**: MCP server exposes 15 tools for Claude Code/Cursor/Codex integration
 
 ### AI/Agentic Gateway
 
@@ -309,7 +309,7 @@
 | NL-03 | Phase 16: NL Interface | Pending |
 | NL-04 | Phase 16: NL Interface | Pending |
 | NL-05 | Phase 16: NL Interface | Pending |
-| NL-06 | Phase 16: NL Interface | Pending |
+| NL-06 | Phase 16: NL Interface | Complete |
 | AGT-01 | Phase 17: Agent Identity & MCP Gateway | Pending |
 | AGT-02 | Phase 17: Agent Identity & MCP Gateway | Pending |
 | AGT-03 | Phase 17: Agent Identity & MCP Gateway | Pending |
