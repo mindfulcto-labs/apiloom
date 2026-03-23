@@ -1,0 +1,3 @@
+DELETE FROM guardrails WHERE org_id = '00000000-0000-0000-0000-000000000000'::uuid;
+DROP TABLE IF EXISTS guardrails;
+DROP TYPE IF EXISTS guardrail_rule_type;
