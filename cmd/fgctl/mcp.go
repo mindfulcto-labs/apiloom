@@ -123,29 +123,29 @@ func runMCPStdio(opts mcp.ServerOptions, client *http.Client) error {
 
 // runMCPHTTP runs the MCP server with HTTP transport and graceful shutdown.
 func runMCPHTTP(opts mcp.ServerOptions, client *http.Client, addr string) error {
-	// Build the HTTP handler (creates a new Server per request internally).
-	mcpHandler := mcp.NewMCPHTTPHandler(opts)
+	// Build the HTTP handler using a factory that creates an isolated Server per connection.
+	factory := func() *mcp.Server {
+		srv := mcp.NewServer(opts)
+		mcp.RegisterCRUDTools(srv.Registry(), client, apiURL, orgID)
+		mcp.RegisterSearchTools(srv.Registry(), client, apiURL, orgID)
+		mcp.RegisterOpsTools(srv.Registry(), client, apiURL, orgID)
+		mcp.RegisterIntelligenceTools(srv.Registry(), client, apiURL, orgID)
+		return srv
+	}
+	mcpHandler := mcp.NewMCPHTTPHandler(factory)
 
 	// Build the full mux with MCP and health endpoints.
 	mux := http.NewServeMux()
-	mux.Handle("/mcp", mcpHandler)
-	mux.Handle("/mcp/stream", mcpHandler)
+	mux.Handle("/mcp/sse", mcpHandler)
+	mux.Handle("/mcp/messages", mcpHandler)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		fmt.Fprintln(w, `{"status":"ok"}`)
 	})
 
-	// Count registered tools for startup log.
-	countReg := mcp.NewRegistry()
-	mcp.RegisterCRUDTools(countReg, client, apiURL, orgID)
-	mcp.RegisterSearchTools(countReg, client, apiURL, orgID)
-	mcp.RegisterOpsTools(countReg, client, apiURL, orgID)
-	mcp.RegisterIntelligenceTools(countReg, client, apiURL, orgID)
-
 	slog.Info("MCP server listening",
 		"addr", addr,
-		"transport", "http",
-		"tools", countReg.Count())
+		"transport", "http")
 
 	// Set up listener.
 	ln, err := net.Listen("tcp", addr)

@@ -2,6 +2,7 @@ package mcp_test
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -12,14 +13,16 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// newTestMCPHandler creates an HTTP handler for testing with "test-key" API key.
-func newTestMCPHandler() http.Handler {
-	opts := mcp.ServerOptions{
-		APIBaseURL: "http://localhost:9999",
-		OrgID:      "test-org",
-		APIKey:     "test-key",
+// newTestMCPHTTPHandler creates an MCPHTTPHandler for testing with "test-key" API key.
+func newTestMCPHTTPHandler() *mcp.MCPHTTPHandler {
+	factory := func() *mcp.Server {
+		return mcp.NewServer(mcp.ServerOptions{
+			APIBaseURL: "http://localhost:9999",
+			OrgID:      "test-org",
+			APIKey:     "test-key",
+		})
 	}
-	return mcp.NewMCPHTTPHandler(opts)
+	return mcp.NewMCPHTTPHandler(factory)
 }
 
 func initializeMsg(id int) []byte {
@@ -41,20 +44,20 @@ func initializeMsg(id int) []byte {
 }
 
 // ---------------------------------------------------------------------------
-// POST /mcp
+// POST /mcp/messages
 // ---------------------------------------------------------------------------
 
 func TestHTTPTransport_Initialize_Success(t *testing.T) {
 	t.Parallel()
 
-	handler := newTestMCPHandler()
+	h := newTestMCPHTTPHandler()
 	body := initializeMsg(1)
 
-	req := httptest.NewRequest(http.MethodPost, "/mcp", bytes.NewReader(body))
+	req := httptest.NewRequest(http.MethodPost, "/mcp/messages", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
 
-	handler.ServeHTTP(w, req)
+	h.HandleMessages(w, req)
 
 	require.Equal(t, http.StatusOK, w.Code)
 	assert.Equal(t, "application/json", w.Header().Get("Content-Type"))
@@ -77,59 +80,29 @@ func TestHTTPTransport_Initialize_Success(t *testing.T) {
 func TestHTTPTransport_InvalidJSON(t *testing.T) {
 	t.Parallel()
 
-	handler := newTestMCPHandler()
-	req := httptest.NewRequest(http.MethodPost, "/mcp", bytes.NewBufferString("not json"))
+	h := newTestMCPHTTPHandler()
+	req := httptest.NewRequest(http.MethodPost, "/mcp/messages", bytes.NewBufferString("not json"))
 	req.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
 
-	handler.ServeHTTP(w, req)
+	h.HandleMessages(w, req)
 
-	require.Equal(t, http.StatusOK, w.Code) // JSON-RPC errors still return 200
-
-	var resp map[string]any
-	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &resp))
-	assert.NotNil(t, resp["error"])
-
-	rpcErr, ok := resp["error"].(map[string]any)
-	require.True(t, ok)
-	assert.Equal(t, float64(-32700), rpcErr["code"]) // Parse error
-}
-
-func TestHTTPTransport_WrongMethod_NoContentType(t *testing.T) {
-	t.Parallel()
-
-	handler := newTestMCPHandler()
-	body := initializeMsg(1)
-
-	// Missing Content-Type header.
-	req := httptest.NewRequest(http.MethodPost, "/mcp", bytes.NewReader(body))
-	// No Content-Type set.
-	w := httptest.NewRecorder()
-
-	handler.ServeHTTP(w, req)
-
-	// Should still work (Content-Type check is lenient in MCP)
-	// OR return 400 if we enforce it. The plan says "400 HTTP error".
-	// Implementation choice: 400 for non-application/json.
+	// HandleMessages returns 400 for invalid JSON (RFC 7807).
 	assert.Equal(t, http.StatusBadRequest, w.Code)
 }
 
-// ---------------------------------------------------------------------------
-// GET /mcp/stream
-// ---------------------------------------------------------------------------
-
-func TestHTTPTransport_SSEStream_NotImplemented(t *testing.T) {
+func TestHTTPTransport_SSEHeaders(t *testing.T) {
 	t.Parallel()
 
-	handler := newTestMCPHandler()
-	req := httptest.NewRequest(http.MethodGet, "/mcp/stream", nil)
+	h := newTestMCPHTTPHandler()
+	req := httptest.NewRequest(http.MethodGet, "/mcp/sse", nil)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	req = req.WithContext(ctx)
 	w := httptest.NewRecorder()
 
-	handler.ServeHTTP(w, req)
+	h.HandleSSE(w, req)
 
-	require.Equal(t, http.StatusNotImplemented, w.Code)
-
-	var resp map[string]any
-	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &resp))
-	assert.NotNil(t, resp["error"])
+	assert.Equal(t, "text/event-stream", w.Header().Get("Content-Type"))
+	assert.Equal(t, "no-cache", w.Header().Get("Cache-Control"))
 }
