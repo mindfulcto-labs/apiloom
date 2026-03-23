@@ -91,10 +91,21 @@ jobs:
           rm -rf bin/
           GOOS=darwin GOARCH=arm64 make build && tar czf flexgateway-darwin-arm64.tar.gz -C bin .
 
+      - name: Generate changelog
+        id: changelog
+        uses: orhun/git-cliff-action@v4
+        with:
+          config: cliff.toml
+          args: --current --strip header
+        env:
+          OUTPUT: CHANGELOG_CURRENT.md
+        continue-on-error: true
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          generate_release_notes: true
+          body_path: CHANGELOG_CURRENT.md
+          generate_release_notes: false
           files: |
             flexgateway-linux-amd64.tar.gz
             flexgateway-linux-arm64.tar.gz

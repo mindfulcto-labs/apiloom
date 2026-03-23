@@ -78,6 +78,27 @@ security:
 	govulncheck ./...
 	golangci-lint run --enable gosec ./...
 
+## dev: Start full local dev stack (compose up + seed data)
+dev:
+	docker compose up -d --build
+	@echo "Waiting for controlplane to be ready..."
+	@timeout 60 bash -c 'until curl -sf http://localhost:18081/healthz > /dev/null; do sleep 2; done'
+	@echo "Seeding demo data..."
+	cd web && pnpm exec tsx scripts/seed-demo-data.ts
+	@echo ""
+	@echo "  Portal:        http://localhost:13000"
+	@echo "  Gateway:       http://localhost:18080"
+	@echo "  Control Plane: http://localhost:18081"
+	@echo "  OTel zPages:   http://localhost:55679"
+
+## dev-down: Stop and remove all local dev containers
+dev-down:
+	docker compose down -v
+
+## dev-logs: Tail logs from all services
+dev-logs:
+	docker compose logs -f --tail=50
+
 ## Clean
 clean:
 	rm -rf bin/ bench.txt bench-new.txt coverage.out
