@@ -1,6 +1,8 @@
 package mcp
 
 import (
+	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/prometheus/client_golang/prometheus"
@@ -10,6 +12,9 @@ import (
 const (
 	// CallChainHeader is the HTTP header used to propagate the agent call chain.
 	CallChainHeader = "X-FlexGW-Call-Chain"
+
+	// RequestDepthHeader is the HTTP header for X-Request-Depth integer counter (AGT-07).
+	RequestDepthHeader = "X-Request-Depth"
 
 	// defaultMaxCallDepth is the default maximum call chain depth.
 	defaultMaxCallDepth = 10
@@ -88,4 +93,36 @@ func BuildCallChainHeader(chain []string, currentAgentID string) string {
 	extended = append(extended, chain...)
 	extended = append(extended, currentAgentID)
 	return strings.Join(extended, ",")
+}
+
+// CheckDepth returns true if currentDepth >= maxDepth (request must be rejected).
+// Used for HTTP X-Request-Depth header enforcement (AGT-07).
+// Separate from CheckRecursion, which detects call-chain cycles.
+func (d *RecursionDetector) CheckDepth(currentDepth, maxDepth int) bool {
+	return currentDepth >= maxDepth
+}
+
+// ParseRequestDepthHeader parses the X-Request-Depth header value.
+// Returns 0, nil if header is empty (root call — no depth propagated).
+// Returns 0, error if header is present but not a valid non-negative integer.
+func ParseRequestDepthHeader(header string) (int, error) {
+	header = strings.TrimSpace(header)
+	if header == "" {
+		return 0, nil
+	}
+
+	n, err := strconv.Atoi(header)
+	if err != nil {
+		return 0, fmt.Errorf("invalid X-Request-Depth header %q: must be a non-negative integer", header)
+	}
+	if n < 0 {
+		return 0, fmt.Errorf("invalid X-Request-Depth header %q: must not be negative (attempted bypass)", header)
+	}
+	return n, nil
+}
+
+// BuildRequestDepthHeader increments depth by 1 for outbound proxy calls.
+// Returns the string representation of the incremented depth.
+func BuildRequestDepthHeader(currentDepth int) string {
+	return strconv.Itoa(currentDepth + 1)
 }
