@@ -20,6 +20,7 @@ import (
 	"github.com/flexgateway/flexgateway/internal/audit"
 	"github.com/flexgateway/flexgateway/internal/authz"
 	"github.com/flexgateway/flexgateway/internal/billing"
+	cpgithub "github.com/flexgateway/flexgateway/internal/controlplane/github"
 	"github.com/flexgateway/flexgateway/internal/compliance"
 	"github.com/flexgateway/flexgateway/internal/config"
 	"github.com/flexgateway/flexgateway/internal/domain"
@@ -153,6 +154,13 @@ func (s *Server) Handler() http.Handler {
 				r.Get("/billing/plans", s.billingHandler.HandleListPlans)
 			})
 		}
+
+		// GitHub webhook receiver: no org context (GitHub calls directly).
+		// Signature validation is performed inside the handler.
+		r.Group(func(r chi.Router) {
+			ghHandler := cpgithub.NewHandler(s.pool, slog.Default())
+			r.Post("/webhooks/github", ghHandler.HandleWebhook)
+		})
 
 		// SCIM 2.0 provisioning: uses OrgContext + SCIM bearer token auth (not standard API auth).
 		r.Group(func(r chi.Router) {
