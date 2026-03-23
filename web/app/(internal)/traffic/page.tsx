@@ -11,23 +11,10 @@ import {
   Play,
 } from "lucide-react"
 
-import { useTrafficStream } from "@/lib/api/sse"
-import type { TrafficPoint } from "@/lib/api/sse"
-import { useTopRoutes } from "@/lib/api/hooks"
+import { useObsStream, useObsMetrics } from "@/lib/api/obs-hooks"
 import { MetricCard } from "@/components/ui/metric-card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-
-// Lazy-load chart section to keep Recharts out of the initial page bundle
-const TrafficCharts = dynamic(() => import("./traffic-charts"), {
-  loading: () => <ChartSkeleton />,
-})
 import {
   Select,
   SelectContent,
@@ -43,6 +30,22 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { useTopRoutes } from "@/lib/api/hooks"
+import type { GroupBy, TimeWindow } from "@/lib/api/obs-types"
+
+// Lazy-load chart and drill-down panel to keep Recharts out of initial bundle
+const TrafficCharts = dynamic(() => import("./traffic-charts"), {
+  loading: () => <ChartSkeleton />,
+})
+const DrillDownPanel = dynamic(() => import("./drill-down-panel"), {
+  ssr: false,
+})
 
 // ---------------------------------------------------------------------------
 // Skeleton components
@@ -76,82 +79,23 @@ function ChartSkeleton() {
   )
 }
 
-function TopRoutesSkeleton() {
-  return (
-    <Card>
-      <CardHeader>
-        <div className="h-5 w-24 animate-pulse rounded bg-muted" />
-      </CardHeader>
-      <CardContent className="space-y-3">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <div key={i} className="flex items-center gap-4">
-            <div className="h-4 w-40 animate-pulse rounded bg-muted" />
-            <div className="ml-auto h-4 w-16 animate-pulse rounded bg-muted" />
-            <div className="h-4 w-16 animate-pulse rounded bg-muted" />
-            <div className="h-4 w-12 animate-pulse rounded bg-muted" />
-          </div>
-        ))}
-      </CardContent>
-    </Card>
-  )
-}
-
-function TrafficPageSkeleton() {
-  return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="h-7 w-24 animate-pulse rounded bg-muted" />
-          <div className="h-5 w-14 animate-pulse rounded-full bg-muted" />
-        </div>
-        <div className="flex items-center gap-3">
-          <div className="h-9 w-28 animate-pulse rounded-md bg-muted" />
-          <div className="h-9 w-24 animate-pulse rounded-md bg-muted" />
-        </div>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <MetricCardSkeleton key={i} />
-        ))}
-      </div>
-      <ChartSkeleton />
-      <TopRoutesSkeleton />
-    </div>
-  )
-}
-
 // ---------------------------------------------------------------------------
-// Time range filtering
+// GroupBy options
 // ---------------------------------------------------------------------------
 
-type TimeRange = "5m" | "15m" | "1h" | "24h"
-
-const TIME_RANGE_OPTIONS: { value: TimeRange; label: string }[] = [
-  { value: "5m", label: "Last 5m" },
-  { value: "15m", label: "Last 15m" },
-  { value: "1h", label: "Last 1h" },
-  { value: "24h", label: "Last 24h" },
+const GROUP_BY_OPTIONS: { value: GroupBy; label: string }[] = [
+  { value: "route", label: "Route" },
+  { value: "consumer", label: "Consumer" },
+  { value: "method", label: "Method" },
+  { value: "status_code", label: "Status Code" },
 ]
 
-const TIME_RANGE_MS: Record<TimeRange, number> = {
-  "5m": 5 * 60 * 1000,
-  "15m": 15 * 60 * 1000,
-  "1h": 60 * 60 * 1000,
-  "24h": 24 * 60 * 60 * 1000,
-}
-
-function filterByTimeRange(
-  points: TrafficPoint[],
-  range: TimeRange
-): TrafficPoint[] {
-  const cutoff = Date.now() - TIME_RANGE_MS[range]
-  return points.filter((p) => new Date(p.timestamp).getTime() >= cutoff)
-}
-
-function formatTime(iso: string): string {
-  const d = new Date(iso)
-  return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })
-}
+const WINDOW_OPTIONS: { value: TimeWindow; label: string }[] = [
+  { value: "5m", label: "Last 5m" },
+  { value: "1h", label: "Last 1h" },
+  { value: "24h", label: "Last 24h" },
+  { value: "7d", label: "Last 7d" },
+]
 
 // ---------------------------------------------------------------------------
 // Traffic Page
@@ -159,31 +103,34 @@ function formatTime(iso: string): string {
 
 export default function TrafficPage() {
   const [paused, setPaused] = React.useState(false)
-  const [timeRange, setTimeRange] = React.useState<TimeRange>("5m")
-  const [initialLoad, setInitialLoad] = React.useState(true)
+  const [groupBy, setGroupBy] = React.useState<GroupBy>("route")
+  const [window, setWindow] = React.useState<TimeWindow>("5m")
+  const [drillDownTarget, setDrillDownTarget] = React.useState<string | null>(null)
 
-  const { metrics, history, isLive } = useTrafficStream({ enabled: !paused })
-  const { data: topRoutes, isLoading: topRoutesLoading } = useTopRoutes()
+  const { payload: metrics, isLive } = useObsStream({ enabled: !paused })
+  const { data: metricsData } = useObsMetrics(groupBy, window)
+  const { data: topRoutes } = useTopRoutes()
 
-  // Clear initial loading state once we have first data
+  // Convert SSE history for legacy latency chart
+  const [history, setHistory] = React.useState<
+    Array<{ time: string; latency_p99: number; latency_p95: number; latency_p50: number; rps: number; errors: number }>
+  >([])
+
   React.useEffect(() => {
-    if (metrics || history.length > 0) {
-      setInitialLoad(false)
+    if (!metrics) return
+    const point = {
+      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+      latency_p99: metrics.p99_ms,
+      latency_p95: metrics.p95_ms,
+      latency_p50: metrics.p50_ms,
+      rps: metrics.rps,
+      errors: Math.round(metrics.rps * (metrics.error_rate / 100)),
     }
-  }, [metrics, history])
-
-  // Filter history by time range and format timestamps for charts
-  const chartData = React.useMemo(() => {
-    const filtered = filterByTimeRange(history, timeRange)
-    return filtered.map((p) => ({
-      ...p,
-      time: formatTime(p.timestamp),
-    }))
-  }, [history, timeRange])
-
-  if (initialLoad && topRoutesLoading) {
-    return <TrafficPageSkeleton />
-  }
+    setHistory((prev) => {
+      const next = [...prev, point]
+      return next.length > 120 ? next.slice(-120) : next
+    })
+  }, [metrics])
 
   return (
     <div className="space-y-6">
@@ -199,22 +146,38 @@ export default function TrafficPage() {
                   : "mr-1.5 inline-block h-2 w-2 rounded-full bg-muted-foreground"
               }
             />
-            {isLive ? "Live" : "Paused"}
+            {isLive ? "Live" : "Reconnecting"}
           </Badge>
         </div>
         <div className="flex items-center gap-3">
-          <Select value={timeRange} onValueChange={(v) => setTimeRange(v as TimeRange)}>
-            <SelectTrigger>
+          {/* GroupBy selector */}
+          <Select value={groupBy} onValueChange={(v) => setGroupBy(v as GroupBy)}>
+            <SelectTrigger className="w-[140px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {TIME_RANGE_OPTIONS.map((opt) => (
+              {GROUP_BY_OPTIONS.map((opt) => (
                 <SelectItem key={opt.value} value={opt.value}>
                   {opt.label}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
+
+          {/* Window selector */}
+          <Select value={window} onValueChange={(v) => setWindow(v as TimeWindow)}>
+            <SelectTrigger className="w-[120px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {WINDOW_OPTIONS.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value}>
+                  {opt.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
           <Button
             variant="outline"
             size="sm"
@@ -270,7 +233,12 @@ export default function TrafficPage() {
       </div>
 
       {/* Charts (lazy-loaded with Recharts) */}
-      <TrafficCharts chartData={chartData} />
+      <TrafficCharts
+        chartData={history}
+        series={metricsData?.data}
+        groupBy={groupBy}
+        onDrillDown={(label) => setDrillDownTarget(label)}
+      />
 
       {/* Top Routes table */}
       <Card>
@@ -310,6 +278,22 @@ export default function TrafficPage() {
           )}
         </CardContent>
       </Card>
+
+      {/* Drill-down panel (sliding overlay) */}
+      {drillDownTarget && (
+        <>
+          <div
+            className="fixed inset-0 z-40 bg-black/20"
+            onClick={() => setDrillDownTarget(null)}
+          />
+          <DrillDownPanel
+            target={drillDownTarget}
+            groupBy={groupBy}
+            window={window}
+            onClose={() => setDrillDownTarget(null)}
+          />
+        </>
+      )}
     </div>
   )
 }
