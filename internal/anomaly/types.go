@@ -48,18 +48,19 @@ func SeverityFromSigma(sigma float64) (Severity, bool) {
 
 // Anomaly represents a detected traffic anomaly.
 type Anomaly struct {
-	ID          uuid.UUID  `json:"id"`
-	Type        Kind       `json:"type"`
-	Severity    Severity   `json:"severity"`
-	NodeID      string     `json:"node_id"`
-	NodeType    string     `json:"node_type"`
-	NodeLabel   string     `json:"node_label"`
-	CurrentVal  float64    `json:"current_val"`
-	BaselineVal float64    `json:"baseline_val"`
-	Sigma       float64    `json:"sigma"`
-	DetectedAt  time.Time  `json:"detected_at"`
-	ResolvedAt  *time.Time `json:"resolved_at,omitempty"`
-	RootCause   *RootCause `json:"root_cause,omitempty"`
+	ID                uuid.UUID          `json:"id"`
+	Type              Kind               `json:"type"`
+	Severity          Severity           `json:"severity"`
+	NodeID            string             `json:"node_id"`
+	NodeType          string             `json:"node_type"`
+	NodeLabel         string             `json:"node_label"`
+	CurrentVal        float64            `json:"current_val"`
+	BaselineVal       float64            `json:"baseline_val"`
+	Sigma             float64            `json:"sigma"`
+	DetectedAt        time.Time          `json:"detected_at"`
+	ResolvedAt        *time.Time         `json:"resolved_at,omitempty"`
+	RootCause         *RootCause         `json:"root_cause,omitempty"`
+	ConfigCorrelation *ConfigCorrelation `json:"config_correlation,omitempty"`
 }
 
 // RootCause describes the origin of an anomaly traced through the
@@ -87,4 +88,17 @@ type MetricSnapshot struct {
 	Current float64
 	Mean    float64
 	StdDev  float64
+}
+
+// ConfigCorrelation records a config change that temporally preceded an anomaly.
+// Populated by the Correlator when a recent config version change is found within
+// the 5-minute lookback window.
+type ConfigCorrelation struct {
+	ConfigVersionID uuid.UUID     `json:"config_version_id"`
+	ConfigVersion   int           `json:"config_version"`
+	Author          string        `json:"author"`
+	Description     string        `json:"description"`
+	ChangedAt       time.Time     `json:"changed_at"`
+	Lag             time.Duration `json:"lag"`
+	Confidence      float64       `json:"confidence"`
 }

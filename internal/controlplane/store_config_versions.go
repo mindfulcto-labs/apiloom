@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/flexgateway/flexgateway/internal/anomaly"
 	"github.com/flexgateway/flexgateway/internal/config"
 	"github.com/flexgateway/flexgateway/internal/domain"
 	"github.com/flexgateway/flexgateway/internal/intelligence"
@@ -215,6 +216,36 @@ func (s *Store) ListChangesSince(ctx context.Context, orgID uuid.UUID, since tim
 		return nil, fmt.Errorf("iterating config changes: %w", err)
 	}
 	return changes, nil
+}
+
+// ListRecentVersions returns config versions created at or after `since` for an org.
+// Implements anomaly.ConfigVersionQuerier. Returns summaries without full snapshots
+// to avoid large payload transfers in the correlation engine.
+func (s *Store) ListRecentVersions(ctx context.Context, orgID uuid.UUID, since time.Time) ([]anomaly.ConfigVersionSummary, error) {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+
+	rows, err := s.pool.Query(ctx,
+		`SELECT id, organization_id, version, author, description, created_at
+		 FROM config_versions
+		 WHERE organization_id = $1 AND created_at >= $2
+		 ORDER BY created_at DESC`,
+		orgID, since,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("listing recent config versions: %w", err)
+	}
+	defer rows.Close()
+
+	var out []anomaly.ConfigVersionSummary
+	for rows.Next() {
+		var sv anomaly.ConfigVersionSummary
+		if scanErr := rows.Scan(&sv.ID, &sv.OrgID, &sv.Version, &sv.Author, &sv.Description, &sv.CreatedAt); scanErr != nil {
+			return nil, fmt.Errorf("scanning config version summary: %w", scanErr)
+		}
+		out = append(out, sv)
+	}
+	return out, rows.Err()
 }
 
 // RollbackToVersion reads the snapshot from the target version and creates a new version
