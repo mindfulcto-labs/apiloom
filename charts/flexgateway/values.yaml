@@ -78,3 +78,13 @@ podAntiAffinity:
 
 nodeSelector: {}
 tolerations: []
+
+# Automated Postgres backup
+backup:
+  enabled: false  # Enable in production
+  schedule: "0 2 * * *"  # Daily at 2am UTC
+  retentionDays: 7
+  persistentVolume:
+    enabled: false
+    storageClass: ""
+    size: 20Gi

@@ -131,7 +131,7 @@ func run() error {
 	// Use errgroup for goroutine lifecycle (per concurrency.md).
 	g, gCtx := errgroup.WithContext(ctx)
 
-	// Signal handler.
+	// Signal handler (SIGTERM/SIGINT for shutdown).
 	g.Go(func() error {
 		sigCh := make(chan os.Signal, 1)
 		signal.Notify(sigCh, syscall.SIGTERM, syscall.SIGINT)
@@ -143,6 +143,22 @@ func run() error {
 			return nil
 		case <-gCtx.Done():
 			return nil
+		}
+	})
+
+	// SIGHUP handler: reload log level to debug (toggle).
+	// Usage: kill -HUP <pid>
+	g.Go(func() error {
+		sigCh := make(chan os.Signal, 1)
+		signal.Notify(sigCh, syscall.SIGHUP)
+		for {
+			select {
+			case <-gCtx.Done():
+				return nil
+			case <-sigCh:
+				slog.SetLogLoggerLevel(slog.LevelDebug)
+				slog.Info("log level reloaded via SIGHUP", "new_level", "debug")
+			}
 		}
 	})
 

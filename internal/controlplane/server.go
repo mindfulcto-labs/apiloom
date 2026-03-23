@@ -4,6 +4,8 @@ package controlplane
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"time"
@@ -133,6 +135,9 @@ func (s *Server) Handler() http.Handler {
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
 	r.Use(middleware.Timeout(30 * time.Second))
+
+	// Health endpoint (no auth required — used by K8s probes and self-monitoring).
+	r.Get("/healthz", s.handleHealthz)
 
 	r.Route("/api/v1", func(r chi.Router) {
 		// Stripe webhook endpoint: NO org context middleware (Stripe calls directly).
@@ -295,6 +300,67 @@ func (s *Server) Handler() http.Handler {
 	})
 
 	return r
+}
+
+// handleHealthz returns JSON health status with postgres and age dependency probes.
+// Returns 200 if all healthy, 503 if postgres is down.
+func (s *Server) handleHealthz(w http.ResponseWriter, r *http.Request) {
+	type depStatus struct {
+		Status  string `json:"status"`
+		Latency string `json:"latency_ms,omitempty"`
+		Detail  string `json:"detail,omitempty"`
+	}
+	type healthResp struct {
+		Status       string               `json:"status"`
+		Dependencies map[string]depStatus `json:"dependencies"`
+	}
+
+	deps := make(map[string]depStatus)
+	overall := "ok"
+
+	if s.pool != nil {
+		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+		defer cancel()
+		start := time.Now()
+		_, err := s.pool.Exec(ctx, "SELECT 1")
+		latency := time.Since(start)
+		if err != nil {
+			deps["postgres"] = depStatus{Status: "down", Detail: "connection failed"}
+			overall = "down"
+		} else {
+			deps["postgres"] = depStatus{
+				Status:  "ok",
+				Latency: fmt.Sprintf("%d", latency.Milliseconds()),
+			}
+		}
+
+		// AGE extension probe (non-critical: degraded, not down)
+		ageCtx, ageCancel := context.WithTimeout(r.Context(), 2*time.Second)
+		defer ageCancel()
+		var extVer string
+		ageErr := s.pool.QueryRow(ageCtx,
+			"SELECT extversion FROM pg_extension WHERE extname='age'",
+		).Scan(&extVer)
+		if ageErr != nil {
+			deps["age"] = depStatus{Status: "degraded", Detail: "extension not available"}
+			if overall == "ok" {
+				overall = "degraded"
+			}
+		} else {
+			deps["age"] = depStatus{Status: "ok", Detail: extVer}
+		}
+	}
+
+	deps["plugins"] = depStatus{Status: "ok"}
+
+	resp := healthResp{Status: overall, Dependencies: deps}
+	w.Header().Set("Content-Type", "application/json")
+	if overall == "down" {
+		w.WriteHeader(http.StatusServiceUnavailable)
+	} else {
+		w.WriteHeader(http.StatusOK)
+	}
+	json.NewEncoder(w).Encode(resp) //nolint:errcheck
 }
 
 // OrgContextMiddleware extracts the organization ID from the X-Organization-ID header
