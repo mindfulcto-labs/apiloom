@@ -2,7 +2,6 @@ package featureflags_test
 
 import (
 	"context"
-	"net/http"
 	"testing"
 	"time"
 
@@ -12,6 +11,14 @@ import (
 
 	"github.com/flexgateway/flexgateway/internal/block/featureflags"
 )
+
+// getHeader is a test helper to get first value of a map[string][]string header.
+func getHeader(headers map[string][]string, key string) string {
+	if vals, ok := headers[key]; ok && len(vals) > 0 {
+		return vals[0]
+	}
+	return ""
+}
 
 // stubFlagStore implements FlagStore for unit testing.
 type stubFlagStore struct {
@@ -54,8 +61,8 @@ func TestFeatureFlagBlock_InjectsEnabledFlags(t *testing.T) {
 	next := func(ctx context.Context, req *proxy.Request) (*proxy.Response, error) {
 		called = true
 		// Verify headers were injected.
-		assert.Equal(t, "enabled", req.Headers.Get("X-Feature-New-Agent-Ui"))
-		assert.Equal(t, "enabled", req.Headers.Get("X-Feature-Beta-Pricing"))
+		assert.Equal(t, "enabled", getHeader(req.Headers, "X-Feature-New-Agent-Ui"))
+		assert.Equal(t, "enabled", getHeader(req.Headers, "X-Feature-Beta-Pricing"))
 		return &proxy.Response{Metadata: proxy.Metadata{StatusCode: 200}}, nil
 	}
 
@@ -77,7 +84,7 @@ func TestFeatureFlagBlock_DoesNotInjectDisabledByDefault(t *testing.T) {
 	mw := b.Middleware()
 	next := func(ctx context.Context, req *proxy.Request) (*proxy.Response, error) {
 		// Disabled flag should NOT be present.
-		assert.Empty(t, req.Headers.Get("X-Feature-Disabled-Flag"))
+		assert.Empty(t, getHeader(req.Headers, "X-Feature-Disabled-Flag"))
 		return &proxy.Response{Metadata: proxy.Metadata{StatusCode: 200}}, nil
 	}
 
@@ -97,7 +104,7 @@ func TestFeatureFlagBlock_InjectsDisabledWhenConfigured(t *testing.T) {
 
 	mw := b.Middleware()
 	next := func(ctx context.Context, req *proxy.Request) (*proxy.Response, error) {
-		assert.Equal(t, "disabled", req.Headers.Get("X-Feature-Disabled-Flag"))
+		assert.Equal(t, "disabled", getHeader(req.Headers, "X-Feature-Disabled-Flag"))
 		return &proxy.Response{Metadata: proxy.Metadata{StatusCode: 200}}, nil
 	}
 
@@ -117,7 +124,7 @@ func TestFeatureFlagBlock_PercentageRollout(t *testing.T) {
 	b0 := featureflags.NewFeatureFlagBlock(featureflags.Config{}, store0)
 	mw0 := b0.Middleware()
 	next0 := func(ctx context.Context, req *proxy.Request) (*proxy.Response, error) {
-		assert.Empty(t, req.Headers.Get("X-Feature-Gradual"),
+		assert.Empty(t, getHeader(req.Headers, "X-Feature-Gradual"),
 			"rollout=0.0 should never enable for any consumer")
 		return &proxy.Response{Metadata: proxy.Metadata{StatusCode: 200}}, nil
 	}
@@ -136,7 +143,7 @@ func TestFeatureFlagBlock_PercentageRollout(t *testing.T) {
 	b1 := featureflags.NewFeatureFlagBlock(featureflags.Config{}, store1)
 	mw1 := b1.Middleware()
 	next1 := func(ctx context.Context, req *proxy.Request) (*proxy.Response, error) {
-		assert.Equal(t, "enabled", req.Headers.Get("X-Feature-Full"))
+		assert.Equal(t, "enabled", getHeader(req.Headers, "X-Feature-Full"))
 		return &proxy.Response{Metadata: proxy.Metadata{StatusCode: 200}}, nil
 	}
 	for i := 0; i < 10; i++ {
@@ -158,8 +165,8 @@ func TestFeatureFlagBlock_FlagKeyFilter(t *testing.T) {
 	b := featureflags.NewFeatureFlagBlock(featureflags.Config{FlagKeys: []string{"flag-a"}}, store)
 	mw := b.Middleware()
 	next := func(ctx context.Context, req *proxy.Request) (*proxy.Response, error) {
-		assert.Equal(t, "enabled", req.Headers.Get("X-Feature-Flag-A"))
-		assert.Empty(t, req.Headers.Get("X-Feature-Flag-B"))
+		assert.Equal(t, "enabled", getHeader(req.Headers, "X-Feature-Flag-A"))
+		assert.Empty(t, getHeader(req.Headers, "X-Feature-Flag-B"))
 		return &proxy.Response{Metadata: proxy.Metadata{StatusCode: 200}}, nil
 	}
 
@@ -227,10 +234,12 @@ func makeRequest(orgID, env string) *proxy.Request {
 }
 
 // makeRequestWithConsumer creates a proxy.Request with consumer identity.
+// proxy.Request.Headers is map[string][]string.
 func makeRequestWithConsumer(orgID, env, consumerID string) *proxy.Request {
-	h := make(http.Header)
-	h.Set("X-Organization-ID", orgID)
-	h.Set("X-Environment", env)
-	h.Set("X-Consumer-ID", consumerID)
+	h := map[string][]string{
+		"X-Organization-ID": {orgID},
+		"X-Environment":     {env},
+		"X-Consumer-ID":     {consumerID},
+	}
 	return &proxy.Request{Headers: h}
 }
