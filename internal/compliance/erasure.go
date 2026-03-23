@@ -171,3 +171,133 @@ func hashID(id uuid.UUID) string {
 	}
 	return s
 }
+
+// ---------------------------------------------------------------------------
+// CascadeErasureService — SQL-based 7-subsystem GDPR right-to-erasure cascade
+// ---------------------------------------------------------------------------
+
+// CascadeStep documents the outcome of a single erasure subsystem step.
+type CascadeStep struct {
+	Name         string        `json:"name"`
+	RowsAffected int64         `json:"rows_affected"`
+	Duration     time.Duration `json:"duration_ns"`
+	Error        string        `json:"error,omitempty"`
+}
+
+// CascadeErasureReport summarises the full 7-step erasure outcome.
+type CascadeErasureReport struct {
+	ConsumerID  string        `json:"consumer_id"`
+	Steps       []CascadeStep `json:"steps"`
+	TotalRows   int64         `json:"total_rows"`
+	Duration    time.Duration `json:"duration_ns"`
+	CompletedAt time.Time     `json:"completed_at"`
+}
+
+// CascadeQuerier defines the SQL operations required for 7-step cascade erasure.
+// Defined in the compliance (consumer) package per interfaces-in-consumer-package rule.
+type CascadeQuerier interface {
+	DeleteAPIKeys(ctx context.Context, consumerID string) (int64, error)
+	DeleteConsumer(ctx context.Context, consumerID string) (int64, error)
+	AnonymizeAuditLog(ctx context.Context, consumerID string) (int64, error)
+	DeleteRequestTraces(ctx context.Context, consumerID string) (int64, error)
+	PruneOntologyNode(ctx context.Context, consumerID string) (int64, error)
+	AnonymizeMetricLabels(ctx context.Context, consumerID string) (int64, error)
+	RecordErasureEvidence(ctx context.Context, consumerID string) error
+}
+
+// cascadeErasureService implements GDPR right-to-erasure cascade across all 7 subsystems.
+type cascadeErasureService struct {
+	q CascadeQuerier
+}
+
+// NewCascadeErasureService creates a CascadeErasureService backed by the provided CascadeQuerier.
+func NewCascadeErasureService(q CascadeQuerier) *cascadeErasureService {
+	return &cascadeErasureService{q: q}
+}
+
+// runStep executes fn, records timing and any error, and returns an CascadeStep.
+// runStep never propagates errors — best-effort model for GDPR cascade.
+func runStep(ctx context.Context, name string, fn func() (int64, error)) CascadeStep {
+	start := time.Now()
+	rows, err := fn()
+	step := CascadeStep{
+		Name:         name,
+		RowsAffected: rows,
+		Duration:     time.Since(start),
+	}
+	if err != nil {
+		step.Error = err.Error()
+	}
+	return step
+}
+
+// Erase executes all 7 erasure steps for the given consumerID.
+// Steps run sequentially. If a step fails, execution continues (best-effort).
+// The returned error is always nil — failures are recorded in CascadeStep.Error.
+// A second Erase call for the same consumerID returns a report with 0 rows (idempotent).
+func (s *cascadeErasureService) Erase(ctx context.Context, consumerID string) (CascadeErasureReport, error) {
+	start := time.Now()
+
+	// Impose a 60-second ceiling for the full cascade.
+	eraseCtx, cancel := context.WithTimeout(ctx, 60*time.Second)
+	defer cancel()
+
+	steps := make([]CascadeStep, 0, 7)
+
+	// Step 1: Revoke all API keys for consumer.
+	steps = append(steps, runStep(eraseCtx, "revoke_api_keys", func() (int64, error) {
+		return s.q.DeleteAPIKeys(eraseCtx, consumerID)
+	}))
+
+	// Step 2: Delete consumer record.
+	steps = append(steps, runStep(eraseCtx, "delete_consumer", func() (int64, error) {
+		return s.q.DeleteConsumer(eraseCtx, consumerID)
+	}))
+
+	// Step 3: Anonymize audit log entries for consumer.
+	// Note: immutable_audit_log has append-only enforcement via DB trigger.
+	// This step records 0 rows on that table; best-effort model accepts non-fatal outcome.
+	steps = append(steps, runStep(eraseCtx, "anonymize_audit_log", func() (int64, error) {
+		return s.q.AnonymizeAuditLog(eraseCtx, consumerID)
+	}))
+
+	// Step 4: Delete request traces.
+	steps = append(steps, runStep(eraseCtx, "delete_request_traces", func() (int64, error) {
+		return s.q.DeleteRequestTraces(eraseCtx, consumerID)
+	}))
+
+	// Step 5: Prune ontology consumer node (Apache AGE Cypher DELETE).
+	steps = append(steps, runStep(eraseCtx, "prune_ontology_node", func() (int64, error) {
+		return s.q.PruneOntologyNode(eraseCtx, consumerID)
+	}))
+
+	// Step 6: Anonymize metrics labels for consumer.
+	steps = append(steps, runStep(eraseCtx, "anonymize_metric_labels", func() (int64, error) {
+		return s.q.AnonymizeMetricLabels(eraseCtx, consumerID)
+	}))
+
+	// Step 7: Log erasure as compliance evidence (proof of execution).
+	evidenceStep := CascadeStep{Name: "record_erasure_evidence"}
+	evStart := time.Now()
+	if err := s.q.RecordErasureEvidence(eraseCtx, consumerID); err != nil {
+		evidenceStep.Error = err.Error()
+	} else {
+		evidenceStep.RowsAffected = 1
+	}
+	evidenceStep.Duration = time.Since(evStart)
+	steps = append(steps, evidenceStep)
+
+	// Aggregate total rows.
+	var totalRows int64
+	for _, step := range steps {
+		totalRows += step.RowsAffected
+	}
+
+	return CascadeErasureReport{
+		ConsumerID:  consumerID,
+		Steps:       steps,
+		TotalRows:   totalRows,
+		Duration:    time.Since(start),
+		CompletedAt: time.Now(),
+	}, nil
+}

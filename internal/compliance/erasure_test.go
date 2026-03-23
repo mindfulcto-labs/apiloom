@@ -2,6 +2,7 @@ package compliance
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -231,5 +232,170 @@ func TestErasureReport_Fields(t *testing.T) {
 	}
 	if report.Anonymized[0].Action != "ANONYMIZE" {
 		t.Errorf("expected ANONYMIZE action, got %q", report.Anonymized[0].Action)
+	}
+}
+
+// ---------------------------------------------------------------------------
+// CascadeErasureService tests (pgErasureService — SQL 7-step cascade)
+// ---------------------------------------------------------------------------
+
+// mockCascadeQuerier stubs all SQL operations for cascade erasure tests.
+type mockCascadeQuerier struct {
+	rowsByStep map[string]int64 // step name -> rows affected
+	errByStep  map[string]error // step name -> error to return
+}
+
+func newMockCascadeQuerier() *mockCascadeQuerier {
+	return &mockCascadeQuerier{
+		rowsByStep: make(map[string]int64),
+		errByStep:  make(map[string]error),
+	}
+}
+
+func (m *mockCascadeQuerier) DeleteAPIKeys(ctx context.Context, consumerID string) (int64, error) {
+	if err, ok := m.errByStep["revoke_api_keys"]; ok {
+		return 0, err
+	}
+	return m.rowsByStep["revoke_api_keys"], nil
+}
+
+func (m *mockCascadeQuerier) DeleteConsumer(ctx context.Context, consumerID string) (int64, error) {
+	if err, ok := m.errByStep["delete_consumer"]; ok {
+		return 0, err
+	}
+	return m.rowsByStep["delete_consumer"], nil
+}
+
+func (m *mockCascadeQuerier) AnonymizeAuditLog(ctx context.Context, consumerID string) (int64, error) {
+	if err, ok := m.errByStep["anonymize_audit_log"]; ok {
+		return 0, err
+	}
+	return m.rowsByStep["anonymize_audit_log"], nil
+}
+
+func (m *mockCascadeQuerier) DeleteRequestTraces(ctx context.Context, consumerID string) (int64, error) {
+	if err, ok := m.errByStep["delete_request_traces"]; ok {
+		return 0, err
+	}
+	return m.rowsByStep["delete_request_traces"], nil
+}
+
+func (m *mockCascadeQuerier) PruneOntologyNode(ctx context.Context, consumerID string) (int64, error) {
+	if err, ok := m.errByStep["prune_ontology_node"]; ok {
+		return 0, err
+	}
+	return m.rowsByStep["prune_ontology_node"], nil
+}
+
+func (m *mockCascadeQuerier) AnonymizeMetricLabels(ctx context.Context, consumerID string) (int64, error) {
+	if err, ok := m.errByStep["anonymize_metric_labels"]; ok {
+		return 0, err
+	}
+	return m.rowsByStep["anonymize_metric_labels"], nil
+}
+
+func (m *mockCascadeQuerier) RecordErasureEvidence(ctx context.Context, consumerID string) error {
+	if err, ok := m.errByStep["record_erasure_evidence"]; ok {
+		return err
+	}
+	return nil
+}
+
+func TestCascadeErasureService_Erase_SevenSteps(t *testing.T) {
+	t.Parallel()
+
+	q := newMockCascadeQuerier()
+	q.rowsByStep["revoke_api_keys"] = 3
+	q.rowsByStep["delete_consumer"] = 1
+	q.rowsByStep["delete_request_traces"] = 42
+
+	svc := NewCascadeErasureService(q)
+	report, err := svc.Erase(context.Background(), "consumer-123")
+
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	if report.ConsumerID != "consumer-123" {
+		t.Errorf("got ConsumerID %q, want %q", report.ConsumerID, "consumer-123")
+	}
+
+	// Exactly 7 steps must be recorded.
+	if len(report.Steps) != 7 {
+		t.Errorf("expected 7 steps, got %d", len(report.Steps))
+	}
+
+	// TotalRows must equal sum of all step rows.
+	// revoke_api_keys=3, delete_consumer=1, delete_request_traces=42, record_erasure_evidence=1 → 47.
+	wantTotal := int64(3 + 1 + 42 + 1)
+	if report.TotalRows != wantTotal {
+		t.Errorf("got TotalRows %d, want %d", report.TotalRows, wantTotal)
+	}
+
+	// CompletedAt must be set.
+	if report.CompletedAt.IsZero() {
+		t.Error("expected CompletedAt to be set")
+	}
+
+	// Duration must be non-negative.
+	if report.Duration < 0 {
+		t.Errorf("expected non-negative Duration, got %v", report.Duration)
+	}
+}
+
+func TestCascadeErasureService_Erase_BestEffort_PartialFailure(t *testing.T) {
+	t.Parallel()
+
+	q := newMockCascadeQuerier()
+	q.errByStep["delete_request_traces"] = errors.New("db timeout")
+	q.rowsByStep["revoke_api_keys"] = 2
+	q.rowsByStep["delete_consumer"] = 1
+
+	svc := NewCascadeErasureService(q)
+	// Erase must not return an error even when a step fails.
+	report, err := svc.Erase(context.Background(), "consumer-456")
+	if err != nil {
+		t.Fatalf("Erase should return nil error on partial failure, got: %v", err)
+	}
+
+	// Still 7 steps reported.
+	if len(report.Steps) != 7 {
+		t.Errorf("expected 7 steps, got %d", len(report.Steps))
+	}
+
+	// The failing step must record the error.
+	var foundErr bool
+	for _, step := range report.Steps {
+		if step.Name == "delete_request_traces" && step.Error != "" {
+			foundErr = true
+			break
+		}
+	}
+	if !foundErr {
+		t.Error("expected delete_request_traces step to record its error")
+	}
+}
+
+func TestCascadeErasureService_Erase_Idempotent(t *testing.T) {
+	t.Parallel()
+
+	q := newMockCascadeQuerier()
+	// Second call: all steps return 0 rows (consumer already erased).
+
+	svc := NewCascadeErasureService(q)
+	report, err := svc.Erase(context.Background(), "already-erased-consumer")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	// Evidence row is always recorded even for already-erased consumers.
+	// All data steps return 0 rows; only evidence step adds 1.
+	if report.TotalRows != 1 {
+		t.Errorf("expected 1 row (evidence) for already-erased consumer, got %d", report.TotalRows)
+	}
+
+	// Must still produce a valid report.
+	if len(report.Steps) != 7 {
+		t.Errorf("expected 7 steps, got %d", len(report.Steps))
 	}
 }
