@@ -125,7 +125,7 @@ func (s *Server) Serve(ctx context.Context) error {
 			continue
 		}
 
-		resp := s.handleMessage(ctx, msg)
+		resp := s.HandleMessage(ctx, msg)
 		if resp != nil {
 			if err := s.transport.WriteMessage(resp); err != nil {
 				return fmt.Errorf("writing response: %w", err)
@@ -134,8 +134,8 @@ func (s *Server) Serve(ctx context.Context) error {
 	}
 }
 
-// handleMessage routes a JSON-RPC message to the appropriate handler.
-func (s *Server) handleMessage(_ context.Context, msg *Message) *Message {
+// HandleMessage routes a JSON-RPC message to the appropriate handler.
+func (s *Server) HandleMessage(_ context.Context, msg *Message) *Message {
 	switch msg.Method {
 	case "initialize":
 		return s.handleInitialize(msg)
