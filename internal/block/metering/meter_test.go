@@ -2,8 +2,9 @@ package metering_test
 
 import (
 	"context"
-	"fmt"
 	"net/url"
+	"strconv"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -22,6 +23,7 @@ import (
 
 // mockMeteringStore is a test-only MeteringStore for the metering block.
 type mockMeteringStore struct {
+	mu       sync.Mutex
 	appended []billing.MeteringEvent
 	appendFn func(ctx context.Context, event billing.MeteringEvent) error
 }
@@ -30,7 +32,9 @@ func (m *mockMeteringStore) Append(ctx context.Context, event billing.MeteringEv
 	if m.appendFn != nil {
 		return m.appendFn(ctx, event)
 	}
+	m.mu.Lock()
 	m.appended = append(m.appended, event)
+	m.mu.Unlock()
 	return nil
 }
 
@@ -40,6 +44,14 @@ func (m *mockMeteringStore) Pending(ctx context.Context, limit int) ([]billing.M
 
 func (m *mockMeteringStore) MarkSent(ctx context.Context, ids []uuid.UUID) error {
 	return nil
+}
+
+func (m *mockMeteringStore) getAppended() []billing.MeteringEvent {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	result := make([]billing.MeteringEvent, len(m.appended))
+	copy(result, m.appended)
+	return result
 }
 
 // makeAIRequest builds a proxy.Request for an AI route.
@@ -62,8 +74,8 @@ func makeAIResponse(tokensIn, tokensOut int, modelName string) *proxy.Response {
 		Metadata: proxy.Metadata{
 			StatusCode: 200,
 			Headers: map[string][]string{
-				"X-Tokens-Input":  {fmt.Itoa(tokensIn)},
-				"X-Tokens-Output": {fmt.Itoa(tokensOut)},
+				"X-Tokens-Input":  {strconv.Itoa(tokensIn)},
+				"X-Tokens-Output": {strconv.Itoa(tokensOut)},
 				"X-Model-Name":    {modelName},
 			},
 		},
@@ -102,7 +114,7 @@ func TestMeteringAIRoute(t *testing.T) {
 	req := makeAIRequest(routeID)
 	resp := makeAIResponse(100, 200, "gpt-4o")
 
-	consumer := &domain.Consumer{ID: consumerID, OrgID: orgID}
+	consumer := &domain.Consumer{ID: consumerID, OrganizationID: orgID}
 	reqCtx := auth.SetConsumer(config.ContextWithOrg(context.Background(), orgID), consumer)
 
 	mw := block.Middleware()
@@ -113,10 +125,12 @@ func TestMeteringAIRoute(t *testing.T) {
 
 	// Wait for drain goroutine to process the channel event
 	require.Eventually(t, func() bool {
-		return len(store.appended) > 0
+		return len(store.getAppended()) > 0
 	}, 2*time.Second, 10*time.Millisecond)
 
-	event := store.appended[0]
+	appended := store.getAppended()
+	require.Len(t, appended, 1)
+	event := appended[0]
 	assert.Equal(t, consumerID, event.ConsumerID)
 	assert.Equal(t, orgID, event.OrgID)
 	assert.Equal(t, routeID, event.RouteID)
@@ -160,7 +174,7 @@ func TestMeteringNonAIRoute(t *testing.T) {
 		},
 	}
 
-	consumer := &domain.Consumer{ID: consumerID, OrgID: orgID}
+	consumer := &domain.Consumer{ID: consumerID, OrganizationID: orgID}
 	reqCtx := auth.SetConsumer(config.ContextWithOrg(context.Background(), orgID), consumer)
 
 	mw := block.Middleware()
@@ -170,10 +184,12 @@ func TestMeteringNonAIRoute(t *testing.T) {
 	require.NoError(t, err)
 
 	require.Eventually(t, func() bool {
-		return len(store.appended) > 0
+		return len(store.getAppended()) > 0
 	}, 2*time.Second, 10*time.Millisecond)
 
-	event := store.appended[0]
+	appended := store.getAppended()
+	require.Len(t, appended, 1)
+	event := appended[0]
 	assert.Equal(t, int64(0), event.TokensIn)
 	assert.Equal(t, int64(0), event.TokensOut)
 	assert.Equal(t, float64(0), event.CostUSD)
@@ -212,7 +228,7 @@ func TestMeteringChannelFull(t *testing.T) {
 	done := make(chan error, 1)
 	go func() { done <- block.Start(ctx) }()
 
-	consumer := &domain.Consumer{ID: consumerID, OrgID: orgID}
+	consumer := &domain.Consumer{ID: consumerID, OrganizationID: orgID}
 	reqCtx := auth.SetConsumer(config.ContextWithOrg(context.Background(), orgID), consumer)
 	req := makeAIRequest(routeID)
 	resp := &proxy.Response{
@@ -226,17 +242,16 @@ func TestMeteringChannelFull(t *testing.T) {
 		return resp, nil
 	})
 
-	// Fill the channel (100 events)
-	for i := 0; i < 100; i++ {
+	// Wait for the drain goroutine to start and block in appendFn.
+	// Once it's blocking, the channel has capacity for ChannelSize more events.
+	// Send ChannelSize + 2 total to guarantee at least one drop.
+	const totalEvents = 102 // 100 (channel) + 1 (in drain) + 1 drop
+	for i := 0; i < totalEvents; i++ {
 		_, err := nextProxy(reqCtx, req)
 		require.NoError(t, err)
 	}
 
-	// 101st event should be dropped
-	_, err := nextProxy(reqCtx, req)
-	require.NoError(t, err) // never errors — drop is silent
-
-	// Verify dropped counter is at least 1
+	// Verify at least one event was dropped
 	assert.GreaterOrEqual(t, block.DroppedEvents(), int64(1))
 
 	releasing.Store(true)
@@ -272,7 +287,7 @@ func BenchmarkMeteringOnResponse(b *testing.B) {
 	defer cancel()
 	go block.Start(ctx)
 
-	consumer := &domain.Consumer{ID: consumerID, OrgID: orgID}
+	consumer := &domain.Consumer{ID: consumerID, OrganizationID: orgID}
 	reqCtx := auth.SetConsumer(config.ContextWithOrg(context.Background(), orgID), consumer)
 	req := makeAIRequest(routeID)
 	resp := makeAIResponse(100, 200, "gpt-4o")
