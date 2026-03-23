@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 status: completed
-stopped_at: Completed v07-07-05-PLAN.md (phase v07-07-mcp-gateway complete)
-last_updated: "2026-03-23T12:00:00.000Z"
-last_activity: "2026-03-23 — v07-07-mcp-gateway complete (MCP Gateway: agent domain, DLP scanner, audit trail, enforcement pipeline, HTTP/SSE transport)"
+stopped_at: Completed v07-08-04-PLAN.md (phase v07-08-a2a-governance complete)
+last_updated: "2026-03-23T13:00:00.000Z"
+last_activity: "2026-03-23 — v07-08-a2a-governance complete (A2A mediator, progressive autonomy engine, behavioral profiling, portal UI)"
 progress:
   total_phases: 24
-  completed_phases: 7
-  total_plans: 32
-  completed_plans: 31
+  completed_phases: 8
+  total_plans: 36
+  completed_plans: 35
   percent: 0
 ---
 
@@ -20,9 +20,9 @@ progress:
 v0.7.0 — The Intelligent API Operating System
 
 ## Current Phase
-Phase: v07-07-mcp-gateway (completed)
-Status: Completed — all 5 plans executed
-Last activity: 2026-03-23 — v07-07-mcp-gateway complete (MCP Gateway: agent domain, DLP/PII scanner, decision-chain audit trail, full 10-step enforcement pipeline, HTTP/SSE transport)
+Phase: v07-08-a2a-governance (completed)
+Status: Completed — all 4 plans executed
+Last activity: 2026-03-23 — v07-08-a2a-governance complete (A2A protocol mediator, progressive autonomy engine, behavioral profiling pipeline, portal UI: approval queue, A2A policies, behavioral profiles)
 
 ## Project Reference
 
@@ -109,6 +109,14 @@ Progress: [░░░░░░░░░░] 0% (0/13 v0.7.0 phases complete)
 - [Phase v07-07]: DLP gate fires unconditionally (no agentSession required) — PII protection is unconditional
 - [Phase v07-07]: MCPHTTPHandler uses factory closure per SSE connection — full session isolation
 - [Phase v07-07]: MCP_ENABLED=false (default) — gateway starts without Presidio sidecar dependency
+- [Phase v07-08-01]: AgentStore interface defined in a2a consumer package (not mcp package) — follows Go interfaces-in-consumer-package rule; avoids circular import
+- [Phase v07-08-01]: Bcrypt hash in handler_test.go generated at MinCost with actual test key value — plan's hardcoded hash was for a different string
+- [Phase v07-08-02]: Migration 035 used for pending_approvals (not 026 as planned) — 026-034 already taken by previous migrations
+- [Phase v07-08-02]: AutonomyGate: low/medium→auto-execute, high→requires-approval (not blocked), critical→blocked — medium generates warning notification but does not block
+- [Phase v07-08-03]: BehaviorProfiler uses errgroup for RunLoop goroutine lifecycle — bare go func prohibited per CLAUDE.md
+- [Phase v07-08-04]: Button asChild not supported in Base UI (project uses Base UI not Radix/shadcn) — replaced with direct styled Link elements
+- [Phase v07-08-04]: Textarea component not available in Base UI variant — replaced with native HTML textarea with matching Tailwind classes
+- [Phase v07-08-04]: Behavioral profiles page fetches from ontology node properties as fallback — dedicated /api/v1/agents/{id}/behavioral-profile endpoint not yet implemented
 
 ### Pending Todos
 

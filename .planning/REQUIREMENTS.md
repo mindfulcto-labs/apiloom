@@ -63,13 +63,13 @@
 - [ ] **AGT-07**: MCP gateway tracks request depth (X-Request-Depth header) and rejects at max_call_depth
 - [ ] **AGT-08**: MCP gateway inspects response content and masks sensitive data before returning to agent
 - [ ] **AGT-09**: Full agent audit trail captures decision chain (who authorized, what checked, why allowed/denied, cost)
-- [ ] **AGT-10**: A2A protocol mediation enforces per-pair rate limits and trust policies
-- [ ] **AGT-11**: Recursive loop detection triggers circuit break within 3 iterations (A-B-C-A)
-- [ ] **AGT-12**: Denial of Wallet prevention enforces hard budget ceiling with less than 1% overshoot
-- [ ] **AGT-13**: Pessimistic token reservation deducts estimated tokens pre-request, refunds delta post-response
-- [ ] **AGT-14**: Progressive autonomy engine classifies actions by risk level (low/medium/high/critical)
-- [ ] **AGT-15**: Low-risk agent actions execute automatically, high-risk require human approval
-- [ ] **AGT-16**: Agent behavioral profiling tracks patterns from traffic and stores in ontology
+- [x] **AGT-10**: A2A protocol mediation enforces per-pair rate limits and trust policies
+- [x] **AGT-11**: Recursive loop detection triggers circuit break within 3 iterations (A-B-C-A)
+- [x] **AGT-12**: Denial of Wallet prevention enforces hard budget ceiling with less than 1% overshoot
+- [x] **AGT-13**: Pessimistic token reservation deducts estimated tokens pre-request, refunds delta post-response
+- [x] **AGT-14**: Progressive autonomy engine classifies actions by risk level (low/medium/high/critical)
+- [x] **AGT-15**: Low-risk agent actions execute automatically, high-risk require human approval
+- [x] **AGT-16**: Agent behavioral profiling tracks patterns from traffic and stores in ontology
 
 ### Autonomous Operations
 
@@ -319,13 +319,13 @@
 | AGT-07 | Phase 17: Agent Identity & MCP Gateway | Pending |
 | AGT-08 | Phase 17: Agent Identity & MCP Gateway | Pending |
 | AGT-09 | Phase 17: Agent Identity & MCP Gateway | Pending |
-| AGT-10 | Phase 18: A2A & Behavioral Governance | Pending |
-| AGT-11 | Phase 18: A2A & Behavioral Governance | Pending |
-| AGT-12 | Phase 18: A2A & Behavioral Governance | Pending |
-| AGT-13 | Phase 18: A2A & Behavioral Governance | Pending |
-| AGT-14 | Phase 18: A2A & Behavioral Governance | Pending |
-| AGT-15 | Phase 18: A2A & Behavioral Governance | Pending |
-| AGT-16 | Phase 18: A2A & Behavioral Governance | Pending |
+| AGT-10 | Phase 18: A2A & Behavioral Governance | Complete |
+| AGT-11 | Phase 18: A2A & Behavioral Governance | Complete |
+| AGT-12 | Phase 18: A2A & Behavioral Governance | Complete |
+| AGT-13 | Phase 18: A2A & Behavioral Governance | Complete |
+| AGT-14 | Phase 18: A2A & Behavioral Governance | Complete |
+| AGT-15 | Phase 18: A2A & Behavioral Governance | Complete |
+| AGT-16 | Phase 18: A2A & Behavioral Governance | Complete |
 | AO-01 | Phase 19: Self-Healing Core | Pending |
 | AO-02 | Phase 19: Self-Healing Core | Pending |
 | AO-03 | Phase 19: Self-Healing Core | Pending |

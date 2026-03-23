@@ -411,7 +411,7 @@ Plans:
 | 15. Intelligence Features | v0.7.0 | 0/6 | Planned | - |
 | 16. NL Interface | v0.7.0 | 0/5 | Planned | - |
 | 17. Agent Identity & MCP Gateway | v0.7.0 | 0/TBD | Not started | - |
-| 18. A2A & Behavioral Governance | v0.7.0 | 0/TBD | Not started | - |
+| 18. A2A & Behavioral Governance | v0.7.0 | 4/4 | Complete | 2026-03-23 |
 | 19. Self-Healing Core | v0.7.0 | 0/4 | Planned 2026-03-22 | - |
 | 20. Autonomous Operations | v0.7.0 | 0/6 | In progress | - |
 | 21. Security Foundation | v0.7.0 | 0/5 | Planned | - |
