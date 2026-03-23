@@ -291,3 +291,11 @@ export function useSaveDashboard() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["obs", "dashboards"] }),
   })
 }
+
+export function useDeleteDashboard() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => obsDelete(`${API}/obs/dashboards/${id}`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["obs", "dashboards"] }),
+  })
+}

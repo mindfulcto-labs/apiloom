@@ -22,6 +22,7 @@ import {
   Grid3x3,
   Cpu,
   Bell,
+  PanelTop,
 } from "lucide-react"
 import type { Role } from "@/lib/auth/types"
 
@@ -120,6 +121,12 @@ export const SIDEBAR_NAV: NavItem[] = [
     roles: ["owner", "admin", "developer"],
   },
   {
+    label: "Dashboards",
+    href: "/observability/dashboards",
+    icon: PanelTop,
+    roles: ["owner", "admin", "developer"],
+  },
+  {
     label: "Audit Log",
     href: "/audit",
     icon: Shield,
@@ -215,6 +222,7 @@ export const SIDEBAR_SECTIONS: NavSection[] = [
       SIDEBAR_NAV.find((i) => i.label === "AI Observability")!,
       SIDEBAR_NAV.find((i) => i.label === "Alerts")!,
       SIDEBAR_NAV.find((i) => i.label === "Service Map")!,
+      SIDEBAR_NAV.find((i) => i.label === "Dashboards")!,
       SIDEBAR_NAV.find((i) => i.label === "Audit Log")!,
     ],
   },
