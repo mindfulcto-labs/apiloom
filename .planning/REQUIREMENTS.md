@@ -30,7 +30,7 @@
 
 ### Intelligence Layer
 
-- [ ] **INT-01**: User can ask natural language questions via Cmd+K or chat panel and receive structured answers
+- [x] **INT-01**: User can ask natural language questions via Cmd+K or chat panel and receive structured answers
 - [x] **INT-02**: NL query parser classifies intent as graph query, metric query, or hybrid
 - [x] **INT-03**: Deterministic Cypher generation handles 80%+ of structured queries without LLM
 - [x] **INT-04**: Graph RAG synthesizes answers for ambiguous queries using LLM grounded in ontology + metrics
@@ -45,11 +45,11 @@
 
 ### Natural Language Interface
 
-- [ ] **NL-01**: Cmd+K command palette supports both entity search and natural language queries
-- [ ] **NL-02**: Chat panel (sliding drawer) supports conversational multi-turn investigations
-- [ ] **NL-03**: Intelligence results include suggested actions (with preview and undo)
-- [ ] **NL-04**: User can execute actions from NL interface ("set rate limit 500/min for free tier on /products")
-- [ ] **NL-05**: Query history and saved queries persist per user
+- [x] **NL-01**: Cmd+K command palette supports both entity search and natural language queries
+- [x] **NL-02**: Chat panel (sliding drawer) supports conversational multi-turn investigations
+- [x] **NL-03**: Intelligence results include suggested actions (with preview and undo)
+- [x] **NL-04**: User can execute actions from NL interface ("set rate limit 500/min for free tier on /products")
+- [x] **NL-05**: Query history and saved queries persist per user
 - [x] **NL-06**: MCP server exposes 15 tools for Claude Code/Cursor/Codex integration
 
 ### AI/Agentic Gateway
@@ -303,12 +303,12 @@
 | INT-09 | Phase 15: Intelligence Features | Pending |
 | INT-10 | Phase 15: Intelligence Features | Pending |
 | INT-12 | Phase 15: Intelligence Features | Pending |
-| INT-01 | Phase 16: NL Interface | Pending |
-| NL-01 | Phase 16: NL Interface | Pending |
-| NL-02 | Phase 16: NL Interface | Pending |
-| NL-03 | Phase 16: NL Interface | Pending |
-| NL-04 | Phase 16: NL Interface | Pending |
-| NL-05 | Phase 16: NL Interface | Pending |
+| INT-01 | Phase 16: NL Interface | Complete |
+| NL-01 | Phase 16: NL Interface | Complete |
+| NL-02 | Phase 16: NL Interface | Complete |
+| NL-03 | Phase 16: NL Interface | Complete |
+| NL-04 | Phase 16: NL Interface | Complete |
+| NL-05 | Phase 16: NL Interface | Complete |
 | NL-06 | Phase 16: NL Interface | Complete |
 | AGT-01 | Phase 17: Agent Identity & MCP Gateway | Pending |
 | AGT-02 | Phase 17: Agent Identity & MCP Gateway | Pending |

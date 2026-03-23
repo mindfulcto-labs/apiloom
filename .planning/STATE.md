@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 status: completed
-stopped_at: Completed v07-06-04-PLAN.md
-last_updated: "2026-03-23T00:07:21.185Z"
+stopped_at: Completed v07-06-05-PLAN.md (phase v07-06 complete)
+last_updated: "2026-03-23T00:10:28.072Z"
 last_activity: "2026-03-22 — v07-04-graph-rag-core complete (Graph RAG Core: intent classifier, Cypher generator, RAG pipeline)"
 progress:
   total_phases: 24
@@ -102,6 +102,7 @@ Progress: [░░░░░░░░░░] 0% (0/13 v0.7.0 phases complete)
 - [Phase v07-05]: Intelligence tab state stored in URL searchParams for shareable deep links
 - [Phase v07-06]: Exported HandleMessage on MCP Server to allow HTTP handler to dispatch without code duplication
 - [Phase v07-06]: NewMCPHTTPHandler creates new Server per request (stateless HTTP semantics)
+- [Phase v07-06]: NLQueryBar updated to use shared NLQueryResponse type; sources[] used as node IDs for graph highlight
 
 ### Pending Todos
 
@@ -115,6 +116,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-03-23T00:07:21.182Z
-Stopped at: Completed v07-06-04-PLAN.md
+Last session: 2026-03-23T00:10:28.069Z
+Stopped at: Completed v07-06-05-PLAN.md (phase v07-06 complete)
 Resume file: None
