@@ -178,20 +178,138 @@ func TestAgentHandler_Create(t *testing.T) {
 
 		assert.Equal(t, http.StatusBadRequest, w.Code)
 	})
+
+	// AGT-01: autonomy level tests
+	t.Run("create with autonomy_level medium succeeds", func(t *testing.T) {
+		var capturedAgent *domain.Agent
+		store := &mockAgentStore{
+			createFunc: func(_ context.Context, agent *domain.Agent) error {
+				capturedAgent = agent
+				return nil
+			},
+		}
+		router := agentRouter(store, &mockAuditLogger{})
+
+		body := `{"name":"medium-agent","owner_id":"00000000-0000-0000-0000-000000000002","capabilities":[],"trust_level":"basic","autonomy_level":"medium"}`
+		req := httptest.NewRequest(http.MethodPost, "/agents", bytes.NewBufferString(body))
+		req.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+
+		router.ServeHTTP(w, req)
+
+		require.Equal(t, http.StatusCreated, w.Code)
+		require.NotNil(t, capturedAgent)
+		assert.Equal(t, domain.AutonomyMedium, capturedAgent.AutonomyLevel)
+	})
+
+	t.Run("create with invalid autonomy_level extreme returns 400", func(t *testing.T) {
+		router := agentRouter(&mockAgentStore{}, &mockAuditLogger{})
+
+		body := `{"name":"extreme-agent","owner_id":"00000000-0000-0000-0000-000000000002","capabilities":[],"trust_level":"basic","autonomy_level":"extreme"}`
+		req := httptest.NewRequest(http.MethodPost, "/agents", bytes.NewBufferString(body))
+		req.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+
+		router.ServeHTTP(w, req)
+
+		assert.Equal(t, http.StatusBadRequest, w.Code)
+	})
+
+	t.Run("create without autonomy_level defaults to low", func(t *testing.T) {
+		var capturedAgent *domain.Agent
+		store := &mockAgentStore{
+			createFunc: func(_ context.Context, agent *domain.Agent) error {
+				capturedAgent = agent
+				return nil
+			},
+		}
+		router := agentRouter(store, &mockAuditLogger{})
+
+		body := `{"name":"default-agent","owner_id":"00000000-0000-0000-0000-000000000002","capabilities":[],"trust_level":"basic"}`
+		req := httptest.NewRequest(http.MethodPost, "/agents", bytes.NewBufferString(body))
+		req.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+
+		router.ServeHTTP(w, req)
+
+		require.Equal(t, http.StatusCreated, w.Code)
+		require.NotNil(t, capturedAgent)
+		assert.Equal(t, domain.AutonomyLow, capturedAgent.AutonomyLevel)
+	})
+
+	t.Run("create with max_call_depth 5 succeeds", func(t *testing.T) {
+		var capturedAgent *domain.Agent
+		store := &mockAgentStore{
+			createFunc: func(_ context.Context, agent *domain.Agent) error {
+				capturedAgent = agent
+				return nil
+			},
+		}
+		router := agentRouter(store, &mockAuditLogger{})
+
+		body := `{"name":"depth5-agent","owner_id":"00000000-0000-0000-0000-000000000002","capabilities":[],"trust_level":"basic","max_call_depth":5}`
+		req := httptest.NewRequest(http.MethodPost, "/agents", bytes.NewBufferString(body))
+		req.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+
+		router.ServeHTTP(w, req)
+
+		require.Equal(t, http.StatusCreated, w.Code)
+		require.NotNil(t, capturedAgent)
+		assert.Equal(t, 5, capturedAgent.MaxCallDepth)
+	})
+
+	t.Run("create with max_call_depth 200 returns 400", func(t *testing.T) {
+		router := agentRouter(&mockAgentStore{}, &mockAuditLogger{})
+
+		body := `{"name":"depth200-agent","owner_id":"00000000-0000-0000-0000-000000000002","capabilities":[],"trust_level":"basic","max_call_depth":200}`
+		req := httptest.NewRequest(http.MethodPost, "/agents", bytes.NewBufferString(body))
+		req.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+
+		router.ServeHTTP(w, req)
+
+		assert.Equal(t, http.StatusBadRequest, w.Code)
+	})
+
+	t.Run("create without max_call_depth defaults to 10", func(t *testing.T) {
+		var capturedAgent *domain.Agent
+		store := &mockAgentStore{
+			createFunc: func(_ context.Context, agent *domain.Agent) error {
+				capturedAgent = agent
+				return nil
+			},
+		}
+		router := agentRouter(store, &mockAuditLogger{})
+
+		body := `{"name":"nodepth-agent","owner_id":"00000000-0000-0000-0000-000000000002","capabilities":[],"trust_level":"basic"}`
+		req := httptest.NewRequest(http.MethodPost, "/agents", bytes.NewBufferString(body))
+		req.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+
+		router.ServeHTTP(w, req)
+
+		require.Equal(t, http.StatusCreated, w.Code)
+		require.NotNil(t, capturedAgent)
+		assert.Equal(t, 10, capturedAgent.MaxCallDepth)
+	})
 }
 
 func TestAgentHandler_Get(t *testing.T) {
 	agentID := uuid.New()
 	agent := &domain.Agent{
-		ID:           agentID,
-		OrgID:        uuid.MustParse("00000000-0000-0000-0000-000000000001"),
-		Name:         "my-agent",
-		Capabilities: []string{"tool_call"},
-		TrustLevel:   domain.TrustBasic,
-		Status:       domain.AgentActive,
+		ID:            agentID,
+		OrgID:         uuid.MustParse("00000000-0000-0000-0000-000000000001"),
+		Name:          "my-agent",
+		Capabilities:  []string{"tool_call"},
+		TrustLevel:    domain.TrustBasic,
+		Status:        domain.AgentActive,
+		AutonomyLevel: domain.AutonomyMedium,
+		MaxCallDepth:  5,
+		AllowedTools:  []string{"search"},
 	}
 
-	t.Run("success returns 200", func(t *testing.T) {
+	t.Run("success returns 200 with new fields", func(t *testing.T) {
 		store := &mockAgentStore{
 			getFunc: func(_ context.Context, id uuid.UUID) (*domain.Agent, error) {
 				if id == agentID {
@@ -212,6 +330,9 @@ func TestAgentHandler_Get(t *testing.T) {
 		var resp AgentResponse
 		require.NoError(t, json.Unmarshal(w.Body.Bytes(), &resp))
 		assert.Equal(t, "my-agent", resp.Name)
+		assert.Equal(t, domain.AutonomyMedium, resp.AutonomyLevel)
+		assert.Equal(t, 5, resp.MaxCallDepth)
+		assert.Equal(t, []string{"search"}, resp.AllowedTools)
 	})
 
 	t.Run("not found returns 404", func(t *testing.T) {
@@ -223,6 +344,48 @@ func TestAgentHandler_Get(t *testing.T) {
 		router.ServeHTTP(w, req)
 
 		assert.Equal(t, http.StatusNotFound, w.Code)
+	})
+}
+
+func TestAgentHandler_Update(t *testing.T) {
+	agentID := uuid.New()
+
+	t.Run("can update autonomy_level and max_call_depth", func(t *testing.T) {
+		store := &mockAgentStore{
+			updateFunc: func(_ context.Context, id uuid.UUID, req UpdateAgentRequest) (*domain.Agent, error) {
+				agent := &domain.Agent{
+					ID:            id,
+					OrgID:         uuid.MustParse("00000000-0000-0000-0000-000000000001"),
+					Name:          "updated-agent",
+					Capabilities:  []string{},
+					TrustLevel:    domain.TrustBasic,
+					Status:        domain.AgentActive,
+					AutonomyLevel: domain.AutonomyHigh,
+					MaxCallDepth:  20,
+				}
+				if req.AutonomyLevel != nil {
+					agent.AutonomyLevel = *req.AutonomyLevel
+				}
+				if req.MaxCallDepth != nil {
+					agent.MaxCallDepth = *req.MaxCallDepth
+				}
+				return agent, nil
+			},
+		}
+		router := agentRouter(store, &mockAuditLogger{})
+
+		body := `{"autonomy_level":"high","max_call_depth":20}`
+		req := httptest.NewRequest(http.MethodPut, "/agents/"+agentID.String(), bytes.NewBufferString(body))
+		req.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+
+		router.ServeHTTP(w, req)
+
+		require.Equal(t, http.StatusOK, w.Code)
+		var resp AgentResponse
+		require.NoError(t, json.Unmarshal(w.Body.Bytes(), &resp))
+		assert.Equal(t, domain.AutonomyHigh, resp.AutonomyLevel)
+		assert.Equal(t, 20, resp.MaxCallDepth)
 	})
 }
 

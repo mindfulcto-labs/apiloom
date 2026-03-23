@@ -65,12 +65,16 @@ func RegisterAgentRoutes(r chi.Router, h *AgentHandler) {
 
 // CreateAgentRequest is the request body for creating an agent.
 type CreateAgentRequest struct {
-	Name         string          `json:"name"`
-	Description  string          `json:"description,omitempty"`
-	OwnerID      uuid.UUID       `json:"owner_id"`
-	Capabilities []string        `json:"capabilities"`
-	TrustLevel   domain.TrustLevel `json:"trust_level"`
-	Metadata     json.RawMessage `json:"metadata,omitempty"`
+	Name          string                `json:"name"`
+	Description   string                `json:"description,omitempty"`
+	OwnerID       uuid.UUID             `json:"owner_id"`
+	Capabilities  []string              `json:"capabilities"`
+	TrustLevel    domain.TrustLevel     `json:"trust_level"`
+	Metadata      json.RawMessage       `json:"metadata,omitempty"`
+	// AGT-01: Behavioral governance fields.
+	AutonomyLevel domain.AutonomyLevel  `json:"autonomy_level,omitempty"`
+	MaxCallDepth  int                   `json:"max_call_depth,omitempty"`
+	AllowedTools  []string              `json:"allowed_tools,omitempty"`
 }
 
 // Validate checks required fields.
@@ -92,17 +96,21 @@ func (r CreateAgentRequest) Validate() error {
 
 // AgentResponse is the API response DTO for an agent.
 type AgentResponse struct {
-	ID           uuid.UUID       `json:"id"`
-	OrgID        uuid.UUID       `json:"org_id"`
-	Name         string          `json:"name"`
-	Description  string          `json:"description,omitempty"`
-	OwnerID      uuid.UUID       `json:"owner_id"`
-	Capabilities []string        `json:"capabilities"`
-	TrustLevel   domain.TrustLevel `json:"trust_level"`
-	Status       domain.AgentStatus `json:"status"`
-	Metadata     json.RawMessage `json:"metadata,omitempty"`
-	CreatedAt    time.Time       `json:"created_at"`
-	UpdatedAt    time.Time       `json:"updated_at"`
+	ID            uuid.UUID             `json:"id"`
+	OrgID         uuid.UUID             `json:"org_id"`
+	Name          string                `json:"name"`
+	Description   string                `json:"description,omitempty"`
+	OwnerID       uuid.UUID             `json:"owner_id"`
+	Capabilities  []string              `json:"capabilities"`
+	TrustLevel    domain.TrustLevel     `json:"trust_level"`
+	Status        domain.AgentStatus    `json:"status"`
+	Metadata      json.RawMessage       `json:"metadata,omitempty"`
+	// AGT-01: Behavioral governance fields.
+	AutonomyLevel domain.AutonomyLevel  `json:"autonomy_level"`
+	MaxCallDepth  int                   `json:"max_call_depth"`
+	AllowedTools  []string              `json:"allowed_tools,omitempty"`
+	CreatedAt     time.Time             `json:"created_at"`
+	UpdatedAt     time.Time             `json:"updated_at"`
 }
 
 // AgentCreateResponse wraps the agent response with the one-time API key.
@@ -114,17 +122,20 @@ type AgentCreateResponse struct {
 // agentResponseFromDomain maps a domain Agent to an API response.
 func agentResponseFromDomain(a domain.Agent) AgentResponse {
 	return AgentResponse{
-		ID:           a.ID,
-		OrgID:        a.OrgID,
-		Name:         a.Name,
-		Description:  a.Description,
-		OwnerID:      a.OwnerID,
-		Capabilities: a.Capabilities,
-		TrustLevel:   a.TrustLevel,
-		Status:       a.Status,
-		Metadata:     a.Metadata,
-		CreatedAt:    a.CreatedAt,
-		UpdatedAt:    a.UpdatedAt,
+		ID:            a.ID,
+		OrgID:         a.OrgID,
+		Name:          a.Name,
+		Description:   a.Description,
+		OwnerID:       a.OwnerID,
+		Capabilities:  a.Capabilities,
+		TrustLevel:    a.TrustLevel,
+		Status:        a.Status,
+		Metadata:      a.Metadata,
+		AutonomyLevel: a.AutonomyLevel,
+		MaxCallDepth:  a.MaxCallDepth,
+		AllowedTools:  a.AllowedTools,
+		CreatedAt:     a.CreatedAt,
+		UpdatedAt:     a.UpdatedAt,
 	}
 }
 
@@ -155,16 +166,26 @@ func (h *AgentHandler) create(w http.ResponseWriter, r *http.Request) {
 	}
 
 	agent := &domain.Agent{
-		ID:           uuid.New(),
-		OrgID:        orgID,
-		Name:         req.Name,
-		Description:  req.Description,
-		OwnerID:      req.OwnerID,
-		Capabilities: req.Capabilities,
-		TrustLevel:   req.TrustLevel,
-		Status:       domain.AgentActive,
-		APIKeyHash:   keyHash,
-		Metadata:     req.Metadata,
+		ID:            uuid.New(),
+		OrgID:         orgID,
+		Name:          req.Name,
+		Description:   req.Description,
+		OwnerID:       req.OwnerID,
+		Capabilities:  req.Capabilities,
+		TrustLevel:    req.TrustLevel,
+		Status:        domain.AgentActive,
+		APIKeyHash:    keyHash,
+		Metadata:      req.Metadata,
+		AutonomyLevel: req.AutonomyLevel,
+		MaxCallDepth:  req.MaxCallDepth,
+		AllowedTools:  req.AllowedTools,
+	}
+
+	// Validate applies defaults (autonomy_level -> "low", max_call_depth -> 10)
+	// and enforces constraints on new governance fields.
+	if err := agent.Validate(); err != nil {
+		WriteProblem(w, http.StatusBadRequest, "validation", err.Error())
+		return
 	}
 
 	if err := h.store.Create(r.Context(), agent); err != nil {
