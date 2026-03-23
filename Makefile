@@ -7,7 +7,7 @@ LDFLAGS  := -s -w -X main.version=$(VERSION) -X main.commit=$(COMMIT) -X main.da
 GOFLAGS  := -trimpath
 TESTFLAGS := -race -count=1
 
-.PHONY: all build test test-short test-integration lint bench generate docker docker-debug helm-lint security migrate-up migrate-down migrate-create clean
+.PHONY: all build build-edge test test-short test-integration lint bench generate docker docker-debug helm-lint security migrate-up migrate-down migrate-create clean
 
 all: lint test build
 
@@ -16,6 +16,27 @@ build:
 	CGO_ENABLED=0 go build $(GOFLAGS) -ldflags="$(LDFLAGS)" -o bin/flexgateway ./cmd/gateway
 	CGO_ENABLED=0 go build $(GOFLAGS) -ldflags="$(LDFLAGS)" -o bin/flexcontrolplane ./cmd/controlplane
 	CGO_ENABLED=0 go build $(GOFLAGS) -ldflags="$(LDFLAGS)" -o bin/fgctl ./cmd/fgctl
+
+## build-edge: Compile auth and rate-limit blocks to WASM for CDN edge deployment.
+## Produces bin/edge/apiloom-edge.wasm consumable by Cloudflare Workers / Deno Deploy.
+## Note: Standard Go WASM output is ~4-8MB uncompressed due to the Go runtime.
+## Cloudflare Workers supports WASM modules up to 10MB (via [[wasm_modules]] binding).
+## Compressed size (gzip ~2MB) fits within Cloudflare's Worker bundle upload limits.
+## For <1MB WASM, rebuild with TinyGo: GOARCH=wasm tinygo build -o bin/edge/apiloom-edge.wasm ./cmd/edge/
+build-edge:
+	@mkdir -p bin/edge
+	GOARCH=wasm GOOS=js CGO_ENABLED=0 go build \
+		-ldflags="-s -w" \
+		-o bin/edge/apiloom-edge.wasm \
+		./cmd/edge/
+	@WASM_SIZE=$$(stat -f%z bin/edge/apiloom-edge.wasm 2>/dev/null || stat -c%s bin/edge/apiloom-edge.wasm); \
+	echo "Edge WASM size: $$((WASM_SIZE / 1024))KB uncompressed"; \
+	GZIP_SIZE=$$(gzip -c bin/edge/apiloom-edge.wasm | wc -c | tr -d ' '); \
+	echo "Edge WASM size: $$((GZIP_SIZE / 1024))KB gzip-compressed"; \
+	if [ "$$WASM_SIZE" -gt 10485760 ]; then \
+		echo "ERROR: WASM binary exceeds Cloudflare 10MB WASM module limit ($$WASM_SIZE bytes)" && exit 1; \
+	fi
+	@echo "Edge WASM build OK"
 
 ## Test
 test:
