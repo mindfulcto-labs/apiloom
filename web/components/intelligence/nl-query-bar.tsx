@@ -6,22 +6,30 @@ import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
+import type { NLQueryResponse, NLSuggestedAction } from "@/lib/api/types"
+import { ActionPreviewModal } from "@/components/command/action-preview-modal"
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
-interface NLQueryResult {
-  answer: string
-  cypher: string
-  nodes: Record<string, unknown>[]
-  confidence: number
-  query_type: string
+interface NLQueryBarProps {
+  /** Callback when result sources should be highlighted in the graph. */
+  onNodesHighlight?: (nodeIds: string[]) => void
 }
 
-interface NLQueryBarProps {
-  /** Callback when result nodes should be highlighted in the graph. */
-  onNodesHighlight?: (nodeIds: string[]) => void
+// ---------------------------------------------------------------------------
+// Risk dot
+// ---------------------------------------------------------------------------
+
+function RiskDot({ risk }: { risk: NLSuggestedAction["risk_level"] }) {
+  const color =
+    risk === "high"
+      ? "bg-red-500"
+      : risk === "medium"
+        ? "bg-yellow-500"
+        : "bg-green-500"
+  return <span className={`inline-block h-2 w-2 rounded-full ${color} shrink-0 mt-1`} />
 }
 
 // ---------------------------------------------------------------------------
@@ -31,9 +39,10 @@ interface NLQueryBarProps {
 export function NLQueryBar({ onNodesHighlight }: NLQueryBarProps) {
   const [question, setQuestion] = useState("")
   const [loading, setLoading] = useState(false)
-  const [result, setResult] = useState<NLQueryResult | null>(null)
+  const [result, setResult] = useState<NLQueryResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [showCypher, setShowCypher] = useState(false)
+  const [showDetail, setShowDetail] = useState(false)
+  const [previewAction, setPreviewAction] = useState<NLSuggestedAction | null>(null)
 
   const submitQuery = useCallback(async () => {
     const trimmed = question.trim()
@@ -44,7 +53,7 @@ export function NLQueryBar({ onNodesHighlight }: NLQueryBarProps) {
     setResult(null)
 
     try {
-      const resp = await fetch("/api/v1/graph/query", {
+      const resp = await fetch("/api/proxy/nl/query", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question: trimmed }),
@@ -61,14 +70,12 @@ export function NLQueryBar({ onNodesHighlight }: NLQueryBarProps) {
         return
       }
 
-      const data: NLQueryResult = await resp.json()
+      const data: NLQueryResponse = await resp.json()
       setResult(data)
 
-      // Highlight returned nodes in the graph.
-      if (onNodesHighlight && data.nodes?.length > 0) {
-        const ids = data.nodes
-          .map((n) => (n.id as string) ?? "")
-          .filter(Boolean)
+      // Highlight sources as node IDs in the graph.
+      if (onNodesHighlight && data.sources && data.sources.length > 0) {
+        const ids = data.sources.filter(Boolean)
         if (ids.length > 0) {
           onNodesHighlight(ids)
         }
@@ -136,34 +143,61 @@ export function NLQueryBar({ onNodesHighlight }: NLQueryBarProps) {
             </Badge>
           </div>
 
-          {result.nodes?.length > 0 && (
+          {result.sources && result.sources.length > 0 && (
             <p className="text-xs text-muted-foreground">
-              {result.nodes.length} node{result.nodes.length !== 1 ? "s" : ""}{" "}
-              found
+              {result.sources.length} source{result.sources.length !== 1 ? "s" : ""} referenced
             </p>
           )}
 
-          {/* Expandable Cypher section */}
+          {/* Expandable query detail section */}
           <button
             type="button"
-            onClick={() => setShowCypher(!showCypher)}
+            onClick={() => setShowDetail(!showDetail)}
             className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
           >
-            {showCypher ? (
+            {showDetail ? (
               <ChevronUp className="h-3 w-3" />
             ) : (
               <ChevronDown className="h-3 w-3" />
             )}
-            View Cypher
+            Query type: {result.query_type}
           </button>
 
-          {showCypher && (
+          {showDetail && result.sources && result.sources.length > 0 && (
             <pre className="text-xs bg-muted p-3 rounded-md overflow-x-auto font-mono">
-              {result.cypher}
+              {result.sources.join("\n")}
             </pre>
+          )}
+
+          {/* Suggested actions */}
+          {result.suggested_actions && result.suggested_actions.length > 0 && (
+            <div className="space-y-1 pt-1 border-t">
+              <p className="text-xs font-medium text-muted-foreground pt-1">Suggested actions</p>
+              {result.suggested_actions.map((action) => (
+                <button
+                  key={action.id}
+                  type="button"
+                  onClick={() => setPreviewAction(action)}
+                  className="flex items-start gap-2 w-full text-left text-xs py-1 px-2 rounded hover:bg-muted transition-colors"
+                >
+                  <RiskDot risk={action.risk_level} />
+                  <span>{action.label}</span>
+                </button>
+              ))}
+            </div>
           )}
         </Card>
       )}
+
+      {/* Action preview modal */}
+      <ActionPreviewModal
+        action={previewAction}
+        onClose={() => setPreviewAction(null)}
+        onConfirm={async (_action) => {
+          // Fire and forget — intelligence page doesn't track action outcomes
+          setPreviewAction(null)
+        }}
+      />
     </div>
   )
 }
