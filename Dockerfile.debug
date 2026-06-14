@@ -17,14 +17,14 @@ FROM builder AS build-controlplane
 RUN CGO_ENABLED=0 go build -trimpath -o /bin/flexcontrolplane ./cmd/controlplane
 
 # Runtime: Gateway debug
-FROM alpine:3.20 AS gateway
+FROM alpine:3.24 AS gateway
 RUN apk add --no-cache ca-certificates curl wget busybox-extras
 COPY --from=build-gateway /bin/flexgateway /flexgateway
 EXPOSE 8080 8443
 ENTRYPOINT ["/flexgateway"]
 
 # Runtime: Control Plane debug
-FROM alpine:3.20 AS controlplane
+FROM alpine:3.24 AS controlplane
 RUN apk add --no-cache ca-certificates curl wget busybox-extras
 COPY --from=build-controlplane /bin/flexcontrolplane /flexcontrolplane
 EXPOSE 8081
